@@ -7,6 +7,12 @@ Veřejný Kodi doplněk, oddělený od soukromého projektu HC – Hlemist Cinem
 - **Distribuce:** [GitHub Pages](https://hlemistcz.github.io/Hlemist.kino/addons.xml)
 - **Schválená grafická aktualizace:** [HK_GRAFIKA_SCHVALENO.md](./HK_GRAFIKA_SCHVALENO.md)
 
+## ☕ Podpořte vývoj Hlemist.kino
+
+Hlemist.kino vzniká ve volném čase. Pokud vám doplněk pomáhá a chcete podpořit jeho další vývoj, můžete přispět na **[Ko-fi – ko-fi.com/hlemist](https://ko-fi.com/hlemist)**.
+
+**Podpora je zcela dobrovolná** a není podmínkou používání doplňku. Děkujeme za každou podporu i zpětnou vazbu.
+
 ## Stav aktualizací
 
 Kodi získává veřejné verze z `docs/addons.xml`. Značka grafického návrhu a připravený instalační balíček nejsou totéž co publikovaná aktualizace. Balíček `plugin.video.hlemistkino-0.4.4.47.zip` je po schválení určen do složky `packages/` a veřejnou verzí se stane až po úspěšném běhu GitHub Actions.
