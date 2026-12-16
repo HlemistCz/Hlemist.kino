@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<addons><addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.4.40" provider-name="Hlemist">
+<addons><addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.4.41" provider-name="Hlemist">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
@@ -24,7 +24,8 @@
     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
     <website>https://github.com/HlemistCz/Hlemist.kino</website>
     <source>https://github.com/HlemistCz/Hlemist.kino</source>
-    <news>0.4.4.19 – Dialog další epizody až po konci přehrávání, bez časového limitu, oprava navigace po potvrzení.
+    <news>0.4.4.41 – Původní logo HK, zarovnaný náhled skutečných položek menu, decentní fanart a Ko-fi odkaz v popisu a QR náhledu.
+0.4.4.19 – Dialog další epizody až po konci přehrávání, bez časového limitu, oprava navigace po potvrzení.
 0.4.4.17 – Oprava ovládání dialogu další epizody a bezpečného zavření.
 0.4.4.14 – Opakovaný pokus o obnovení pozice a ochrana rozkoukaných při chybě přehrávání.
 0.4.4.13 – Výrazně ztlumená pozadí menu a neutrální pozadí katalogu.
