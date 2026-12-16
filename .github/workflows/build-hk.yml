@@ -22,6 +22,9 @@ jobs:
               shutil.rmtree(base/folder,ignore_errors=True)
           addons=[]
           packages=sorted(pathlib.Path('packages').glob('*.zip'))
+          if not packages:
+              print('No HK packages uploaded yet; skipping catalog publication')
+              raise SystemExit(0)
           for archive in packages:
               with zipfile.ZipFile(archive) as z:
                   if z.testzip() is not None: raise ValueError(f'Corrupt ZIP: {archive}')
@@ -69,5 +72,6 @@ jobs:
           git add docs
           if ! git diff --cached --quiet; then
             git commit -m "Build HK Kodi repository catalog"
-            git push
+            git pull --rebase origin main
+            git push origin HEAD:main
           fi
