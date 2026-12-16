@@ -131,6 +131,8 @@ jobs:
               '<li><a href="addons.xml.md5">addons.xml.md5</a></li>',
           ]
           for pkg in sorted(site.glob("Hlemist.kino-*.zip")):
+              if pkg.name == friendly_repo_zip.name:
+                  continue
               links.append(f'<li><a href="{pkg.name}">{pkg.name}</a></li>')
           (site / "index.html").write_text(
               "<!doctype html><html lang='cs'><head><meta charset='utf-8'>"
