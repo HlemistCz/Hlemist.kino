@@ -69,6 +69,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ ! -f docs/addons.xml ]; then echo 'No catalog to publish'; exit 0; fi
           git add docs
           if ! git diff --cached --quiet; then
             git commit -m "Build HK Kodi repository catalog"
