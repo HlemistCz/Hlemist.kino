@@ -1,0 +1,73 @@
+name: Build HK Kodi repository
+on:
+  push:
+    paths:
+      - 'packages/*.zip'
+      - '.github/workflows/build-hk.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Kodi repository index
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, pathlib, shutil, zipfile, xml.etree.ElementTree as ET
+          base=pathlib.Path('docs')
+          base.mkdir(exist_ok=True)
+          for folder in ('plugin.video.hlemistkino','repository.hlemistkino'):
+              shutil.rmtree(base/folder,ignore_errors=True)
+          addons=[]
+          packages=sorted(pathlib.Path('packages').glob('*.zip'))
+          for archive in packages:
+              with zipfile.ZipFile(archive) as z:
+                  if z.testzip() is not None: raise ValueError(f'Corrupt ZIP: {archive}')
+                  candidates=[n for n in z.namelist() if n.count('/')==1 and n.endswith('/addon.xml')]
+                  if len(candidates)!=1: raise ValueError(f'Invalid Kodi ZIP: {archive}')
+                  node=ET.fromstring(z.read(candidates[0]))
+                  aid=node.attrib['id']
+                  if aid!='plugin.video.hlemistkino': raise ValueError(f'Unexpected addon {aid} in {archive}')
+                  if node.attrib.get('version')!='0.4.4.40' and tuple(map(int,node.attrib['version'].split('.')))<(0,4,4,40):
+                      raise ValueError(f'Pre-HK version in {archive}')
+                  if archive.name!=f"{aid}-{node.attrib['version']}.zip": raise ValueError(f'ZIP filename mismatch: {archive}')
+                  addons.append(node)
+                  dest=base/aid
+                  dest.mkdir(exist_ok=True)
+                  shutil.copy2(archive,dest/archive.name)
+          repo=ET.Element('addon',{'id':'repository.hlemistkino','name':'Hlemist.kino Repository','version':'0.1.0','provider-name':'HlemistCz'})
+          ext=ET.SubElement(repo,'extension',{'point':'xbmc.addon.repository','name':'Hlemist.kino Repository'})
+          d=ET.SubElement(ext,'dir')
+          ET.SubElement(d,'info',{'compressed':'false'}).text='https://hlemistcz.github.io/Hlemist.kino/addons.xml'
+          ET.SubElement(d,'checksum').text='https://hlemistcz.github.io/Hlemist.kino/addons.xml.md5'
+          ET.SubElement(d,'datadir',{'zip':'true'}).text='https://hlemistcz.github.io/Hlemist.kino/'
+          meta=ET.SubElement(repo,'extension',{'point':'xbmc.addon.metadata'})
+          ET.SubElement(meta,'summary',{'lang':'cs_CZ'}).text='Oficiální repozitář Hlemist.kino'
+          ET.SubElement(meta,'description',{'lang':'cs_CZ'}).text='Instalace a aktualizace Hlemist.kino.'
+          ET.SubElement(meta,'platform').text='all'
+          ET.SubElement(meta,'license').text='MIT'
+          ET.SubElement(meta,'website').text='https://github.com/HlemistCz/Hlemist.kino'
+          addons.append(repo)
+          folder=base/'repository.hlemistkino'
+          folder.mkdir(exist_ok=True)
+          with zipfile.ZipFile(folder/'repository.hlemistkino-0.1.0.zip','w',zipfile.ZIP_DEFLATED) as z:
+              z.writestr('repository.hlemistkino/addon.xml',ET.tostring(repo,encoding='utf-8',xml_declaration=True))
+          root=ET.Element('addons')
+          for addon in addons: root.append(addon)
+          content=ET.tostring(root,encoding='utf-8',xml_declaration=True)
+          (base/'addons.xml').write_bytes(content)
+          (base/'addons.xml.md5').write_text(hashlib.md5(content).hexdigest())
+          (base/'.nojekyll').touch()
+          print('HK packages:',len(packages))
+          PY
+      - name: Commit generated catalog
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          if ! git diff --cached --quiet; then
+            git commit -m "Build HK Kodi repository catalog"
+            git push
+          fi
