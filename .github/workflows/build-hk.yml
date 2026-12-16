@@ -21,6 +21,7 @@ jobs:
           for folder in ('plugin.video.hlemistkino','repository.hlemistkino'):
               shutil.rmtree(base/folder,ignore_errors=True)
           addons=[]
+          newest={}
           packages=sorted(pathlib.Path('packages').glob('*.zip'))
           if not packages:
               print('No HK packages uploaded yet; skipping catalog publication')
@@ -36,10 +37,13 @@ jobs:
                   if node.attrib.get('version')!='0.4.4.40' and tuple(map(int,node.attrib['version'].split('.')))<(0,4,4,40):
                       raise ValueError(f'Pre-HK version in {archive}')
                   if archive.name!=f"{aid}-{node.attrib['version']}.zip": raise ValueError(f'ZIP filename mismatch: {archive}')
-                  addons.append(node)
+                  version=tuple(map(int,node.attrib['version'].split('.')))
+                  if aid not in newest or version > newest[aid][0]:
+                      newest[aid]=(version,node)
                   dest=base/aid
                   dest.mkdir(exist_ok=True)
                   shutil.copy2(archive,dest/archive.name)
+          addons=[value[1] for value in newest.values()]
           repo=ET.Element('addon',{'id':'repository.hlemistkino','name':'Hlemist.kino Repository','version':'0.1.0','provider-name':'HlemistCz'})
           ext=ET.SubElement(repo,'extension',{'point':'xbmc.addon.repository','name':'Hlemist.kino Repository'})
           d=ET.SubElement(ext,'dir')
