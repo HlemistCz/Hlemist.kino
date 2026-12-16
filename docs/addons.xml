@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<addons><addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.4.40" provider-name="Hlemist">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0" />
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>video audio</provides>
+  </extension>
+  <extension point="xbmc.service" library="service.py" start="startup" />
+  <extension point="xbmc.addon.metadata">
+    <platform>all</platform>
+    <license>MIT</license>
+    <assets>
+      <icon>icon.png</icon>
+    <fanart>resources/media/branding/fanart.jpg</fanart><screenshot>resources/media/branding/screenshot1.jpg</screenshot><screenshot>resources/media/branding/screenshot2.jpg</screenshot><screenshot>resources/media/branding/screenshot3.jpg</screenshot></assets>
+    <summary lang="cs_CZ">Filmy, seriály, divadlo a osobní kino</summary>
+    <description lang="cs_CZ">Český a slovenský doplněk pro Kodi. Nabízí katalogy filmů, seriálů a divadla, žebříčky, osobní doporučení, oblíbené položky a pokračování ve sledování. Vyhledává dostupné soubory přes FastShare, Webshare a HellSpy. Podporuje preference českého a slovenského zvuku, externí titulky a diagnostiku. Pro některé služby je nutný vlastní účet nebo předplatné. Doplněk sám neposkytuje videoobsah. Podpora vývoje je dobrovolná: https://ko-fi.com/hlemist. Tento produkt používá TMDb API, ale není TMDb podporován ani certifikován.</description>
+    <disclaimer lang="cs_CZ">Používejte pouze obsah, ke kterému máte oprávnění. Dostupnost externích služeb není zaručena.</disclaimer>
+    <summary lang="sk_SK">Filmy, seriály, divadlo a osobné kino</summary>
+    <description lang="sk_SK">Český a slovenský doplnok pre Kodi. Ponúka katalógy filmov, seriálov a divadla, rebríčky, osobné odporúčania, obľúbené položky a pokračovanie v sledovaní. Vyhľadáva dostupné súbory cez FastShare, Webshare a HellSpy. Podporuje preferencie českého a slovenského zvuku, externé titulky a diagnostiku. Niektoré služby vyžadujú vlastný účet alebo predplatné. Doplnok sám neposkytuje videoobsah. Dobrovoľná podpora: https://ko-fi.com/hlemist. Tento produkt používa TMDb API, ale nie je podporovaný ani certifikovaný TMDb.</description>
+    <disclaimer lang="sk_SK">Používajte iba obsah, ku ktorému máte oprávnenie. Dostupnosť externých služieb nie je zaručená.</disclaimer>
+    <summary lang="en_GB">Movies, series, theatre and personal cinema</summary>
+    <description lang="en_GB">Czech and Slovak Kodi add-on with catalogues, recommendations, favourites and playback history. Searches FastShare, Webshare and HellSpy. Some services require your own account or subscription. Optional support: https://ko-fi.com/hlemist. This product uses the TMDb API but is not endorsed or certified by TMDb.</description>
+    <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
+    <website>https://github.com/HlemistCz/Hlemist.kino</website>
+    <source>https://github.com/HlemistCz/Hlemist.kino</source>
+    <news>0.4.4.19 – Dialog další epizody až po konci přehrávání, bez časového limitu, oprava navigace po potvrzení.
+0.4.4.17 – Oprava ovládání dialogu další epizody a bezpečného zavření.
+0.4.4.14 – Opakovaný pokus o obnovení pozice a ochrana rozkoukaných při chybě přehrávání.
+0.4.4.13 – Výrazně ztlumená pozadí menu a neutrální pozadí katalogu.
+0.4.4.12 – 64 tematických náhledů menu, původní malé ikony zachovány.
+0.4.4.11.1 – Aktualizace informací o doplňku (CZ/SK/EN), požadavků na účty a odkazů.
+0.4.4.11 – Pro tebe: náhradní nabídka populárních filmů.
+0.4.4.10 – Úprava parseru ČSFD.</news>
+  </extension>
+</addon><addon id="repository.hlemistkino" name="Hlemist.kino Repository" version="0.1.0" provider-name="HlemistCz"><extension point="xbmc.addon.repository" name="Hlemist.kino Repository"><dir><info compressed="false">https://hlemistcz.github.io/Hlemist.kino/addons.xml</info><checksum>https://hlemistcz.github.io/Hlemist.kino/addons.xml.md5</checksum><datadir zip="true">https://hlemistcz.github.io/Hlemist.kino/</datadir></dir></extension><extension point="xbmc.addon.metadata"><summary lang="cs_CZ">Oficiální repozitář Hlemist.kino</summary><description lang="cs_CZ">Instalace a aktualizace Hlemist.kino.</description><platform>all</platform><license>MIT</license><website>https://github.com/HlemistCz/Hlemist.kino</website></extension></addon></addons>
