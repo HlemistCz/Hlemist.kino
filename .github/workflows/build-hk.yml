@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'packages/*.zip'
+      - 'source/plugin.video.hlemistkino/**'
       - '.github/workflows/build-hk.yml'
   workflow_dispatch:
 permissions:
@@ -33,6 +34,27 @@ jobs:
             zip -q -X -r "$output" plugin.video.hlemistkino
           )
           git add "$dst"
+      - name: Build HK package from versioned source (when present)
+        run: |
+          set -euo pipefail
+          if [ ! -f source/plugin.video.hlemistkino/addon.xml ]; then
+            echo "No versioned HK source yet; using existing packages."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import pathlib, shutil, zipfile, xml.etree.ElementTree as ET
+          src=pathlib.Path('source/plugin.video.hlemistkino')
+          root=ET.parse(src/'addon.xml').getroot()
+          assert root.attrib['id']=='plugin.video.hlemistkino'
+          version=root.attrib['version']
+          out=pathlib.Path('packages')/f'plugin.video.hlemistkino-{version}.zip'
+          out.parent.mkdir(exist_ok=True)
+          with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+              for f in sorted(src.rglob('*')):
+                  if f.is_file() and not any(p in ('.git','__pycache__') for p in f.parts):
+                      z.write(f, pathlib.Path('plugin.video.hlemistkino')/f.relative_to(src))
+          print('Built',out)
+          PY
       - name: Build Kodi repository index
         run: |
           python3 - <<'PY'
@@ -107,7 +129,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ ! -f docs/addons.xml ]; then echo 'No catalog to publish'; exit 0; fi
-          git add docs
+          git add docs packages
           if ! git diff --cached --quiet; then
             git commit -m "Build HK Kodi repository catalog"
             git pull --rebase origin main
