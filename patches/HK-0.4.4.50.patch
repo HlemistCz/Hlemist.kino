@@ -1,0 +1,119 @@
+--- a/plugin.video.hlemistkino/addon.xml
++++ b/plugin.video.hlemistkino/addon.xml
+@@ -1,4 +1,4 @@
+ <?xml version='1.0' encoding='utf-8'?>
+-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.4.49" provider-name="Hlemist">
++<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.4.50" provider-name="Hlemist">
+   <requires>
+     <import addon="xbmc.python" version="3.0.0" />
+@@ -23,5 +23,5 @@
+     <website>https://github.com/HlemistCz/Hlemist.kino</website>
+     <source>https://github.com/HlemistCz/Hlemist.kino</source>
+-    <news>0.4.4.49 – Větší tlačítka další epizody, potvrzení volby Ano a přechod na výběr zdroje při pomalejším zastavení videa. Přesnější chyby přihlášení FastShare a opakování při výpadku spojení.</news>
++    <news>0.4.4.50 – Top 30 seriálů nově vybírá hrané seriály a minisérie podle údajů TMDb. Vynechává talk show, zprávy, reality show, dokumenty a animované tituly.</news>
+   </extension>
+ </addon>
+\ No newline at end of file
+--- a/plugin.video.hlemistkino/resources/lib/catalogs.py
++++ b/plugin.video.hlemistkino/resources/lib/catalogs.py
+@@ -6,5 +6,5 @@
+ import urllib.request
+ 
+-UA = "HlemistKino/0.4.4.49 Kodi"
++UA = "HlemistKino/0.4.4.50 Kodi"
+ 
+ TMDB_GENRES = {
+@@ -469,14 +469,30 @@
+         # not a measured ranking of views over the last 30 days.
+         kind = 'movie' if mode == 'monthly_movies' else 'tv'
++        params = {'sort_by': 'popularity.desc'}
++        excluded = ()
++        if kind == 'tv':
++            # Scripted series (4) or miniseries (2). The TV type alone
++            # also includes animation and documentary miniseries.
++            params['with_type'] = '2|4'
++            excluded = (16, 99, 10763, 10764, 10767)
++            params['without_genres'] = ','.join(map(str, excluded))
+         rows, seen = [], set()
+-        for p in (1, 2):
+-            data = _tmdb('discover/' + kind, key, {'page': p, 'sort_by': 'popularity.desc'})
+-            for row in data.get('results', []):
++        max_pages = 5 if kind == 'tv' else 2
++        for p in range(1, max_pages + 1):
++            data = _tmdb('discover/' + kind, key, dict(params, page=p))
++            results = data.get('results') or []
++            for row in results:
+                 ident = row.get('id')
+                 if ident is None or ident in seen or row.get('adult') or not (row.get('title') or row.get('name')):
+                     continue
++                if excluded and any(g in excluded for g in (row.get('genre_ids') or [])):
++                    continue
+                 seen.add(ident)
+                 rows.append(row)
+-        return _normalize_featured(rows)[:30], False
++                if len(rows) == 30:
++                    return _normalize_featured(rows), False
++            if not results or p >= (data.get('total_pages') or max_pages):
++                break
++        return _normalize_featured(rows), False
+ 
+     if mode in ('czsk_movies', 'christmas_all', 'fairy_cz'):
+--- a/plugin.video.hlemistkino/resources/lib/probe.py
++++ b/plugin.video.hlemistkino/resources/lib/probe.py
+@@ -27,5 +27,5 @@
+     if not url.lower().startswith(("http://", "https://")):
+         raise RuntimeError("Tento typ odkazu nejde ověřit.")
+-    hdrs = {"User-Agent": "HlemistKino/0.4.4.49 Kodi", "Range": "bytes=0-%d" % (n - 1)}
++    hdrs = {"User-Agent": "HlemistKino/0.4.4.50 Kodi", "Range": "bytes=0-%d" % (n - 1)}
+     hdrs.update(extra)
+     req = urllib.request.Request(url, headers=hdrs)
+@@ -45,5 +45,5 @@
+     if not url.lower().startswith(("http://", "https://")):
+         raise RuntimeError("Tento typ odkazu nejde ověřit.")
+-    hdrs = {"User-Agent": "HlemistKino/0.4.4.49 Kodi", "Range": "bytes=-%d" % n}
++    hdrs = {"User-Agent": "HlemistKino/0.4.4.50 Kodi", "Range": "bytes=-%d" % n}
+     hdrs.update(extra)
+     req = urllib.request.Request(url, headers=hdrs)
+--- a/plugin.video.hlemistkino/resources/lib/providers.py
++++ b/plugin.video.hlemistkino/resources/lib/providers.py
+@@ -13,5 +13,5 @@
+ import xml.etree.ElementTree as ET
+ 
+-UA = "HlemistKino/0.4.4.49 Kodi"
++UA = "HlemistKino/0.4.4.50 Kodi"
+ 
+ 
+@@ -389,5 +389,5 @@
+ # is requested only when the user starts playback.
+ HELLSPY_API = "https://api.hellspy.to/gw/"
+-HELLSPY_UA = "Mozilla/5.0 (compatible; HlemistKino/0.4.4.49)"
++HELLSPY_UA = "Mozilla/5.0 (compatible; HlemistKino/0.4.4.50)"
+ 
+ class _HellspyNoRedirect(urllib.request.HTTPRedirectHandler):
+--- a/plugin.video.hlemistkino/resources/lib/serialzone.py
++++ b/plugin.video.hlemistkino/resources/lib/serialzone.py
+@@ -18,5 +18,5 @@
+ 
+ def _fetch(url):
+-    req = urllib.request.Request(_url(url), headers={'User-Agent': 'HlemistKino/0.4.4.49'})
++    req = urllib.request.Request(_url(url), headers={'User-Agent': 'HlemistKino/0.4.4.50'})
+     with urllib.request.urlopen(req, timeout=4) as response:
+         _url(response.geturl())
+--- a/plugin.video.hlemistkino/resources/lib/subtitles.py
++++ b/plugin.video.hlemistkino/resources/lib/subtitles.py
+@@ -13,5 +13,5 @@
+ ADDON = xbmcaddon.Addon("plugin.video.hlemistkino")
+ BASE = "https://api.opensubtitles.com/api/v1"
+-UA = "HlemistKino/0.4.4.49 Kodi"
++UA = "HlemistKino/0.4.4.50 Kodi"
+ MAX_BYTES = 8 * 1024 * 1024
+ 
+--- a/plugin.video.hlemistkino/resources/lib/titulky.py
++++ b/plugin.video.hlemistkino/resources/lib/titulky.py
+@@ -25,5 +25,5 @@
+ 
+ def search(title):
+-    req = urllib.request.Request(BASE + '?' + urllib.parse.urlencode({'Fulltext': title}), headers={'User-Agent':'HlemistKino/0.4.4.49'})
++    req = urllib.request.Request(BASE + '?' + urllib.parse.urlencode({'Fulltext': title}), headers={'User-Agent':'HlemistKino/0.4.4.50'})
+     with urllib.request.urlopen(req, timeout=15) as response:
+         raw = response.read(2*1024*1024+1)

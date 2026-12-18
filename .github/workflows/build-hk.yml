@@ -12,23 +12,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Package verified HK 0.4.4.49 from the 0.4.4.48 release
-        if: hashFiles('packages/plugin.video.hlemistkino-0.4.4.49.zip') == '' && github.ref == 'refs/heads/main'
+      - name: Package verified HK 0.4.4.50 from the 0.4.4.49 release
+        if: hashFiles('packages/plugin.video.hlemistkino-0.4.4.50.zip') == '' && github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
-          src=packages/plugin.video.hlemistkino-0.4.4.48.zip
-          dst=packages/plugin.video.hlemistkino-0.4.4.49.zip
-          echo "4d0c4807f6e012c11577ce74d518e1fd7c74c8d90495bf40670fb6498777ff11  $src" | sha256sum -c -
+          src=packages/plugin.video.hlemistkino-0.4.4.49.zip
+          dst=packages/plugin.video.hlemistkino-0.4.4.50.zip
           tmp=$(mktemp -d)
           trap 'rm -rf "$tmp"' EXIT
           unzip -q "$src" -d "$tmp"
-          patchfile="$PWD/patches/HK-0.4.4.49.patch"
+          patchfile="$PWD/patches/HK-0.4.4.50.patch"
           output="$PWD/$dst"
           (
             cd "$tmp"
-            git apply "$patchfile"
             digest=$(find plugin.video.hlemistkino -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
             test "$digest" = a0e106621b35e3d64e32fbb08596d51218f9ea6626d7adb89b7a5174fe19a6f0
+            git apply "$patchfile"
+            digest=$(find plugin.video.hlemistkino -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+            test "$digest" = b852dface05f638f48ff948de756ac61375990fae085a031d0c19210609a2806
             zip -q -X -r "$output" plugin.video.hlemistkino
           )
           git add "$dst"
