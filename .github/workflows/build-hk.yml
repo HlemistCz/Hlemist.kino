@@ -44,11 +44,11 @@ jobs:
                   dest.mkdir(exist_ok=True)
                   shutil.copy2(archive,dest/archive.name)
           addons=[value[1] for value in newest.values()]
-          repo=ET.Element('addon',{'id':'repository.hlemistkino','name':'Hlemist.kino Repository','version':'0.1.0','provider-name':'HlemistCz'})
+          repo=ET.Element('addon',{'id':'repository.hlemistkino','name':'Hlemist.kino Repository','version':'0.1.1','provider-name':'HlemistCz'})
           ext=ET.SubElement(repo,'extension',{'point':'xbmc.addon.repository','name':'Hlemist.kino Repository'})
           d=ET.SubElement(ext,'dir')
           ET.SubElement(d,'info',{'compressed':'false'}).text='https://hlemistcz.github.io/Hlemist.kino/addons.xml'
-          ET.SubElement(d,'checksum').text='https://hlemistcz.github.io/Hlemist.kino/addons.xml.md5'
+          ET.SubElement(d,'checksum',{'verify':'sha256'}).text='https://hlemistcz.github.io/Hlemist.kino/checksum.txt'
           ET.SubElement(d,'datadir',{'zip':'true'}).text='https://hlemistcz.github.io/Hlemist.kino/'
           meta=ET.SubElement(repo,'extension',{'point':'xbmc.addon.metadata'})
           ET.SubElement(meta,'summary',{'lang':'cs_CZ'}).text='Oficiální repozitář Hlemist.kino'
@@ -59,13 +59,25 @@ jobs:
           addons.append(repo)
           folder=base/'repository.hlemistkino'
           folder.mkdir(exist_ok=True)
-          with zipfile.ZipFile(folder/'repository.hlemistkino-0.1.0.zip','w',zipfile.ZIP_DEFLATED) as z:
+          if (base/'repository.hlemistkino-0.1.0.zip').exists(): shutil.copy2(base/'repository.hlemistkino-0.1.0.zip',folder)
+          with zipfile.ZipFile(folder/'repository.hlemistkino-0.1.1.zip','w',zipfile.ZIP_DEFLATED) as z:
               z.writestr('repository.hlemistkino/addon.xml',ET.tostring(repo,encoding='utf-8',xml_declaration=True))
           root=ET.Element('addons')
           for addon in addons: root.append(addon)
           content=ET.tostring(root,encoding='utf-8',xml_declaration=True)
           (base/'addons.xml').write_bytes(content)
           (base/'addons.xml.md5').write_text(hashlib.md5(content).hexdigest())
+          (base/'checksum.txt').write_text(hashlib.sha256(content).hexdigest()+'\n')
+          direct='plugin.video.hlemistkino-'+addons[0].attrib['version']+'.zip'
+          installer='repository.hlemistkino-0.1.1.zip'
+          for old in base.glob('plugin.video.hlemistkino-*.zip'):
+              if old.name != direct: old.unlink()
+          shutil.copy2(folder/installer,base/installer)
+          shutil.copy2(base/'plugin.video.hlemistkino'/direct,base/direct)
+          html='<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>Hlemist.kino</title></head>\n<body><h1>Hlemist.kino</h1>\n<pre>\n'
+          for name in (installer,direct):
+              html+=f'<a href="{name}">{name}</a>    {(base/name).stat().st_size} B\n'
+          (base/'index.html').write_text(html+'</pre>\n</body></html>\n')
           (base/'.nojekyll').touch()
           print('HK packages:',len(packages))
           PY
