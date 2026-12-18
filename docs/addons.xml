@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<addons><addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.4.48" provider-name="Hlemist">
+<addons><addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.4.49" provider-name="Hlemist">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
@@ -22,6 +22,6 @@
     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
     <website>https://github.com/HlemistCz/Hlemist.kino</website>
     <source>https://github.com/HlemistCz/Hlemist.kino</source>
-    <news>0.4.4.48 – Další díl dvě minuty před koncem, opravy volby Ano, přetáčení, pokračování, pořadí epizod a zvukové stopy CZ.</news>
+    <news>0.4.4.49 – Větší tlačítka další epizody, potvrzení volby Ano a přechod na výběr zdroje při pomalejším zastavení videa. Přesnější chyby přihlášení FastShare a opakování při výpadku spojení.</news>
   </extension>
 </addon><addon id="repository.hlemistkino" name="Hlemist.kino Repository" version="0.1.1" provider-name="HlemistCz"><extension point="xbmc.addon.repository" name="Hlemist.kino Repository"><dir><info compressed="false">https://hlemistcz.github.io/Hlemist.kino/addons.xml</info><checksum verify="sha256">https://hlemistcz.github.io/Hlemist.kino/checksum.txt</checksum><datadir zip="true">https://hlemistcz.github.io/Hlemist.kino/</datadir></dir></extension><extension point="xbmc.addon.metadata"><summary lang="cs_CZ">Oficiální repozitář Hlemist.kino</summary><description lang="cs_CZ">Instalace a aktualizace Hlemist.kino.</description><platform>all</platform><license>MIT</license><website>https://github.com/HlemistCz/Hlemist.kino</website></extension></addon></addons>
