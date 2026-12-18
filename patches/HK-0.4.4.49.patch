@@ -1,0 +1,283 @@
+--- a/plugin.video.hlemistkino/addon.xml
++++ b/plugin.video.hlemistkino/addon.xml
+@@ -1,4 +1,4 @@
+ <?xml version='1.0' encoding='utf-8'?>
+-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.4.48" provider-name="Hlemist">
++<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.4.49" provider-name="Hlemist">
+   <requires>
+     <import addon="xbmc.python" version="3.0.0" />
+@@ -23,5 +23,5 @@
+     <website>https://github.com/HlemistCz/Hlemist.kino</website>
+     <source>https://github.com/HlemistCz/Hlemist.kino</source>
+-    <news>0.4.4.48 – Další díl dvě minuty před koncem, opravy volby Ano, přetáčení, pokračování, pořadí epizod a zvukové stopy CZ.</news>
++    <news>0.4.4.49 – Větší tlačítka další epizody, potvrzení volby Ano a přechod na výběr zdroje při pomalejším zastavení videa. Přesnější chyby přihlášení FastShare a opakování při výpadku spojení.</news>
+   </extension>
+ </addon>
+\ No newline at end of file
+--- a/plugin.video.hlemistkino/default.py
++++ b/plugin.video.hlemistkino/default.py
+@@ -2,5 +2,5 @@
+ """Hlemist.kino – Kodi 21 / Python 3 entry point."""
+ import sys
+-from resources.lib.privacy import safe_error
++from resources.lib.privacy import safe_error, FastShareLoginError
+ import json
+ import re
+@@ -477,5 +477,5 @@
+             if dialog.yesno(
+                 "FastShare – obnovení odkazu",
+-                "Odkaz se nepodařilo obnovit. Vyhledat dostupné zdroje znovu? Uložená pozice zůstane zachována.",
++                (safe_error(exc) if isinstance(exc, FastShareLoginError) else "Odkaz se nepodařilo obnovit.") + " Vyhledat dostupné zdroje znovu? Uložená pozice zůstane zachována.",
+                 nolabel="Zavřít", yeslabel="Vyhledat"):
+                 search_query = params.get("q") or params.get("name") or ""
+@@ -505,9 +505,12 @@
+         # Do not discard the saved resume position when a provider fails.
+         provider = "WebShare" if orig.startswith("webshare://") else ("HellSpy" if orig.startswith("hellspy://") else "Zdroj")
++        detail = "Přehrávací odkaz není dostupný."
++        if isinstance(exc, FastShareLoginError):
++            provider, detail = "FastShare", safe_error(exc)
+         _log_provider_failure(provider, exc)
+         dialog = xbmcgui.Dialog()
+         if dialog.yesno(
+                 "%s – přehrávání není dostupné" % provider,
+-                "Přehrávací odkaz není dostupný. Vyhledat jiný zdroj? Uložená pozice zůstane zachována.",
++                detail + " Vyhledat jiný zdroj? Uložená pozice zůstane zachována.",
+                 nolabel="Zavřít", yeslabel="Vyhledat"):
+             search_query = params.get("q") or params.get("name") or ""
+--- a/plugin.video.hlemistkino/resources/lib/catalogs.py
++++ b/plugin.video.hlemistkino/resources/lib/catalogs.py
+@@ -6,5 +6,5 @@
+ import urllib.request
+ 
+-UA = "HlemistKino/0.4.4.48 Kodi"
++UA = "HlemistKino/0.4.4.49 Kodi"
+ 
+ TMDB_GENRES = {
+--- a/plugin.video.hlemistkino/resources/lib/next_episode_dialog.py
++++ b/plugin.video.hlemistkino/resources/lib/next_episode_dialog.py
+@@ -11,5 +11,5 @@
+         self._closed = False
+         # Kodi Python window coordinates use a 1280x720 reference canvas.
+-        x, y, w, h = 912, 568, 344, 126
++        x, y, w, h = 852, 532, 404, 162
+         panel = os.path.join(xbmcaddon.Addon().getAddonInfo("path"), "resources", "media", "dialog_panel.png")
+         self.addControl(xbmcgui.ControlImage(x, y, w, h, panel))
+@@ -17,6 +17,6 @@
+         self.addControl(xbmcgui.ControlLabel(x+14, y+34, w-28, 23, "Přehrát další epizodu?", font="font12", textColor="FFFFFFFF"))
+         self.addControl(xbmcgui.ControlLabel(x+14, y+56, w-28, 22, str(episode_name or "Následující epizoda")[:52], font="font12", textColor="FFCCCCCC"))
+-        self.yes = xbmcgui.ControlButton(x+14, y+87, 146, 30, "Ano")
+-        self.no = xbmcgui.ControlButton(x+180, y+87, 146, 30, "Ne")
++        self.yes = xbmcgui.ControlButton(x+14, y+87, 176, 62, "Ano")
++        self.no = xbmcgui.ControlButton(x+214, y+87, 176, 62, "Ne")
+         self.addControl(self.yes)
+         self.addControl(self.no)
+@@ -50,8 +50,6 @@
+ 
+     def onControl(self, control):
+-        if control == self.yes:
+-            self._choose(True)
+-        elif control == self.no:
+-            self._choose(False)
++        # Kodi can supply another Python wrapper for the same control.
++        self.onClick(control.getId())
+ 
+     def onAction(self, action):
+--- a/plugin.video.hlemistkino/resources/lib/privacy.py
++++ b/plugin.video.hlemistkino/resources/lib/privacy.py
+@@ -2,5 +2,21 @@
+ import urllib.error
+ 
++class FastShareLoginError(RuntimeError):
++    messages = {
++        "missing": "Doplň jméno a heslo v Nastavení zdrojů.",
++        "session": "Chybí přihlašovací relace. Ověř účet FastShare v Nastavení zdrojů.",
++        "network": "Spojení při přihlášení selhalo. Zkus to později.",
++        "response": "Neplatná odpověď při přihlášení. Zkus to později.",
++        "limited": "Příliš mnoho požadavků. Zkus to za několik minut.",
++    }
++
++    def __init__(self, code):
++        self.code = code
++        super().__init__(self.messages[code])
++
++
+ def safe_error(exc):
++    if isinstance(exc, FastShareLoginError):
++        return FastShareLoginError.messages[exc.code]
+     if isinstance(exc, urllib.error.HTTPError):
+         return "HTTP %d" % exc.code if isinstance(exc.code, int) else "HTTP chyba"
+--- a/plugin.video.hlemistkino/resources/lib/probe.py
++++ b/plugin.video.hlemistkino/resources/lib/probe.py
+@@ -27,5 +27,5 @@
+     if not url.lower().startswith(("http://", "https://")):
+         raise RuntimeError("Tento typ odkazu nejde ověřit.")
+-    hdrs = {"User-Agent": "HlemistKino/0.4.4.48 Kodi", "Range": "bytes=0-%d" % (n - 1)}
++    hdrs = {"User-Agent": "HlemistKino/0.4.4.49 Kodi", "Range": "bytes=0-%d" % (n - 1)}
+     hdrs.update(extra)
+     req = urllib.request.Request(url, headers=hdrs)
+@@ -45,5 +45,5 @@
+     if not url.lower().startswith(("http://", "https://")):
+         raise RuntimeError("Tento typ odkazu nejde ověřit.")
+-    hdrs = {"User-Agent": "HlemistKino/0.4.4.48 Kodi", "Range": "bytes=-%d" % n}
++    hdrs = {"User-Agent": "HlemistKino/0.4.4.49 Kodi", "Range": "bytes=-%d" % n}
+     hdrs.update(extra)
+     req = urllib.request.Request(url, headers=hdrs)
+--- a/plugin.video.hlemistkino/resources/lib/providers.py
++++ b/plugin.video.hlemistkino/resources/lib/providers.py
+@@ -2,5 +2,5 @@
+ """Independent provider adapters for Hlemist.kino (Kodi Python 3)."""
+ import json
+-from resources.lib.privacy import safe_error
++from resources.lib.privacy import safe_error, FastShareLoginError
+ from concurrent.futures import ThreadPoolExecutor
+ import hashlib
+@@ -13,5 +13,5 @@
+ import xml.etree.ElementTree as ET
+ 
+-UA = "HlemistKino/0.4.4.48 Kodi"
++UA = "HlemistKino/0.4.4.49 Kodi"
+ 
+ 
+@@ -63,20 +63,34 @@
+ def fastshare_account(username, password):
+     """Return session and account information from the supported Kodi API."""
++    username = (username or "").strip()
+     if not username or not password:
+-        raise RuntimeError("Doplň uživatelské jméno a heslo FastShare v Nastavení zdrojů.")
++        raise FastShareLoginError("missing")
+     login_params = urllib.parse.urlencode({
+-        "process": "login",
+-        "login": username,
+-        "password": password,
++        "process": "login", "login": username, "password": password,
+     })
+-    try:
+-        raw = _request("https://fastshare.cz/api/api_kodi.php?" + login_params)
+-        login_data = json.loads(raw.decode("utf-8-sig"))
+-    except Exception:
+-        raise RuntimeError("FastShare: přihlášení se nepodařilo ověřit.") from None
+-    user = login_data.get("user") or {}
+-    auth_hash = user.get("hash")
+-    if not auth_hash:
+-        raise RuntimeError("FastShare odmítl přihlášení. Zkontroluj přihlašovací údaje.")
++    for attempt in range(2):
++        try:
++            raw = _request("https://fastshare.cz/api/api_kodi.php?" + login_params, timeout=10)
++            login_data = json.loads(raw.decode("utf-8-sig"))
++            break
++        except urllib.error.HTTPError as exc:
++            if exc.code in (401, 403):
++                raise FastShareLoginError("session") from None
++            if exc.code == 429:
++                raise FastShareLoginError("limited") from None
++            if attempt or exc.code not in (502, 503, 504):
++                raise FastShareLoginError("network") from None
++        except (TimeoutError, ConnectionError, urllib.error.URLError):
++            if attempt:
++                raise FastShareLoginError("network") from None
++        except (ValueError, TypeError, AttributeError):
++            raise FastShareLoginError("response") from None
++        time.sleep(0.5)
++    if not isinstance(login_data, dict):
++        raise FastShareLoginError("response")
++    user = login_data.get("user")
++    auth_hash = user.get("hash") if isinstance(user, dict) else None
++    if not isinstance(auth_hash, str) or not auth_hash.strip():
++        raise FastShareLoginError("session")
+     data = user.get("data")
+     try:
+@@ -375,5 +389,5 @@
+ # is requested only when the user starts playback.
+ HELLSPY_API = "https://api.hellspy.to/gw/"
+-HELLSPY_UA = "Mozilla/5.0 (compatible; HlemistKino/0.4.4.48)"
++HELLSPY_UA = "Mozilla/5.0 (compatible; HlemistKino/0.4.4.49)"
+ 
+ class _HellspyNoRedirect(urllib.request.HTTPRedirectHandler):
+--- a/plugin.video.hlemistkino/resources/lib/serialzone.py
++++ b/plugin.video.hlemistkino/resources/lib/serialzone.py
+@@ -18,5 +18,5 @@
+ 
+ def _fetch(url):
+-    req = urllib.request.Request(_url(url), headers={'User-Agent': 'HlemistKino/0.4.4.48'})
++    req = urllib.request.Request(_url(url), headers={'User-Agent': 'HlemistKino/0.4.4.49'})
+     with urllib.request.urlopen(req, timeout=4) as response:
+         _url(response.geturl())
+--- a/plugin.video.hlemistkino/resources/lib/subtitles.py
++++ b/plugin.video.hlemistkino/resources/lib/subtitles.py
+@@ -13,5 +13,5 @@
+ ADDON = xbmcaddon.Addon("plugin.video.hlemistkino")
+ BASE = "https://api.opensubtitles.com/api/v1"
+-UA = "HlemistKino/0.4.4.48 Kodi"
++UA = "HlemistKino/0.4.4.49 Kodi"
+ MAX_BYTES = 8 * 1024 * 1024
+ 
+--- a/plugin.video.hlemistkino/resources/lib/titulky.py
++++ b/plugin.video.hlemistkino/resources/lib/titulky.py
+@@ -25,5 +25,5 @@
+ 
+ def search(title):
+-    req = urllib.request.Request(BASE + '?' + urllib.parse.urlencode({'Fulltext': title}), headers={'User-Agent':'HlemistKino/0.4.4.48'})
++    req = urllib.request.Request(BASE + '?' + urllib.parse.urlencode({'Fulltext': title}), headers={'User-Agent':'HlemistKino/0.4.4.49'})
+     with urllib.request.urlopen(req, timeout=15) as response:
+         raw = response.read(2*1024*1024+1)
+--- a/plugin.video.hlemistkino/service.py
++++ b/plugin.video.hlemistkino/service.py
+@@ -19,5 +19,5 @@
+ PROGRESS = os.path.join(PROFILE, "progress.json")
+ NEXT_LEAD_SECONDS = 120
+-NEXT_SWITCH_TIMEOUT = 6
++NEXT_SWITCH_TIMEOUT = 15
+ 
+ 
+@@ -343,11 +343,20 @@
+             generation, deadline, ready, item = self.next_launch
+             now = time.monotonic()
+-            if generation != self.session or now > deadline:
++            if generation != self.session:
+                 self.next_launch = None
+-                if generation == self.session:
+-                    xbmc.log("Hlemist.kino: next episode navigation timed out", xbmc.LOGWARNING)
+             elif not self.isPlaying() and now >= ready:
++                # Wait until Kodi has actually left fullscreen video.
++                if now < deadline and xbmc.getCondVisibility("Window.IsActive(fullscreenvideo)"):
++                    return
+                 self.next_launch = None
+-                self.open_next_episode(item)
++                try:
++                    self.open_next_episode(item)
++                except Exception:
++                    xbmcgui.Dialog().notification("Hlemist.kino", "Výběr dalšího dílu se nepodařilo otevřít.")
++                    raise
++            elif now >= deadline:
++                self.next_launch = None
++                xbmc.log("Hlemist.kino: next episode navigation timed out", xbmc.LOGWARNING)
++                xbmcgui.Dialog().notification("Hlemist.kino", "Video se nezastavilo. Vyber další díl ručně.", time=5000)
+             return
+         item = self.next_item
+@@ -362,5 +371,7 @@
+                     now = time.monotonic()
+                     self.next_launch = (self.session, now + NEXT_SWITCH_TIMEOUT, now + 0.35, dialog.episode)
+-                    if sample:
++                    xbmcgui.Dialog().notification("Hlemist.kino", "Otevírám výběr zdroje pro další díl…", time=2000)
++                    # The time sample can disappear before playback stops.
++                    if self.owned_key and self.isPlaying() and playback.media_key(self.getPlayingFile()) == self.owned_key:
+                         self.stop()
+                 return
+@@ -400,5 +411,9 @@
+             "show_name": item.get("show_name", ""), "search_name": item.get("search_name", "")
+         })
+-        xbmc.executebuiltin("ActivateWindow(Videos,plugin://plugin.video.hlemistkino/?%s,return)" % query)
++        url = "plugin://plugin.video.hlemistkino/?" + query
++        if xbmc.getCondVisibility("Window.IsActive(videos)"):
++            xbmc.executebuiltin("Container.Update(%s)" % url)
++        else:
++            xbmc.executebuiltin("ActivateWindow(Videos,%s,return)" % url)
+         xbmc.log("Hlemist.kino: requested next episode search", xbmc.LOGINFO)
+ 
+@@ -423,5 +438,5 @@
+                 player.capture()
+             player.retry_pending()
+-            if monitor.waitForAbort(1):
++            if monitor.waitForAbort(0.2 if player.next_dialog or player.next_launch else 1):
+                 break
+     finally:
