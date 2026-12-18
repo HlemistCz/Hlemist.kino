@@ -1,0 +1,408 @@
+diff --git a/plugin.video.hlemistkino/addon.xml b/plugin.video.hlemistkino/addon.xml
+index 394f0dc..224e9bb 100644
+--- a/plugin.video.hlemistkino/addon.xml
++++ b/plugin.video.hlemistkino/addon.xml
+@@ -1,5 +1,5 @@
+ <?xml version='1.0' encoding='utf-8'?>
+-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.4.49" provider-name="Hlemist">
++<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.4.52" provider-name="Hlemist">
+   <requires>
+     <import addon="xbmc.python" version="3.0.0" />
+   </requires>
+@@ -22,6 +22,6 @@
+     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
+     <website>https://github.com/HlemistCz/Hlemist.kino</website>
+     <source>https://github.com/HlemistCz/Hlemist.kino</source>
+-    <news>0.4.4.49 – Větší tlačítka další epizody, potvrzení volby Ano a přechod na výběr zdroje při pomalejším zastavení videa. Přesnější chyby přihlášení FastShare a opakování při výpadku spojení.</news>
++    <news>0.4.4.52 – Po aktualizaci se jednou zobrazí platnost nové verze a QR kód pro dobrovolnou podporu na Ko-fi. Seriály obsahují novou složku Reality show s výběrem České a Ostatní.</news>
+   </extension>
+ </addon>
+\ No newline at end of file
+diff --git a/plugin.video.hlemistkino/default.py b/plugin.video.hlemistkino/default.py
+index 4b87e74..9d4493d 100644
+--- a/plugin.video.hlemistkino/default.py
++++ b/plugin.video.hlemistkino/default.py
+@@ -891,6 +891,8 @@ def section_menu(section):
+     if movie:
+         add_folder("České a slovenské pohádky", action="era_menu", mode="fairy_cz", section=section)
+         add_folder("Vánoční filmy", action="era_menu", mode="christmas_all", section="movies")
++    else:
++        add_folder("Reality show", action="reality_menu", section="series")
+     add_folder("Podle žánru", action="genres", section=section)
+     add_folder("Seřadit a filtrovat výsledky", action="filter_prompt", section=section)
+ 
+@@ -973,7 +975,7 @@ def show_help():
+ 
+ 
+ def show_support():
+-    url = "https://ko-fi.com/hlemist"
++    from resources.lib.update_dialog import SUPPORT_URL as url
+     path = os.path.join(os.path.dirname(__file__), "resources", "kofi.png")
+     if xbmcgui.Dialog().yesno("Pozvi autora na kávu", "Podpora je dobrovolná. Všechny funkce zůstávají zdarma.\n" + url, yeslabel="Zobrazit QR kód", nolabel="Zavřít"):
+         if os.path.isfile(path):
+@@ -1872,6 +1874,8 @@ def show_catalog(params):
+             return False
+     if params.get("featured") == "for_you" and not items:
+         xbmcgui.Dialog().notification("Pro tebe", "Momentálně nejsou dostupné žádné tipy. Zkus to později.", xbmcgui.NOTIFICATION_INFO, 5000)
++    if params.get("featured") in ("reality_cz", "reality_other") and not items and not more:
++        add_info("Žádné další reality show", "V této kategorii už nejsou další pořady.")
+     states = viewing_index(load_completed(), load_progress())
+     for item in items:
+         label = item["name"] + (" (%s)" % item["year"] if item["year"] else "")
+@@ -2063,6 +2067,9 @@ def main():
+         diagnostics_menu()
+     elif action == "christmas_menu":
+         christmas_menu()
++    elif action == "reality_menu":
++        add_folder("České", action="featured", mode="reality_cz", section="series")
++        add_folder("Ostatní", action="featured", mode="reality_other", section="series")
+     elif action == "era_menu":
+         era_menu(params.get("mode", ""), params.get("section", "movies"))
+     elif action == "featured":
+@@ -2080,6 +2087,13 @@ def main():
+         ADDON.openSettings()
+         return
+     else:
++        if not action:
++            try:
++                from resources.lib.update_dialog import show_pending
++                show_pending(xbmcvfs.translatePath(ADDON.getAddonInfo("profile")),
++                             ADDON.getAddonInfo("version"), ADDON.getAddonInfo("path"))
++            except Exception:
++                xbmc.log("Hlemist.kino: update notice unavailable", xbmc.LOGWARNING)
+         if not action and not setup_seen():
+             add_folder("Začínáme – průvodce nastavením", action="setup_menu")
+         add_folder("Filmy", action="section", section="movies")
+diff --git a/plugin.video.hlemistkino/resources/help_cs.txt b/plugin.video.hlemistkino/resources/help_cs.txt
+index 45edb5d..c65f4b5 100644
+--- a/plugin.video.hlemistkino/resources/help_cs.txt
++++ b/plugin.video.hlemistkino/resources/help_cs.txt
+@@ -19,6 +19,7 @@ V nastavení povolte nabídku externích titulků. OpenSubtitles může vyžadov
+ Ověřte zdroje a kredit v diagnostice. Zkontrolujte připojení, platnost účtu a zkuste jiný oprávněně dostupný zdroj. Pokud nefunguje pokračování, zkuste znovu vyhledat stejný titul. Neodstraňujte data doplňku bez zálohy.
+ 
+ 7. Aktualizace
++Po přechodu na novější verzi se při otevření Hlemist.kino jednou zobrazí potvrzení s QR kódem pro dobrovolnou podporu. Okno zavřete tlačítkem Pokračovat do kina nebo Zpět. Platnost 180 dní se počítá od vydání verze. Přeinstalace stejné verze ji neprodlouží.
+ Nastavení a diagnostika → Zkontrolovat aktualizace. Kontrola porovnává ZIP balíčky na GitHubu, nezaručuje dostupnost aktualizace v Kodi a sama nic neinstaluje.
+ 
+ 8. Soukromí
+diff --git a/plugin.video.hlemistkino/resources/lib/catalogs.py b/plugin.video.hlemistkino/resources/lib/catalogs.py
+index 71c0167..aa7a92e 100644
+--- a/plugin.video.hlemistkino/resources/lib/catalogs.py
++++ b/plugin.video.hlemistkino/resources/lib/catalogs.py
+@@ -5,7 +5,7 @@ import json
+ import urllib.parse
+ import urllib.request
+ 
+-UA = "HlemistKino/0.4.4.49 Kodi"
++UA = "HlemistKino/0.4.4.52 Kodi"
+ 
+ TMDB_GENRES = {
+     "movie": {"Akční": 28, "Komedie": 35, "Drama": 18, "Horor": 27, "Krimi": 80, "Sci-fi": 878,
+@@ -468,16 +468,52 @@ def get_featured_catalog(mode, page, key, watched=None, era=''):
+         # TMDb has no monthly trending endpoint. Current popularity is a proxy,
+         # not a measured ranking of views over the last 30 days.
+         kind = 'movie' if mode == 'monthly_movies' else 'tv'
++        params = {'sort_by': 'popularity.desc'}
++        excluded = ()
++        if kind == 'tv':
++            # Scripted series (4) or miniseries (2). The TV type alone
++            # also includes animation and documentary miniseries.
++            params['with_type'] = '2|4'
++            excluded = (16, 99, 10763, 10764, 10767)
++            params['without_genres'] = ','.join(map(str, excluded))
+         rows, seen = [], set()
+-        for p in (1, 2):
+-            data = _tmdb('discover/' + kind, key, {'page': p, 'sort_by': 'popularity.desc'})
+-            for row in data.get('results', []):
++        max_pages = 5 if kind == 'tv' else 2
++        for p in range(1, max_pages + 1):
++            data = _tmdb('discover/' + kind, key, dict(params, page=p))
++            results = data.get('results') or []
++            for row in results:
+                 ident = row.get('id')
+                 if ident is None or ident in seen or row.get('adult') or not (row.get('title') or row.get('name')):
+                     continue
++                if excluded and any(g in excluded for g in (row.get('genre_ids') or [])):
++                    continue
+                 seen.add(ident)
+                 rows.append(row)
+-        return _normalize_featured(rows)[:30], False
++                if len(rows) == 30:
++                    return _normalize_featured(rows), False
++            if not results or p >= (data.get('total_pages') or max_pages):
++                break
++        return _normalize_featured(rows), False
++
++    if mode in ('reality_cz', 'reality_other'):
++        czech = mode == 'reality_cz'
++        params = {'page': page, 'sort_by': 'popularity.desc', 'with_genres': '10764'}
++        if czech:
++            params['with_origin_country'] = 'CZ'
++        data = _tmdb('discover/tv', key, params)
++        rows, seen = [], set()
++        for row in data.get('results') or []:
++            ident = row.get('id')
++            if not ident or ident in seen or row.get('adult') or not row.get('name'):
++                continue
++            if 10764 not in (row.get('genre_ids') or []):
++                continue
++            # Czech co-productions belong only in the Czech folder.
++            if ('CZ' in _production_country_codes(row)) != czech:
++                continue
++            seen.add(ident)
++            rows.append(row)
++        return _normalize_featured(rows), page < min(int(data.get('total_pages') or 1), 500)
+ 
+     if mode in ('czsk_movies', 'christmas_all', 'fairy_cz'):
+         params = dict(_era_params(era), page=page)
+diff --git a/plugin.video.hlemistkino/resources/lib/lifecycle.py b/plugin.video.hlemistkino/resources/lib/lifecycle.py
+index d9545b8..2d44255 100644
+--- a/plugin.video.hlemistkino/resources/lib/lifecycle.py
++++ b/plugin.video.hlemistkino/resources/lib/lifecycle.py
+@@ -4,20 +4,35 @@ import os
+ import shutil
+ import tempfile
+ from .cache_io import atomic_json
++from .updates import version_key
+ 
+ FILES = ('history.json', 'watched.json', 'progress.json', 'completed.json', 'mylist.json', 'lastsearch.json', 'setup_state.json')
+ 
+ 
++def _state(profile):
++    try:
++        with open(os.path.join(profile, 'lifecycle.json'), encoding='utf-8') as stream:
++            state = json.load(stream)
++        return state if isinstance(state, dict) else {}
++    except (OSError, ValueError):
++        return {}
++
++
++def notice_pending(profile, version):
++    state = _state(profile)
++    return state.get('version') == version and state.get('notice_pending') is True
++
++
++def acknowledge_notice(profile, version):
++    state = _state(profile)
++    if state.get('version') == version and state.pop('notice_pending', False):
++        atomic_json(os.path.join(profile, 'lifecycle.json'), state)
++
++
+ def prepare(profile, version):
+     os.makedirs(profile, exist_ok=True)
+     marker = os.path.join(profile, 'lifecycle.json')
+-    try:
+-        with open(marker, encoding='utf-8') as stream:
+-            old = json.load(stream)
+-        if not isinstance(old, dict):
+-            old = {}
+-    except (OSError, ValueError):
+-        old = {}
++    old = _state(profile)
+     if old.get('version') == version:
+         return False
+     # Keep one snapshot; never copy settings.xml or credentials intentionally.
+@@ -35,5 +50,12 @@ def prepare(profile, version):
+         finally:
+             if os.path.exists(temp):
+                 os.unlink(temp)
+-    atomic_json(marker, {'version': version, 'previous': old.get('version', ''), 'schema': 1})
++    previous = old.get('version', '')
++    state = {'version': version, 'previous': previous, 'schema': 1}
++    try:
++        if previous and version_key(version) > version_key(previous):
++            state['notice_pending'] = True
++    except (TypeError, ValueError):
++        pass
++    atomic_json(marker, state)
+     return True
+diff --git a/plugin.video.hlemistkino/resources/lib/menu_art.py b/plugin.video.hlemistkino/resources/lib/menu_art.py
+index 01c292c..35ff4b4 100644
+--- a/plugin.video.hlemistkino/resources/lib/menu_art.py
++++ b/plugin.video.hlemistkino/resources/lib/menu_art.py
+@@ -8,6 +8,9 @@ MODES = dict(zip('weekly_movies weekly_series monthly_movies monthly_series fair
+ def artwork_key(label, query):
+     a = query.get('action'); s = query.get('section'); movie = s == 'movies'
+     if label.startswith('Další strana'): return 'next'
++    if a == 'reality_menu': return 'series'
++    if a == 'featured' and query.get('mode') == 'reality_cz': return 'czech'
++    if a == 'featured' and query.get('mode') == 'reality_other': return 'genres_series'
+     if 'era' in query: return {'':'era_all','2011':'era_2011','2001':'era_2001','1981':'era_1981','1980':'era_1980'}.get(query['era'])
+     if a == 'section': return {'movies':'movies','series':'series'}.get(s)
+     if a in ('search_menu','news_menu','genres','local_catalog','completed'):
+diff --git a/plugin.video.hlemistkino/resources/lib/probe.py b/plugin.video.hlemistkino/resources/lib/probe.py
+index ec88085..3c250a3 100644
+--- a/plugin.video.hlemistkino/resources/lib/probe.py
++++ b/plugin.video.hlemistkino/resources/lib/probe.py
+@@ -26,7 +26,7 @@ def fetch_head(url, n=HEAD_BYTES, timeout=20):
+     url, extra = split_kodi_url(url)
+     if not url.lower().startswith(("http://", "https://")):
+         raise RuntimeError("Tento typ odkazu nejde ověřit.")
+-    hdrs = {"User-Agent": "HlemistKino/0.4.4.49 Kodi", "Range": "bytes=0-%d" % (n - 1)}
++    hdrs = {"User-Agent": "HlemistKino/0.4.4.52 Kodi", "Range": "bytes=0-%d" % (n - 1)}
+     hdrs.update(extra)
+     req = urllib.request.Request(url, headers=hdrs)
+     buf = b""
+@@ -44,7 +44,7 @@ def fetch_tail(url, n=HEAD_BYTES, timeout=20):
+     url, extra = split_kodi_url(url)
+     if not url.lower().startswith(("http://", "https://")):
+         raise RuntimeError("Tento typ odkazu nejde ověřit.")
+-    hdrs = {"User-Agent": "HlemistKino/0.4.4.49 Kodi", "Range": "bytes=-%d" % n}
++    hdrs = {"User-Agent": "HlemistKino/0.4.4.52 Kodi", "Range": "bytes=-%d" % n}
+     hdrs.update(extra)
+     req = urllib.request.Request(url, headers=hdrs)
+     with urllib.request.urlopen(req, timeout=timeout) as r:
+diff --git a/plugin.video.hlemistkino/resources/lib/providers.py b/plugin.video.hlemistkino/resources/lib/providers.py
+index 8e43a36..7352fea 100644
+--- a/plugin.video.hlemistkino/resources/lib/providers.py
++++ b/plugin.video.hlemistkino/resources/lib/providers.py
+@@ -12,7 +12,7 @@ import urllib.request
+ import urllib.error
+ import xml.etree.ElementTree as ET
+ 
+-UA = "HlemistKino/0.4.4.49 Kodi"
++UA = "HlemistKino/0.4.4.52 Kodi"
+ 
+ 
+ def _request(url, data=None, headers=None, timeout=18):
+@@ -388,7 +388,7 @@ def webshare_resolve(ident, token):
+ # HellSpy public API. Search results keep a stable ID/hash; the signed CDN URL
+ # is requested only when the user starts playback.
+ HELLSPY_API = "https://api.hellspy.to/gw/"
+-HELLSPY_UA = "Mozilla/5.0 (compatible; HlemistKino/0.4.4.49)"
++HELLSPY_UA = "Mozilla/5.0 (compatible; HlemistKino/0.4.4.52)"
+ 
+ class _HellspyNoRedirect(urllib.request.HTTPRedirectHandler):
+     def redirect_request(self, req, fp, code, msg, headers, newurl):
+diff --git a/plugin.video.hlemistkino/resources/lib/serialzone.py b/plugin.video.hlemistkino/resources/lib/serialzone.py
+index 2e24229..bddeb1a 100644
+--- a/plugin.video.hlemistkino/resources/lib/serialzone.py
++++ b/plugin.video.hlemistkino/resources/lib/serialzone.py
+@@ -17,7 +17,7 @@ def _url(url):
+     return urllib.parse.urlunsplit(('https', p.hostname, p.path, p.query, ''))
+ 
+ def _fetch(url):
+-    req = urllib.request.Request(_url(url), headers={'User-Agent': 'HlemistKino/0.4.4.49'})
++    req = urllib.request.Request(_url(url), headers={'User-Agent': 'HlemistKino/0.4.4.52'})
+     with urllib.request.urlopen(req, timeout=4) as response:
+         _url(response.geturl())
+         data = response.read(2000001)
+diff --git a/plugin.video.hlemistkino/resources/lib/subtitles.py b/plugin.video.hlemistkino/resources/lib/subtitles.py
+index 0ee2912..ba341e1 100644
+--- a/plugin.video.hlemistkino/resources/lib/subtitles.py
++++ b/plugin.video.hlemistkino/resources/lib/subtitles.py
+@@ -12,7 +12,7 @@ import xbmcvfs
+ 
+ ADDON = xbmcaddon.Addon("plugin.video.hlemistkino")
+ BASE = "https://api.opensubtitles.com/api/v1"
+-UA = "HlemistKino/0.4.4.49 Kodi"
++UA = "HlemistKino/0.4.4.52 Kodi"
+ MAX_BYTES = 8 * 1024 * 1024
+ 
+ 
+diff --git a/plugin.video.hlemistkino/resources/lib/titulky.py b/plugin.video.hlemistkino/resources/lib/titulky.py
+index 97bec3e..7fb58e8 100644
+--- a/plugin.video.hlemistkino/resources/lib/titulky.py
++++ b/plugin.video.hlemistkino/resources/lib/titulky.py
+@@ -24,7 +24,7 @@ def parse_results(page):
+     return rows
+ 
+ def search(title):
+-    req = urllib.request.Request(BASE + '?' + urllib.parse.urlencode({'Fulltext': title}), headers={'User-Agent':'HlemistKino/0.4.4.49'})
++    req = urllib.request.Request(BASE + '?' + urllib.parse.urlencode({'Fulltext': title}), headers={'User-Agent':'HlemistKino/0.4.4.52'})
+     with urllib.request.urlopen(req, timeout=15) as response:
+         raw = response.read(2*1024*1024+1)
+     if len(raw)>2*1024*1024:
+diff --git a/new/plugin.video.hlemistkino/resources/lib/update_dialog.py b/plugin.video.hlemistkino/resources/lib/update_dialog.py
+new file mode 100644
+index 0000000..93d1940
+--- /dev/null
++++ b/plugin.video.hlemistkino/resources/lib/update_dialog.py
+@@ -0,0 +1,75 @@
++# -*- coding: utf-8 -*-
++"""One dismissible update receipt on the first foreground visit to HK."""
++import os
++import xbmc
++import xbmcgui
++from . import lifecycle
++from .version_lifetime import EXPIRY_DATE, VALID_DAYS, remaining_days
++
++SUPPORT_URL = "https://ko-fi.com/hlemist"
++
++
++def validity_text(today=None):
++    until = EXPIRY_DATE.strftime("%d. %m. %Y")
++    if remaining_days(today) == 0:
++        return "Platnost skončila %s. Zkontroluj aktualizace." % until
++    return "Platnost %d dní od vydání, do %s." % (VALID_DAYS, until)
++
++
++class UpdateDialog(xbmcgui.WindowDialog):
++    def __init__(self, version, root):
++        super().__init__()
++        self.dismissed = False
++        resources = os.path.join(root, "resources")
++        # Kodi's default 1280 x 720 canvas. Preserve the white QR quiet zone.
++        self.addControl(xbmcgui.ControlImage(112, 104, 1056, 512,
++                                           os.path.join(resources, "media", "dialog_panel.png")))
++        self.addControl(xbmcgui.ControlImage(158, 143, 84, 84, os.path.join(root, "icon.png")))
++        def line(x, y, width, height, text, font="font13", color="FFFFFFFF"):
++            self.addControl(xbmcgui.ControlLabel(x, y, width, height, text,
++                                                 font=font, textColor=color))
++        line(263, 156, 480, 40, "Hlemist.kino   /   " + version, "font16", "FF54D4FF")
++        line(158, 246, 594, 48, "Aktualizace proběhla úspěšně", "font16")
++        line(158, 299, 600, 42, validity_text(), "font13", "FFBFE8F8")
++        line(158, 370, 594, 36, "Líbí se ti Hlemist.kino?", "font13", "FFFFC26B")
++        line(158, 409, 594, 36, "Přes QR kód můžeš podpořit vývoj na Ko-fi.")
++        line(158, 448, 594, 36, "Příspěvek je dobrovolný. Děkuju!", "font13", "FFCDDDE6")
++        self.addControl(xbmcgui.ControlImage(786, 165, 330, 330, os.path.join(resources, "kofi.png")))
++        line(786, 514, 330, 42, "ko-fi.com/hlemist", "font13", "FF54D4FF")
++        self.done = xbmcgui.ControlButton(158, 511, 350, 64, "Pokračovat do kina")
++        self.addControl(self.done)
++        self.setFocus(self.done)
++
++    def dismiss(self):
++        if not self.dismissed:
++            self.dismissed = True
++            self.close()
++
++    def onControl(self, control):
++        self.onClick(control.getId())
++
++    def onClick(self, control_id):
++        if control_id == self.done.getId():
++            self.dismiss()
++
++    def onAction(self, action):
++        if action.getId() in (7, 9, 10, 13, 92):
++            self.dismiss()
++
++
++def show_pending(profile, version, root):
++    if not lifecycle.notice_pending(profile, version):
++        return
++    if not xbmc.getCondVisibility("Window.IsActive(videos)") or xbmc.Player().isPlayingVideo():
++        return
++    try:
++        if not os.path.isfile(os.path.join(root, "resources", "kofi.png")):
++            raise OSError("QR missing")
++        dialog = UpdateDialog(version, root)
++        dialog.doModal()
++    except Exception:
++        xbmc.log("Hlemist.kino: using text update notice", xbmc.LOGWARNING)
++        xbmcgui.Dialog().ok("Hlemist.kino " + version,
++                            "Aktualizace proběhla úspěšně.\n" + validity_text() +
++                            "\nVývoj můžeš dobrovolně podpořit na " + SUPPORT_URL)
++    lifecycle.acknowledge_notice(profile, version)
+diff --git a/plugin.video.hlemistkino/resources/lib/version_lifetime.py b/plugin.video.hlemistkino/resources/lib/version_lifetime.py
+index 1b5a10b..31e50df 100644
+--- a/plugin.video.hlemistkino/resources/lib/version_lifetime.py
++++ b/plugin.video.hlemistkino/resources/lib/version_lifetime.py
+@@ -1,6 +1,6 @@
+ """Offline release lifetime; enforcement disabled until updates are verified."""
+ from datetime import date, timedelta
+-RELEASE_DATE = date(2026, 12, 15)
++RELEASE_DATE = date(2026, 12, 19)
+ VALID_DAYS = 180
+ EXPIRY_DATE = RELEASE_DATE + timedelta(days=VALID_DAYS)
+ ENFORCE_EXPIRY = False

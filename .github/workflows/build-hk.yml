@@ -34,6 +34,25 @@ jobs:
             zip -q -X -r "$output" plugin.video.hlemistkino
           )
           git add "$dst"
+      - name: Package verified HK 0.4.4.52
+        if: hashFiles('packages/plugin.video.hlemistkino-0.4.4.52.zip') == '' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          unzip -q packages/plugin.video.hlemistkino-0.4.4.49.zip -d "$tmp"
+          patchfile="$PWD/patches/HK-0.4.4.52.patch"
+          output="$PWD/packages/plugin.video.hlemistkino-0.4.4.52.zip"
+          (
+            cd "$tmp"
+            digest=$(find plugin.video.hlemistkino -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+            test "$digest" = a0e106621b35e3d64e32fbb08596d51218f9ea6626d7adb89b7a5174fe19a6f0
+            git apply "$patchfile"
+            digest=$(find plugin.video.hlemistkino -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+            test "$digest" = 8373d220e0c0ff5cc94f83b366155050033bc7c86c8c743a4661a90caef2b65f
+            zip -q -X -r "$output" plugin.video.hlemistkino
+          )
+          git add packages/plugin.video.hlemistkino-0.4.4.52.zip
       - name: Build HK package from versioned source (when present)
         run: |
           set -euo pipefail

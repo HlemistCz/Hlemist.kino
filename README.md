@@ -2,7 +2,7 @@
 
 **Hlemist.kino (HK)** je komunitní video doplněk pro mediální centrum **Kodi**. Pomáhá procházet katalog filmů a seriálů a pracovat s dostupnými zdroji přehrávání. Je určen pro uživatele, kteří mají oprávnění k přehrávanému obsahu.
 
-> **Aktuálně veřejně dostupná verze: 0.4.4.50.** Verze 0.4.4.51 a 0.4.4.52 jsou připravované, ale zatím nejsou vydané v repozitáři. Číslo veřejné verze lze ověřit v [katalogu aktualizací](https://hlemistcz.github.io/Hlemist.kino/addons.xml).
+> **Aktuální verze: 0.4.4.52.** Číslo veřejné verze lze ověřit v [katalogu aktualizací](https://hlemistcz.github.io/Hlemist.kino/addons.xml).
 
 ## 📥 Instalace do Kodi – jednoduše
 
