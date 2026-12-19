@@ -108,6 +108,18 @@ needle = '        add_folder("Seriály", action="section", section="series")'
 s = s.replace(needle, needle + '\n        add_folder("SPORT – UFC, Oktagon, Box", action="sport")', 1)
 ast.parse(s)
 files[key] = s.encode("utf-8")
+# Kodi update confirmation: yellow, prominent text on the action button.
+dialog_key = p + "resources/lib/update_dialog.py"
+dialog = files[dialog_key].decode("utf-8")
+old_button = 'self.done = xbmcgui.ControlButton(158, 511, 350, 64, "Pokračovat do kina")'
+new_button = ('self.done = xbmcgui.ControlButton(158, 511, 350, 64, '
+              '"Pokračovat do kina", font="font16", '
+              'textColor="FFFFD700", focusedColor="FFFFD700")')
+assert old_button in dialog, "Update dialog button not found"
+dialog = dialog.replace(old_button, new_button, 1)
+ast.parse(dialog)
+files[dialog_key] = dialog.encode("utf-8")
+
 xmlkey = p + "addon.xml"
 xml = files[xmlkey].decode("utf-8")
 xml = re.sub(r'version="0\\.4\\.5\\.1"', 'version="0.4.5.5"', xml, count=1)
