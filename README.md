@@ -14,7 +14,7 @@
 
 Pokud Kodi instalaci ZIPu odmítá, může být nutné v **Nastavení → Systém → Doplňky** povolit **Neznámé zdroje**. Povolujte je jen pro zdroje, kterým důvěřujete.
 
-****Alternativa:** [Přímé stažení doplňku 0.4.5](https://hlemistcz.github.io/Hlemist.kino/plugin.video.hlemistkino-0.4.5.zip). Pro budoucí aktualizace doporučujeme instalaci **přes repozitář**.
+**Alternativa:** [Přímé stažení doplňku 0.4.5](https://hlemistcz.github.io/Hlemist.kino/plugin.video.hlemistkino-0.4.5.zip). Pro budoucí aktualizace doporučujeme instalaci **přes repozitář**.
 
 ## ▶️ První spuštění a používání
 
@@ -34,7 +34,11 @@ Projekt používá pravidlo **180 dní od data vydání dané verze**, nikoliv o
 
 Dialog po aktualizaci obsahuje QR kód Ko-fi. Příspěvek na vývoj je vždy dobrovolný.
 
-## Pozastavení provozu\n\nSprávce může v souboru [docs/hlemist-status.json](./docs/hlemist-status.json) změnit hodnotu `paused` na `true`. Po zveřejnění změny se při otevření doplňku 0.4.5 zobrazí oznámení o pozastavení. Pro obnovení nastavte `false`. Starší verze přepínač nepodporují. Při nedostupnosti serveru doplněk pokračuje v provozu. Probíhající přehrávání se tímto přepínačem neukončuje.\n\n## 🛠️ Když něco nefunguje
+## Pozastavení provozu
+
+Správce může v souboru [docs/hlemist-status.json](./docs/hlemist-status.json) změnit hodnotu `paused` na `true`. Po zveřejnění změny se při otevření doplňku 0.4.5 zobrazí oznámení o pozastavení. Pro obnovení nastavte `false`. Starší verze přepínač nepodporují. Při nedostupnosti serveru doplněk pokračuje v provozu. Probíhající přehrávání se tímto přepínačem neukončuje.
+
+## 🛠️ Když něco nefunguje
 
 - **Nevidím novou verzi:** zkontrolujte, že máte nainstalovaný repozitář Hlemist.kino, obnovte informace o repozitáři a ověřte číslo verze v [addons.xml](https://hlemistcz.github.io/Hlemist.kino/addons.xml).
 - **Nefunguje přehrávání:** ověřte internet, dostupnost externí služby a své přihlášení či oprávnění; zkuste jiný dostupný zdroj.
