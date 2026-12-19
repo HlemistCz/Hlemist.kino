@@ -113,16 +113,23 @@ dialog_key = p + "resources/lib/update_dialog.py"
 dialog = files[dialog_key].decode("utf-8")
 old_button = 'self.done = xbmcgui.ControlButton(158, 511, 350, 64, "Pokračovat do kina")'
 new_button = ('self.done = xbmcgui.ControlButton(158, 511, 350, 64, '
-              '"Pokračovat do kina", font="font16", '
-              'textColor="FFFFD700", focusedColor="FFFFD700")')
+              '"[B]Pokračovat do kina[/B]", '
+              'focusTexture=os.path.join(resources, "media", "transparent_button.png"), '
+              'noFocusTexture=os.path.join(resources, "media", "transparent_button.png"), '
+              'font="font16", textColor="FFFFD700", focusedColor="FFFFD700")')
 assert old_button in dialog, "Update dialog button not found"
 dialog = dialog.replace(old_button, new_button, 1)
 ast.parse(dialog)
 files[dialog_key] = dialog.encode("utf-8")
+# A 1x1 fully transparent PNG is stretched by Kodi over the control area.
+import base64
+files[p + "resources/media/transparent_button.png"] = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4////fwAJ+wP9fAKlGQAAAABJRU5ErkJggg=="
+)
 
 xmlkey = p + "addon.xml"
 xml = files[xmlkey].decode("utf-8")
-xml = re.sub(r'version="0\\.4\\.5\\.1"', 'version="0.4.5.5"', xml, count=1)
+xml = re.sub(r'version="0\\.4\\.5\\.1"', 'version="0.4.5.6"', xml, count=1)
 assert 'version="0.4.5.5"' in xml
 xml = re.sub(r"<news>.*?</news>", "<news>SPORT – UFC, OKTAGON, filtrování záznamů (test).</news>", xml, flags=re.S)
 ET.fromstring(xml)
