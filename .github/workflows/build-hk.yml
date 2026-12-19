@@ -74,6 +74,12 @@ jobs:
                       z.write(f, pathlib.Path('plugin.video.hlemistkino')/f.relative_to(src))
           print('Built',out)
           PY
+      - name: Build Hlemist.kino 0.4.5
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          python3 tools/build_045.py packages/plugin.video.hlemistkino-0.4.4.52.zip packages/plugin.video.hlemistkino-0.4.5.zip
+          git add packages/plugin.video.hlemistkino-0.4.5.zip
       - name: Build Kodi repository index
         run: |
           python3 - <<'PY'
