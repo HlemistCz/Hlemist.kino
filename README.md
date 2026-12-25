@@ -1,34 +1,61 @@
-# 🎬 Hlemist.kino
+<p align="center">
+  <img src="./assets/hlemist-kino.webp" width="190" alt="Logo Hlemist.kino">
+</p>
 
-**Hlemist.kino (HK)** je komunitní video doplněk pro mediální centrum **Kodi**. Pomáhá procházet katalog filmů a seriálů a pracovat s dostupnými zdroji přehrávání. Je určen pro uživatele, kteří mají oprávnění k přehrávanému obsahu.
+# Hlemist.kino pro Kodi
 
-> **Aktuální verze: 0.4.5.1.** Číslo veřejné verze lze ověřit v [katalogu aktualizací](https://hlemistcz.github.io/Hlemist.kino/addons.xml).
+Hlemist.kino (HK) je komunitní doplněk pro procházení filmů a seriálů. Na televizoru ho můžete nainstalovat přímo v Kodi bez počítače a USB disku.
 
-## 📥 Instalace do Kodi – jednoduše
+[Instalační soubory](https://hlemistcz.github.io/Hlemist.kino/) · [Aktuální verze v katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml) · [Nahlásit chybu](https://github.com/HlemistCz/Hlemist.kino/issues)
 
-1. Stáhněte si [**instalační ZIP repozitáře Hlemist.kino**](https://hlemistcz.github.io/Hlemist.kino/repository.hlemistkino-0.1.1.zip). **ZIP nerozbalujte.**
-2. V Kodi otevřete **Nastavení → Doplňky → Instalovat ze souboru ZIP**.
-3. Vyberte stažený soubor `repository.hlemistkino-0.1.1.zip` a vyčkejte na oznámení o instalaci repozitáře.
-4. Přejděte na **Instalovat z repozitáře → Hlemist.kino Repository → Video doplňky → Hlemist.kino → Instalovat**.
-5. Doplňek najdete v **Doplňky → Video doplňky → Hlemist.kino**.
+## Instalace přímo v Kodi
 
-Pokud Kodi instalaci ZIPu odmítá, může být nutné v **Nastavení → Systém → Doplňky** povolit **Neznámé zdroje**. Povolujte je jen pro zdroje, kterým důvěřujete.
+### 1. Přidejte zdroj
 
-**Alternativa:** [Přímé stažení doplňku 0.4.5.1](https://hlemistcz.github.io/Hlemist.kino/plugin.video.hlemistkino-0.4.5.1.zip). Pro budoucí aktualizace doporučujeme instalaci **přes repozitář**.
+1. Na úvodní obrazovce Kodi otevřete **Nastavení** (ozubené kolečko) → **Správce souborů → Přidat zdroj**.
+2. Vyberte **Žádný** a zadejte adresu včetně velkého **H** a posledního lomítka.
 
-## ▶️ První spuštění a používání
+   ```text
+   https://hlemistcz.github.io/Hlemist.kino/
+   ```
 
-1. Otevřete **Hlemist.kino** v nabídce video doplňků.
-2. Vyberte **Filmy** nebo **Seriály** a procházejte nabídku, případně použijte vyhledávání.
-3. Otevřete detail titulu. U seriálu vyberte řadu a epizodu.
-4. Pokud doplněk nabídne zdroje přehrávání, vyberte zdroj, ke kterému máte legální přístup.
-5. Dostupnost výsledků a přehrávání závisí na externích službách a vašem oprávnění k obsahu.
+3. Potvrďte **OK**. Jako název zdroje zadejte **Hlemist.kino** a znovu potvrďte **OK**.
 
-Pro funkce napojené na externí služby může být potřeba jejich vlastní účet nebo nastavení. **Hlemist.kino neposkytuje účet k těmto službám ani žádné videosoubory.**
+### 2. Nainstalujte repozitář
+
+1. V **Nastavení → Systém → Doplňky** povolte **Neznámé zdroje**, pokud jsou vypnuté. Instalujte pouze doplňky ze zdrojů, kterým důvěřujete.
+2. Vraťte se do **Nastavení → Doplňky → Instalovat ze souboru ZIP**.
+3. Otevřete zdroj **Hlemist.kino**. Vyberte soubor, jehož název začíná na **`repository.hlemistkino-`** a končí na **`.zip`**. Číslo mezi nimi označuje verzi repozitáře.
+4. Počkejte na oznámení o instalaci **Hlemist.kino Repository**. Pokud jste kvůli instalaci povolili neznámé zdroje, můžete je opět vypnout.
+
+### 3. Nainstalujte Hlemist.kino
+
+1. Otevřete **Nastavení → Doplňky → Instalovat z repozitáře**.
+2. Vyberte **Hlemist.kino Repository → Video doplňky → Hlemist.kino → Instalovat**.
+3. Potvrďte případnou instalaci závislostí a počkejte na oznámení o dokončení.
+4. Na úvodní obrazovce otevřete **Doplňky → Video doplňky → Hlemist.kino**.
+
+## Alternativa pro ruční stažení ZIPu
+
+Na zařízení s prohlížečem otevřete [seznam aktuálních ZIPů](https://hlemistcz.github.io/Hlemist.kino/). Stažený soubor **nerozbalujte**. V Kodi podle potřeby povolte **Neznámé zdroje** a otevřete **Nastavení → Doplňky → Instalovat ze souboru ZIP**. Přejděte do složky se staženým souborem.
+
+| Začátek názvu ZIPu | Co se nainstaluje | Další krok |
+| --- | --- | --- |
+| `repository.hlemistkino-` | Repozitář pro instalaci a aktualizace | Pokračujte krokem 3 výše. |
+| `plugin.video.hlemistkino-` | Samotný video doplněk | Přejděte k prvnímu spuštění. Pro automatické aktualizace přidejte i repozitář. |
+
+## První spuštění a nastavení účtů
+
+1. Otevřete **Nastavení → Doplňky → Moje doplňky → Video doplňky → Hlemist.kino → Nastavit**.
+2. Povolte zdroje, které používáte. U **Webshare** a **FastShare** vyplňte přihlašovací údaje ke své službě, pokud je vyžaduje. **HellSpy** zapněte podle potřeby. Ostatní zdroje můžete vypnout.
+3. Uložte nastavení tlačítkem **OK**. Vraťte se na úvodní obrazovku a otevřete **Doplňky → Video doplňky → Hlemist.kino**.
+4. Vyberte **Filmy** nebo **Seriály**, otevřete titul a u seriálu zvolte řadu a epizodu. Vyberte zdroj, ke kterému máte oprávněný přístup.
+
+Hlemist.kino neposkytuje účty ani videosoubory. Dostupnost přehrávání závisí na zvolené službě a vašem účtu.
 
 ## 🔄 Aktualizace a 180denní platnost verze
 
-Při instalaci **přes repozitář** může Kodi nabízet nové veřejně vydané verze automaticky podle svého nastavení aktualizací. Ruční kontrola: **Doplňky → Moje doplňky → Video doplňky → Hlemist.kino → Verze / Aktualizovat**.
+Při instalaci **přes repozitář** může Kodi nabízet nové veřejně vydané verze automaticky podle svého nastavení aktualizací. Aktualizace můžete zkontrolovat v nabídce **Doplňky → Moje doplňky → Video doplňky → Hlemist.kino → Verze / Aktualizovat**.
 
 Projekt používá pravidlo **180 dní od data vydání dané verze**, nikoliv od okamžiku instalace. Přeinstalace stejné verze dobu neprodlouží. Nová vydaná verze nastaví nové období. Pravidlo nevyžaduje registraci ani serverovou autorizaci. **Samotné upozornění na uplynutí platnosti neznamená automaticky blokaci přehrávání.**
 
@@ -36,12 +63,14 @@ Dialog po aktualizaci obsahuje QR kód Ko-fi. Příspěvek na vývoj je vždy do
 
 ## Pozastavení provozu
 
-Správce může v souboru [docs/hlemist-status.json](./docs/hlemist-status.json) změnit hodnotu `paused` na `true`. Po zveřejnění změny se při otevření doplňku 0.4.5 zobrazí oznámení o pozastavení. Pro obnovení nastavte `false`. Starší verze přepínač nepodporují. Při nedostupnosti serveru doplněk pokračuje v provozu. Probíhající přehrávání se tímto přepínačem neukončuje.
+Správce může v souboru [docs/hlemist-status.json](./docs/hlemist-status.json) změnit hodnotu `paused` na `true`. Po zveřejnění změny se při otevření podporované verze doplňku zobrazí oznámení o pozastavení. Pro obnovení nastavte `false`. Starší verze přepínač nepodporují. Při nedostupnosti serveru doplněk pokračuje v provozu. Probíhající přehrávání se tímto přepínačem neukončuje.
 
 ## 🛠️ Když něco nefunguje
 
+- **Zdroj je prázdný** – ověřte přesný zápis adresy v kroku 1. Pokud se seznam v Kodi stále nezobrazuje, použijte ruční stažení ZIPu.
+- **Vidím jen repozitář** – dokončete krok 3. Video doplněk se instaluje samostatně.
 - **Nevidím novou verzi:** zkontrolujte, že máte nainstalovaný repozitář Hlemist.kino, obnovte informace o repozitáři a ověřte číslo verze v [addons.xml](https://hlemistcz.github.io/Hlemist.kino/addons.xml).
-- **Nefunguje přehrávání:** ověřte internet, dostupnost externí služby a své přihlášení či oprávnění; zkuste jiný dostupný zdroj.
+- **Nefunguje přehrávání:** ověřte internet, dostupnost externí služby a své přihlášení či oprávnění. Zkuste jiný dostupný zdroj.
 - **Nejsou výsledky vyhledávání:** zkuste jiný název titulu a zkontrolujte připojení.
 - **Doplněk hlásí chybu:** uveďte verzi Kodi, verzi HK, popis postupu a ideálně anonymizovaný výpis `kodi.log`. Nikdy nezveřejňujte hesla, tokeny ani osobní údaje.
 
@@ -65,8 +94,6 @@ Hlemist.kino vzniká ve volném čase. Pokud vám pomáhá, můžete vývoj dobr
 | Schválený grafický návrh | [HK_GRAFIKA_SCHVALENO.md](./HK_GRAFIKA_SCHVALENO.md) |
 
 Nové verze se publikují až po úspěšném sestavení a aktualizaci katalogu v `docs/`. Workflow umí sestavit balíček také ze zdrojů v `source/plugin.video.hlemistkino/`, jakmile jsou do repozitáře přidány. **Připravený lokální ZIP není automaticky veřejným vydáním.**
-
-**Hlemist.kino (HK) je veřejný projekt. Hlemist Cinema (HC) je samostatný soukromý projekt; jeho zdroje, data ani nastavení se do HK automaticky nepřenášejí.**
 
 ### Právní upozornění
 
