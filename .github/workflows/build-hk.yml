@@ -86,6 +86,33 @@ jobs:
           set -euo pipefail
           python3 tools/build_0451.py packages/plugin.video.hlemistkino-0.4.5.zip packages/plugin.video.hlemistkino-0.4.5.1.zip
           git add packages/plugin.video.hlemistkino-0.4.5.1.zip
+      - name: Build HK 0.4.6 from 0.4.5.6
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib
+          base=pathlib.Path('packages')
+          src=base/'plugin.video.hlemistkino-0.4.5.6.zip'
+          dst=base/'plugin.video.hlemistkino-0.4.6.zip'
+          with zipfile.ZipFile(src) as a, zipfile.ZipFile(dst,'w') as b:
+              for info in a.infolist():
+                  data=a.read(info)
+                  n=info.filename
+                  if n.endswith('/addon.xml') and n.count('/')==1:
+                      data=data.replace(b'version="0.4.5.6"',b'version="0.4.6"').replace('SPORT: filtrování záznamů podle organizace a čísla turnaje.'.encode(),'ČSFD: rozšířené rozpoznávání odkazů a kratší cache neúspěšných výsledků.'.encode())
+                  elif n.endswith('/version_lifetime.py'):
+                      data=data.replace(b'date(2026, 12, 19)',b'date(2026, 12, 26)')
+                  elif n.endswith('/ratings.py'):
+                      s=data.decode()
+                      s=s.replace('TTL_MISSING = 86400','TTL_MISSING = 900')
+                      s=s.replace(r'^(/film/\d+-[^/]+)(?:/|$)',r'^(/film/\d+(?:-[^/]+)?)(?:/|$)')
+                      s=s.replace('if link not in links:',r'if not any(re.match(r"^/film/(\d+)", x).group(1) == match.group(1).split("/")[-1].split("-")[0] for x in links):')
+                      s=s.replace('if fresh and c.get("v") == 3','if fresh and (not want_csfd or c.get("csfd") is not None or now - c.get("t", 0) < TTL_MISSING) and c.get("v") == 4').replace('t=now, v=3,','t=now, v=4,')
+                      compile(s,n,'exec')
+                      data=s.encode()
+                  b.writestr(info,data)
+          with zipfile.ZipFile(dst) as z:
+              assert z.testzip() is None
+          PY
       - name: Build Kodi repository index
         run: |
           python3 - <<'PY'
