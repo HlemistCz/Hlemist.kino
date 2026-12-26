@@ -1,0 +1,703 @@
+--- a/plugin.video.hlemistkino/addon.xml
++++ b/plugin.video.hlemistkino/addon.xml
+@@ -1,5 +1,5 @@
+ <?xml version='1.0' encoding='utf-8'?>
+-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.8.1" provider-name="Hlemist">
++<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.8.2" provider-name="Hlemist">
+   <requires>
+     <import addon="xbmc.python" version="3.0.0" />
+   </requires>
+@@ -22,6 +22,6 @@
+     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
+     <website>https://github.com/HlemistCz/Hlemist.kino</website>
+     <source>https://github.com/HlemistCz/Hlemist.kino</source>
+-    <news>Rodinné profily v nastavení doplňku, průvodci a nápovědě. Dětský režim není aktivní.</news>
++    <news>Testovací dětské kino s rodičovským PINem a ručně schvalovanými soubory WebShare a HellSpy.</news>
+   </extension>
+ </addon>
+\ No newline at end of file
+--- a/plugin.video.hlemistkino/default.py
++++ b/plugin.video.hlemistkino/default.py
+@@ -19,7 +19,7 @@
+ from resources.lib import ratings as ratings_mod
+ from resources.lib import qr as qr_mod
+ from resources.lib import checks as checks_mod
+-from resources.lib import playback, menu_art, profiles
++from resources.lib import playback, menu_art, profiles, parental
+ from resources.lib.cache_io import atomic_json, prune
+ from resources.lib import serialzone as serialzone_mod
+ 
+@@ -485,7 +485,15 @@
+     xbmc.log("Hlemist.kino provider [%s]: %s" % (provider, category), xbmc.LOGWARNING)
+ 
+ 
+-def play_item(params):
++def play_item(params, child=False):
++    # A long-running request or an obsolete Kodi directory must not act in a different profile.
++    try:
++        state = profiles.load(_profile_root())
++        if state["active"] != ACTIVE_PROFILE or profiles.is_child(state, ACTIVE_PROFILE) != child:
++            raise ValueError("Profile changed")
++    except (OSError, ValueError):
++        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
++        return
+     orig = params.get("src", "")
+     src = orig
+     if params.get("refresh_fs") == "1":
+@@ -531,6 +539,9 @@
+         if isinstance(exc, FastShareLoginError):
+             provider, detail = "FastShare", safe_error(exc)
+         _log_provider_failure(provider, exc)
++        if child:
++            xbmcgui.Dialog().ok("Dětské kino", "Schválený soubor není dostupný. Požádej rodiče o kontrolu.")
++            return
+         dialog = xbmcgui.Dialog()
+         if dialog.yesno(
+                 "%s – přehrávání není dostupné" % provider,
+@@ -544,13 +555,25 @@
+                 search_params.update(_episode_identity(params))
+                 xbmc.executebuiltin("ActivateWindow(Videos,%s,return)" % url_for(**search_params))
+         return
++    try:
++        if profiles.active(_profile_root()) != ACTIVE_PROFILE:
++            raise ValueError("Profile changed")
++        if child:
++            # Recheck the approval after provider resolution; no search or replacement fallback.
++            approved = profiles.approved_play(_profile_root(), ACTIVE_PROFILE, params["_approval_id"])
++            if approved["src"] != orig:
++                raise ValueError("Approval changed")
++    except (OSError, ValueError, KeyError):
++        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
++        return
+     title = params.get("name", "")
+     stable_src = orig.split("|", 1)[0]
+     progress = load_progress()
+     previous = next((i for i in progress if (i.get("src") or "").split("|", 1)[0] == stable_src), {})
+     section = params.get("section") or previous.get("section") or "other"
+-    identity = _episode_identity(previous)
+-    identity.update(_episode_identity(params))
++    identity = {} if child else _episode_identity(previous)
++    if not child:
++        identity.update(_episode_identity(params))
+     params = dict(params, **identity)
+     tmdb_id = params.get("tmdb_id") or (previous.get("tmdb_id") if section != "series" else "") or ""
+     if tmdb_id:
+@@ -583,7 +606,7 @@
+     except Exception as exc:
+         xbmc.log("Hlemist.kino: nelze nastavit MIME typ: %s" % safe_error(exc), xbmc.LOGDEBUG)
+     try:
+-        external_subtitle = _prepare_external_subtitle(title, params)
++        external_subtitle = None if child else _prepare_external_subtitle(title, params)
+         if external_subtitle:
+             play_li.setSubtitles([external_subtitle])
+     except Exception as exc:
+@@ -601,6 +624,12 @@
+         play_li.setContentLookup(False)
+     except Exception:
+         pass
++    try:
++        if profiles.active(_profile_root()) != ACTIVE_PROFILE:
++            raise ValueError("Profile changed")
++    except (OSError, ValueError):
++        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
++        return
+     playback.arm_language_selection(src, entry, ACTIVE_PROFILE)
+     xbmcplugin.setResolvedUrl(HANDLE, True, play_li)
+ 
+@@ -1634,7 +1663,11 @@
+         set_info(li, info)
+         if item.get("url"):
+             li.setProperty("IsPlayable", "true")
+-            li.addContextMenuItems([("Zjistit technické informace souboru", "RunPlugin(%s)" % url_for(action="probe", name=item["name"], src=item["url"]))])
++            context = [("Zjistit technické informace souboru", "RunPlugin(%s)" % url_for(action="probe", name=item["name"], src=item["url"]))]
++            if parental.source_allowed(item["url"]):
++                context.append(("Schválit soubor pro dětské kino", "RunPlugin(%s)" %
++                                url_for(action="kids_approve", name=item["name"], src=item["url"])))
++            li.addContextMenuItems(context)
+             xbmcplugin.addDirectoryItem(HANDLE, url_for(
+                 action="play", src=item["url"], name=item["name"],
+                 section=params.get("section", "other"), q=params.get("q", ""),
+@@ -2090,13 +2123,16 @@
+ def show_profiles():
+     state = profiles.load(_profile_root())
+     for row in state["profiles"]:
+-        label = ("[COLOR FFFFD54F]" + row["name"] + " ●[/COLOR]"
+-                 if row["id"] == ACTIVE_PROFILE else row["name"])
++        name = row["name"] + (" (dětský)" if row.get("child") else "")
++        label = ("[COLOR FFFFD54F]" + name + " ●[/COLOR]"
++                 if row["id"] == ACTIVE_PROFILE else name)
+         add_folder(label, action="profile_switch", viewer=row["id"])
+     if len(state["profiles"]) < profiles.MAX_PROFILES:
+         add_folder("Přidat profil", action="profile_create")
+-    add_info("Rodinné profily", "Každý profil má vlastní historii, rozkoukané a oblíbené. "
+-             "Dětský režim zatím není aktivní; profily nejsou chráněny PINem.")
++        add_folder("Přidat dětský profil", action="kids_create")
++    if any(row.get("child") for row in state["profiles"]):
++        add_folder("Správa schválených souborů", action="kids_manage")
++    add_info("Rodinné profily", "Běžné profily mají vlastní historii. Dětský profil zobrazí jen rodičem schválené soubory. Návrat vyžaduje PIN.")
+ 
+ 
+ def change_profile(params, create=False, navigate=True):
+@@ -2146,10 +2182,11 @@
+         dlg.ok("Profily", "Nastavení profilů se nepodařilo načíst.")
+         return False
+     rows = state["profiles"]
+-    labels = [r["name"] + (" (aktivní)" if r["id"] == ACTIVE_PROFILE else "") for r in rows]
++    labels = [r["name"] + (" (dětský)" if r.get("child") else "") +
++              (" (aktivní)" if r["id"] == ACTIVE_PROFILE else "") for r in rows]
+     can_create = len(rows) < profiles.MAX_PROFILES
+     if can_create:
+-        labels.append("Přidat nový profil")
++        labels.extend(("Přidat nový profil", "Přidat dětský profil"))
+     selection = dlg.select("Rodinné profily", labels,
+                            preselect=next(i for i, r in enumerate(rows) if r["id"] == ACTIVE_PROFILE))
+     if selection < 0:
+@@ -2160,20 +2197,201 @@
+         return change_profile({"viewer": rows[selection]["id"]}, navigate=False)
+     if can_create and selection == len(rows):
+         return change_profile({}, create=True, navigate=False)
++    if can_create and selection == len(rows) + 1:
++        return create_child_dialog()
+     return False
+ 
+ 
++def _pin_prompt(title="Rodičovský PIN"):
++    keyboard = xbmc.Keyboard("", title, True)
++    keyboard.doModal()
++    return keyboard.getText() if keyboard.isConfirmed() else None
++
++
++def _choose_child(state):
++    rows = [r for r in state["profiles"] if r.get("child")]
++    if not rows:
++        xbmcgui.Dialog().ok("Dětské kino", "Nejprve vytvoř dětský profil v Rodinných profilech.")
++        return None
++    choice = xbmcgui.Dialog().select("Dětský profil", [r["name"] for r in rows])
++    return rows[choice]["id"] if 0 <= choice < len(rows) else None
++
++
++def _parent_lock(root):
++    from resources.lib.news_lock import locked
++    return locked(os.path.join(root, ".profile-change.lock"))
++
++
++def create_child_dialog():
++    dlg = xbmcgui.Dialog()
++    if xbmc.Player().isPlaying():
++        dlg.ok("Dětské kino", "Nejprve ukonči přehrávání.")
++        return False
++    root = _profile_root()
++    try:
++        state = profiles.load(root)
++        if state["active"] != ACTIVE_PROFILE or profiles.is_child(state, ACTIVE_PROFILE):
++            return False
++        keyboard = xbmc.Keyboard("", "Jméno dětského profilu")
++        keyboard.doModal()
++        if not keyboard.isConfirmed():
++            return False
++        pin = _pin_prompt("Zadej rodičovský PIN (6 číslic)" if "parent_pin" in state
++                          else "Vytvoř rodičovský PIN (6 číslic)")
++        if pin is None:
++            return False
++        if "parent_pin" not in state:
++            if not parental.valid_pin(pin) or _pin_prompt("Zopakuj PIN (6 číslic)") != pin:
++                dlg.ok("Dětské kino", "PINy se musí shodovat a obsahovat šest číslic.")
++                return False
++        with _parent_lock(root) as got:
++            if not got or xbmc.Player().isPlaying():
++                return False
++            profiles.create(root, keyboard.getText(), ACTIVE_PROFILE, child=True, pin=pin)
++        dlg.ok("Dětské kino", "Profil vytvořen. V dospělém profilu nejprve schval konkrétní zkontrolované soubory pomocí kontextové nabídky výsledků.")
++        # Stay in the adult profile so that it can fill the new child's library.
++        return False
++    except (OSError, ValueError):
++        dlg.ok("Dětské kino", "Profil nelze vytvořit. Zkontroluj název a PIN.")
++        return False
++
++
++def approve_child_file(params):
++    dlg = xbmcgui.Dialog()
++    root = _profile_root()
++    try:
++        if not parental.source_allowed(params.get("src")):
++            raise ValueError("Unsupported source")
++        state = profiles.load(root)
++        child = _choose_child(state)
++        if child is None:
++            return
++        if not dlg.yesno("Schválení konkrétního souboru",
++                         "Potvrď, že jsi tento soubor osobně zkontroloval a je vhodný pro dítě. Název ani katalogový rating obsah souboru nezaručují.\n\n" + params.get("name", "")[:250]):
++            return
++        pin = _pin_prompt()
++        if pin is None:
++            return
++        with _parent_lock(root) as got:
++            if not got:
++                raise ValueError("Busy")
++            profiles.add_approval(root, ACTIVE_PROFILE, child, params.get("name", ""), params["src"], pin)
++        dlg.notification("Dětské kino", "Soubor schválen.")
++    except (OSError, ValueError, KeyError):
++        dlg.ok("Dětské kino", "Soubor nelze schválit. Ověř PIN a aktivní profil.")
++
++
++def manage_child_files():
++    dlg = xbmcgui.Dialog()
++    root = _profile_root()
++    try:
++        child = _choose_child(profiles.load(root))
++        if child is None:
++            return
++        rows = profiles.approvals(root, child)
++        if not rows:
++            dlg.ok("Dětské kino", "Profil zatím nemá schválené soubory.")
++            return
++        choice = dlg.select("Odebrat schválený soubor", [r["name"] for r in rows])
++        if not 0 <= choice < len(rows) or not dlg.yesno("Dětské kino", "Odebrat vybraný soubor?"):
++            return
++        pin = _pin_prompt()
++        if pin is None:
++            return
++        with _parent_lock(root) as got:
++            if not got:
++                raise ValueError("Busy")
++            profiles.remove_approval(root, ACTIVE_PROFILE, child, rows[choice]["id"], pin)
++        dlg.notification("Dětské kino", "Soubor odebrán.")
++    except (OSError, ValueError):
++        dlg.ok("Dětské kino", "Změnu nelze uložit. Ověř PIN.")
++
++
++def show_child_home():
++    try:
++        rows = profiles.approvals(_profile_root(), ACTIVE_PROFILE)
++    except (OSError, ValueError):
++        rows = []
++    progress = {r.get("src"): r for r in load_progress() if isinstance(r, dict)}
++    if not rows:
++        add_folder("Zatím žádné schválené pořady – požádej rodiče", action="home")
++    for row in rows:
++        position = _safe_history_seconds(progress.get(row["src"], {}).get("position", 0))
++        label = row["name"] + (" [COLOR FFFFD54F]· Pokračovat[/COLOR]" if position > 5 else "")
++        li = xbmcgui.ListItem(label=label)
++        li.setProperty("IsPlayable", "true")
++        xbmcplugin.addDirectoryItem(HANDLE, url_for(action="kids_play", approved=row["id"]), li, False)
++    add_folder("Rodičovský režim – zadat PIN", action="kids_exit")
++    xbmcplugin.setContent(HANDLE, "videos")
++
++
++def exit_child():
++    dlg = xbmcgui.Dialog()
++    root = _profile_root()
++    if xbmc.Player().isPlaying():
++        dlg.ok("Dětské kino", "Nejprve ukonči přehrávání.")
++        return False
++    try:
++        state = profiles.load(root)
++        rows = [r for r in state["profiles"] if not r.get("child")]
++        choice = dlg.select("Rodičovský profil", [r["name"] for r in rows])
++        if not 0 <= choice < len(rows):
++            return False
++        pin = _pin_prompt()
++        if pin is None:
++            return False
++        with _parent_lock(root) as got:
++            if not got or xbmc.Player().isPlaying():
++                return False
++            profiles.switch(root, rows[choice]["id"], ACTIVE_PROFILE, pin=pin)
++        return True
++    except (OSError, ValueError):
++        dlg.ok("Dětské kino", "PIN je nesprávný nebo je přístup dočasně uzamčen.")
++        return False
++
++
++def child_dispatch(params):
++    action = params.get("action", "")
++    # Explicit allowlist is checked before all normal routes, including direct play.
++    if not parental.child_route(action) or not profiles.route_allowed(ACTIVE_PROFILE, params.get("_viewer"), action):
++        if action in ("play", "kids_play"):
++            xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
++        elif HANDLE >= 0:
++            xbmcplugin.endOfDirectory(HANDLE, succeeded=False, cacheToDisc=False)
++        return
++    if action == "kids_play":
++        try:
++            approved = profiles.approved_play(_profile_root(), ACTIVE_PROFILE, params.get("approved"))
++            approved["_approval_id"] = params.get("approved")
++        except (OSError, ValueError):
++            xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
++            return
++        play_item(approved, child=True)
++    elif action == "kids_exit":
++        xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
++        if exit_child():
++            open_profile_home()
++    else:
++        show_child_home()
++        xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
++
++
+ def main():
+     global ACTIVE_PROFILE
+     ok = True
+     params = dict(urllib.parse.parse_qsl(sys.argv[2][1:]))
+     action = params.get("action", "")
+     try:
+-        ACTIVE_PROFILE = profiles.active(_profile_root())
++        state = profiles.load(_profile_root())
++        ACTIVE_PROFILE = state["active"]
++        child = profiles.is_child(state, ACTIVE_PROFILE)
+     except (OSError, ValueError):
+         xbmcgui.Dialog().ok("Profily", "Nastavení profilů nelze načíst. Osobní data nebyla změněna.")
+         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
+         return
++    if child:
++        child_dispatch(params)
++        return
+     if not profiles.route_allowed(ACTIVE_PROFILE, params.get("_viewer"), action):
+         if action == "play":
+             xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
+@@ -2181,7 +2399,22 @@
+             xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
+         xbmcgui.Dialog().notification("Profily", "Nabídka patří jinému profilu. Otevři hlavní menu.")
+         return
+-    if action == "profiles":
++    if action == "kids_create":
++        xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
++        create_child_dialog()
++        xbmc.executebuiltin("Container.Refresh")
++        return
++    elif action == "kids_approve":
++        approve_child_file(params)
++        return
++    elif action == "kids_manage":
++        xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
++        manage_child_files()
++        return
++    elif action == "kids_play":
++        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
++        return
++    elif action == "profiles":
+         show_profiles()
+     elif action == "profile_manage":
+         if manage_profiles_dialog():
+--- a/plugin.video.hlemistkino/service.py
++++ b/plugin.video.hlemistkino/service.py
+@@ -202,6 +202,9 @@
+         self.owned_key = None
+         self.next_item = None
+         self.next_launch = None
++        if self.viewer_is_child():
++            xbmcgui.Dialog().notification("Dětské kino", "Přehrávání selhalo. Požádej rodiče o kontrolu.")
++            return
+         if owned:
+             matches = [i for i in load_items(self.viewer) if i.get("play_key") == owned]
+             if len(matches) == 1:
+@@ -218,6 +221,12 @@
+             else:
+                 xbmcgui.Dialog().notification("Hlemist.kino", "Přehrávání selhalo. Zkus Pokračovat ve sledování.", xbmcgui.NOTIFICATION_WARNING, 5000)
+ 
++    def viewer_is_child(self):
++        try:
++            return profiles.is_child(profiles.load(PROFILE), self.viewer)
++        except (OSError, ValueError):
++            return True
++
+     def viewer_current(self):
+         try:
+             return profiles.active(PROFILE) == self.viewer
+@@ -225,7 +234,7 @@
+             return False
+ 
+     def offer_recovery(self, item):
+-        if self.viewer_current() and item.get("q") and xbmcgui.Dialog().yesno("Hlemist.kino", "Přehrávání selhalo. Vyhledat jiný zdroj stejného titulu?"):
++        if self.viewer_current() and not self.viewer_is_child() and item.get("q") and xbmcgui.Dialog().yesno("Hlemist.kino", "Přehrávání selhalo. Vyhledat jiný zdroj stejného titulu?"):
+             query = {k: item[k] for k in ("q", "section", "name", "tmdb_id", "show_tmdb_id", "show_name", "search_name", "season", "episode", "next_q", "next_name", "next_season", "next_episode") if k in item}
+             query.update(action="search", _viewer=self.viewer)
+             xbmc.executebuiltin("ActivateWindow(Videos,plugin://plugin.video.hlemistkino/?%s,return)" % urllib.parse.urlencode(query))
+@@ -235,7 +244,7 @@
+             return
+         item = self.retry_item
+         self.retry_item = None
+-        if self.isPlaying() or not self.viewer_current():
++        if self.isPlaying() or not self.viewer_current() or self.viewer_is_child():
+             return
+         query = {k: item[k] for k in ("src", "name", "section", "q", "tmdb_id", "show_tmdb_id", "show_name", "search_name", "season", "episode", "next_q", "next_name", "next_season", "next_episode") if k in item}
+         query.update(action="play", resume="1", recovery="1", _viewer=self.viewer)
+@@ -352,7 +361,7 @@
+ 
+     def tick_next_episode(self):
+         """One short service tick, independent of progress and end callbacks."""
+-        if not self.viewer_current():
++        if not self.viewer_current() or self.viewer_is_child():
+             self.next_launch = None
+             self._dispose_dialog()
+             return
+--- a/plugin.video.hlemistkino/resources/lib/profiles.py
++++ b/plugin.video.hlemistkino/resources/lib/profiles.py
+@@ -4,6 +4,7 @@
+ import re
+ import uuid
+ from .cache_io import atomic_json
++from . import parental
+ 
+ MAIN = "main"
+ MAX_PROFILES = 8
+@@ -38,9 +39,13 @@
+                 identity in ids or not isinstance(name, str) or not name.strip() or
+                 len(name) > 24 or any(not c.isprintable() or c in "[]" for c in name)):
+             raise ValueError("Invalid profile")
++        if type(row.get("child", False)) is not bool or (identity == MAIN and row.get("child")):
++            raise ValueError("Invalid child profile")
+         ids.add(identity)
+-    if MAIN not in ids or state.get("active") not in ids:
++    if MAIN not in ids or not isinstance(state.get("active"), str) or state["active"] not in ids:
+         raise ValueError("Unknown active profile")
++    if ("parent_pin" in state or any(p.get("child") for p in rows)) and not parental.valid_record(state.get("parent_pin")):
++        raise ValueError("Invalid parental configuration")
+     return state
+ 
+ 
+@@ -49,7 +54,7 @@
+ 
+ 
+ def directory(root, identity):
+-    if identity not in {p["id"] for p in load(root)["profiles"]}:
++    if not isinstance(identity, str) or identity not in {p["id"] for p in load(root)["profiles"]}:
+         raise ValueError("Unknown profile")
+     directory = root if identity == MAIN else os.path.join(root, "viewers", identity)
+     os.makedirs(directory, exist_ok=True)
+@@ -67,10 +72,15 @@
+     atomic_json(os.path.join(root, "hk-profiles.json"), state)
+ 
+ 
+-def create(root, name, expected):
++def create(root, name, expected, child=False, pin=None):
+     state = load(root)
+-    if state["active"] != expected:
+-        raise ValueError("Profile changed")
++    if state["active"] != expected or is_child(state, expected):
++        raise ValueError("Profile changed or restricted")
++    if child:
++        if "parent_pin" in state:
++            _require_pin(root, state, pin)
++        else:
++            state["parent_pin"] = parental.make_pin(pin)
+     name = str(name).strip()
+     if (not 1 <= len(name) <= 24 or
+             any(not c.isprintable() or c in "[]" for c in name)):
+@@ -81,15 +91,17 @@
+         raise ValueError("Duplicate profile name")
+     identity = uuid.uuid4().hex
+     os.makedirs(os.path.join(root, "viewers", identity))
+-    state["profiles"].append({"id": identity, "name": name})
++    state["profiles"].append({"id": identity, "name": name, "child": bool(child)})
+     _save(root, state)
+     return identity
+ 
+ 
+-def switch(root, identity, expected):
++def switch(root, identity, expected, pin=None):
+     state = load(root)
+-    if state["active"] != expected or identity not in {p["id"] for p in state["profiles"]}:
++    if state["active"] != expected or not isinstance(identity, str) or identity not in {p["id"] for p in state["profiles"]}:
+         raise ValueError("Profile changed or unknown")
++    if is_child(state, expected) and identity != expected:
++        _require_pin(root, state, pin)
+     state["active"] = identity
+     _save(root, state)
+ 
+@@ -102,3 +114,74 @@
+     neutral = requested is None and action in ("profile_manage", "check_sources")
+     return (action in ("", "home") or neutral or requested == identity or
+             (identity == MAIN and requested is None))
++
++
++def is_child(state, identity):
++    for row in state["profiles"]:
++        if row["id"] == identity:
++            return row.get("child", False)
++    raise ValueError("Unknown profile")
++
++
++def _require_pin(root, state, pin):
++    record = state.get("parent_pin")
++    if not parental.valid_record(record):
++        raise ValueError("Missing PIN")
++    ok = parental.check_pin(record, pin)
++    _save(root, state)
++    if not ok:
++        raise ValueError("PIN incorrect or temporarily locked")
++
++
++def _approvals_path(root, identity):
++    return os.path.join(directory(root, identity), "kids-approved.json")
++
++
++def approvals(root, identity):
++    state = load(root)
++    if not is_child(state, identity):
++        raise ValueError("Not a child profile")
++    try:
++        with open(_approvals_path(root, identity), encoding="utf-8") as f:
++            rows = json.load(f)
++    except FileNotFoundError:
++        return []
++    if not isinstance(rows, list) or not all(parental.valid_approval(row) for row in rows):
++        raise ValueError("Invalid approvals")
++    if len({r["id"] for r in rows}) != len(rows):
++        raise ValueError("Duplicate approval record")
++    return rows
++
++
++def add_approval(root, expected, identity, name, src, pin):
++    state = load(root)
++    if state["active"] != expected or is_child(state, expected) or not is_child(state, identity):
++        raise ValueError("Adult profile required")
++    _require_pin(root, state, pin)
++    row = parental.approval(name, src)
++    rows = approvals(root, identity)
++    if any(r["src"] == src for r in rows):
++        return
++    if len(rows) >= 500:
++        raise ValueError("Approval limit")
++    atomic_json(_approvals_path(root, identity), rows + [row])
++
++
++def remove_approval(root, expected, identity, approval_id, pin):
++    state = load(root)
++    if state["active"] != expected or is_child(state, expected) or not is_child(state, identity):
++        raise ValueError("Adult profile required")
++    _require_pin(root, state, pin)
++    rows = approvals(root, identity)
++    atomic_json(_approvals_path(root, identity), [r for r in rows if r["id"] != approval_id])
++
++
++def approved_play(root, identity, approval_id):
++    """Never use source URLs or names from the child's request."""
++    state = load(root)
++    if state["active"] != identity or not is_child(state, identity):
++        raise ValueError("Child profile required")
++    row = next((r for r in approvals(root, identity) if r["id"] == approval_id), None)
++    if row is None:
++        raise ValueError("File not approved")
++    return {"src": row["src"], "name": row["name"], "section": "kids", "resume": "1"}
+--- a/plugin.video.hlemistkino/resources/help_cs.txt
++++ b/plugin.video.hlemistkino/resources/help_cs.txt
+@@ -14,7 +14,10 @@
+ 
+ 5. Rodinné profily
+ V hlavní nabídce otevřete Profil: Hlavní (nebo jméno aktivního profilu), případně Nastavení a diagnostika → Rodinné profily. Stejná možnost je v Nastavení doplňku → Rodinné profily → Vybrat nebo přidat profil a v Průvodci nastavením.
+-Pro vytvoření zvolte Přidat profil, zadejte jedinečné jméno do 24 znaků a potvrďte. Nový profil se aktivuje. Pro přepnutí zvolte jméno jiného profilu. Nejdříve ukončete přehrávání. Hlavní profil zachová dosavadní historii a data. Každý profil má vlastní historii, rozkoukané, zhlédnuté, Můj seznam a doporučení. Účty poskytovatelů a technické nastavení jsou společné. K dispozici je až osm profilů včetně Hlavního. Profily nejsou chráněny PINem a dětský režim zatím není aktivní.
++Pro vytvoření zvolte Přidat profil, zadejte jedinečné jméno do 24 znaků a potvrďte. Nový profil se aktivuje. Pro přepnutí zvolte jméno jiného profilu. Nejdříve ukončete přehrávání. Hlavní profil zachová dosavadní historii a data. Každý profil má vlastní historii, rozkoukané, zhlédnuté, Můj seznam a doporučení. Účty poskytovatelů a technické nastavení jsou společné. K dispozici je až osm profilů včetně Hlavního. Běžné profily nejsou chráněny PINem.
++
++Dětské kino (testovací režim)
++V Rodinných profilech zvolte Přidat dětský profil a vytvořte šestimístný rodičovský PIN. Zůstanete v dospělém profilu, abyste mohli připravit nabídku. Ve výsledcích vyhledávání otevřete kontextové menu konkrétního souboru WebShare nebo HellSpy, který jste osobně zkontrolovali, a zvolte Schválit soubor pro dětské kino. Vyberte dítě a zadejte PIN. V nabídce Rodinné profily → Správa schválených souborů lze schválení odebrat. Poté přepněte na dětský profil. Dítě uvidí pouze schválené položky a může pokračovat ve sledování. K návratu do běžného profilu je potřeba PIN; po pěti chybných pokusech je přístup na pět minut uzamčen. PIN nelze obnovit uvnitř této testovací verze. Nejsou dostupné volné vyhledávání, jiné zdroje, externí titulky ani automatická další epizoda. FastShare zatím nelze schvalovat. Rodič musí zkontrolovat skutečný obsah; automatické věkové hodnocení není součástí tohoto testu. Režim chrání pouze nabídku HK, nikoli celý Kodi, jeho historii, jiná rozšíření nebo zařízení.
+ 
+ 6. Titulky
+ V nastavení povolte nabídku externích titulků. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT.
+--- a/plugin.video.hlemistkino/resources/language/resource.language.cs_cz/strings.po
++++ b/plugin.video.hlemistkino/resources/language/resource.language.cs_cz/strings.po
+@@ -237,5 +237,5 @@
+ msgstr "Vybrat nebo přidat profil"
+ 
+ msgctxt "#30058"
+-msgid "Switch or create local viewer profiles. Parental controls are not active yet."
+-msgstr "Přepínání a vytvoření místního profilu. Dětský režim zatím není aktivní."
++msgid "Switch or create local viewer profiles, including child cinema."
++msgstr "Přepínání a vytvoření běžného či dětského profilu."
+--- a/plugin.video.hlemistkino/resources/language/resource.language.en_gb/strings.po
++++ b/plugin.video.hlemistkino/resources/language/resource.language.en_gb/strings.po
+@@ -237,5 +237,5 @@
+ msgstr "Select or create a profile"
+ 
+ msgctxt "#30058"
+-msgid "Switch or create local viewer profiles. Parental controls are not active yet."
+-msgstr "Switch or create local viewer profiles. Parental controls are not active yet."
++msgid "Switch or create local viewer profiles, including child cinema."
++msgstr "Switch or create local viewer profiles, including child cinema."
+--- /dev/null
++++ b/plugin.video.hlemistkino/resources/lib/parental.py
+@@ -0,0 +1,84 @@
++"""PIN hashing and strictly selected child playback sources. Local HK policy only."""
++import hashlib
++import hmac
++import re
++import secrets
++import time
++import uuid
++
++ITERATIONS = 240000
++MAX_FAILURES = 5
++LOCK_SECONDS = 300
++SRC = re.compile(r"(?:webshare://[A-Za-z0-9_-]{1,128}|hellspy://[0-9]{1,24}/[A-Za-z0-9]{1,128})\Z")
++HEX32 = re.compile(r"[0-9a-f]{32}\Z")
++HEX64 = re.compile(r"[0-9a-f]{64}\Z")
++CHILD_ROUTES = frozenset(("", "home", "kids_play", "kids_exit"))
++
++
++def valid_pin(pin):
++    return isinstance(pin, str) and bool(re.fullmatch(r"[0-9]{6}", pin))
++
++
++def _digest(pin, salt):
++    return hashlib.pbkdf2_hmac("sha256", pin.encode("ascii"), bytes.fromhex(salt), ITERATIONS).hex()
++
++
++def make_pin(pin):
++    if not valid_pin(pin):
++        raise ValueError("PIN must contain six digits")
++    salt = secrets.token_hex(16)
++    return dict(salt=salt, digest=_digest(pin, salt), failures=0, locked_until=0)
++
++
++def valid_record(record):
++    return (isinstance(record, dict) and isinstance(record.get("salt"), str)
++            and HEX32.fullmatch(record["salt"]) is not None
++            and isinstance(record.get("digest"), str)
++            and HEX64.fullmatch(record["digest"]) is not None
++            and type(record.get("failures")) is int and 0 <= record["failures"] < MAX_FAILURES
++            and type(record.get("locked_until")) in (int, float)
++            and 0 <= record["locked_until"] < 10**12)
++
++
++def check_pin(record, pin, now=None):
++    """Update persistent attempt state, including in the wrong-PIN case."""
++    if not valid_record(record):
++        return False
++    now = time.time() if now is None else now
++    if now < record["locked_until"]:
++        return False
++    if valid_pin(pin) and hmac.compare_digest(_digest(pin, record["salt"]), record["digest"]):
++        record.update(failures=0, locked_until=0)
++        return True
++    failures = record["failures"] + 1
++    if failures >= MAX_FAILURES:
++        record.update(failures=0, locked_until=now + LOCK_SECONDS)
++    else:
++        record.update(failures=failures, locked_until=0)
++    return False
++
++
++def source_allowed(src):
++    return isinstance(src, str) and SRC.fullmatch(src) is not None
++
++
++def approval(name, src):
++    if not source_allowed(src):
++        raise ValueError("Only stable provider file identifiers are accepted")
++    name = str(name).strip()
++    if not name or len(name) > 250 or any(not c.isprintable() for c in name):
++        raise ValueError("Invalid title")
++    # Strip Kodi markup from externally sourced names.
++    name = name.replace("[", "(").replace("]", ")")
++    return {"id": uuid.uuid4().hex, "name": name, "src": src}
++
++
++def valid_approval(row):
++    return (isinstance(row, dict) and isinstance(row.get("id"), str)
++            and HEX32.fullmatch(row["id"]) is not None
++            and source_allowed(row.get("src")) and isinstance(row.get("name"), str)
++            and 0 < len(row["name"]) <= 250 and all(c.isprintable() and c not in "[]" for c in row["name"]))
++
++
++def child_route(action):
++    return action in CHILD_ROUTES
