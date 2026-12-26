@@ -152,6 +152,46 @@ jobs:
               assert ET.fromstring(z.read('plugin.video.hlemistkino/addon.xml')).attrib['version'] == '0.4.7'
           PY
           git add packages/plugin.video.hlemistkino-0.4.7.zip
+      - name: Build and verify HK 0.4.8.4
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          unzip -q packages/plugin.video.hlemistkino-0.4.7.zip -d "$tmp"
+          root="$PWD"
+          output="$root/packages/plugin.video.hlemistkino-0.4.8.4.zip"
+          (
+            cd "$tmp"
+            digest=$(find plugin.video.hlemistkino -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+            test "$digest" = 7004af4f644ebae7ee4bd48f0fe19e711beb78c5562b2addd18872687339fb8a
+            for patch in 0.4.8-profiles.patch 0.4.8.1-profile-ui.patch 0.4.8.2-parental.patch 0.4.8.3-profile-admin.patch 0.4.8.4-documentation.patch 0.4.8.4-release.patch; do
+              git apply "$root/patches/$patch"
+            done
+            digest=$(find plugin.video.hlemistkino -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+            test "$digest" = fddfae0e8fd102e7a02d8f6a9b3090f989b7477cb1aefd0155718472cb84f214
+            zip -q -X -r "$output" plugin.video.hlemistkino
+          )
+          for test in test_language_news.py test_profiles.py test_profile_ui_release.py test_parental.py test_profile_admin.py; do
+            PYTHONDONTWRITEBYTECODE=1 python3 "tests/$test" "$tmp/plugin.video.hlemistkino"
+          done
+          python3 - "$tmp/plugin.video.hlemistkino" "$output" <<'PY'
+          import ast, pathlib, sys, zipfile, xml.etree.ElementTree as ET
+          root = pathlib.Path(sys.argv[1])
+          for p in root.rglob('*.py'):
+              ast.parse(p.read_bytes(), str(p))
+          for p in root.rglob('*.xml'):
+              ET.parse(p)
+          for s in ET.parse(root/'resources/settings.xml').iter('setting'):
+              key = s.attrib.get('id', '').lower()
+              if any(x in key for x in ('user', 'pass', 'token')):
+                  assert not (s.findtext('default') or '').strip(), key
+          with zipfile.ZipFile(sys.argv[2]) as z:
+              assert z.testzip() is None
+              assert ET.fromstring(z.read('plugin.video.hlemistkino/addon.xml')).attrib['version'] == '0.4.8.4'
+              assert not any(n.endswith(('.log','.db','.sqlite','.pyc')) or n.endswith('/hk-profiles.json') for n in z.namelist())
+          PY
+          git add packages/plugin.video.hlemistkino-0.4.8.4.zip
       - name: Build Kodi repository index
         run: |
           python3 - <<'PY'
