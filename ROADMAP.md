@@ -35,6 +35,14 @@ Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. 
 - [ ] Účty poskytovatelů spravuje dospělý; přístupové údaje nepatří do profilů ani do veřejného repozitáře.
 - [ ] Ověřit, že údaje z jiného profilu neprosakují do dětského profilu a že přímé otevření položky neobchází filtr. Ochrana platí uvnitř HK, nikoli pro celé Kodi.
 
+## 0.4.9 – testovací etapa
+- [x] Ruční čas intra po řadách a profilech; potvrzovaný skok, žádná automatická detekce.
+- [x] Nabídka další epizody přibližně minutu před koncem s potvrzením výběru zdroje.
+- [x] Volby Přehrávání v nastavení, blokování v dětském režimu.
+- [x] Aktualizace README, nápovědy, přehledu změn a [návodu k přehrávání](docs-dev/NAVOD-prehravani-049.md).
+- [ ] Reálný test přehrávání a ovládání dialogu na Kodi.
+- [ ] Automatické rozpoznání intra bez ručních časů (budoucí rozšíření; zatím není podporované).
+
 ## Povinná dokumentace každé verze
 - [ ] Aktualizovat veřejné README: správné číslo a stav veřejné/testovací verze, instalace, nové funkce a omezení.
 - [ ] Aktualizovat nápovědu v doplňku (resources/help_cs.txt), přiložené README.txt a postup v průvodci i nastavení, pokud se mění ovládání.
