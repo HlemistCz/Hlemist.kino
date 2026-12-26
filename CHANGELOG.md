@@ -2,6 +2,12 @@
 
 Veřejný katalog: **0.4.8.4**. Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.4.9 – testovací
+- Ruční nastavení časů intra po řadách a profilech; přeskočení jen po potvrzení.
+- Další epizoda přibližně minutu před koncem, s volbou Ano/Ne a výběrem zdroje.
+- V nastavení Přehrávání lze obě nabídky vypnout; dětský režim je nenabízí.
+- Aktualizovány nápověda, README a [návod](docs-dev/NAVOD-prehravani-049.md). 64 offline testů prošlo, reálné Kodi ještě neověřeno.
+
 ## 0.4.8.4 – veřejně vydáno (26. 12. 2026)
 - Rodinné profily, přejmenování, archivace/obnovení, správa rodičovského PINu a oddělené osobní seznamy.
 - Dětské kino je beta funkce; ruční schvalování souborů WebShare a HellSpy, bez automatického věkového hodnocení a FastShare.
