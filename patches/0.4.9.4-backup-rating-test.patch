@@ -1,0 +1,536 @@
+--- a/plugin.video.hlemistkino/README.txt
++++ b/plugin.video.hlemistkino/README.txt
+@@ -1,6 +1,6 @@
+-HLEMIST.KINO 0.4.9.3 – STABILIZAČNÍ TEST
++HLEMIST.KINO 0.4.9.4 – STABILIZAČNÍ TEST
+ 
+-HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.9.3 – STABILIZAČNÍ TEST; intro beta)
++HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.9.4 – STABILIZAČNÍ TEST; intro beta)
+ 
+ 0. Instalace a aktualizace
+ Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Testovací ZIP poskytnutý autorem nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před testem zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.
+@@ -24,12 +24,18 @@
+ Dětské kino (beta)
+ V Rodinných profilech zvolte Přidat dětský profil a vytvořte šestimístný rodičovský PIN. Zůstanete v dospělém profilu, abyste mohli připravit nabídku. Ve výsledcích vyhledávání otevřete kontextové menu (např. dlouhý stisk OK) konkrétního souboru WebShare nebo HellSpy, který jste osobně zkontrolovali, a zvolte Schválit soubor pro dětské kino. Vyberte dítě a zadejte PIN. V nabídce Rodinné profily → Správa schválených souborů lze schválení odebrat. Poté přepněte na dětský profil. Dítě uvidí pouze schválené položky a může pokračovat ve sledování. K návratu do běžného profilu je potřeba PIN; po pěti chybných pokusech je přístup na pět minut uzamčen. PIN nelze obnovit uvnitř této beta funkce. Nejsou dostupné volné vyhledávání, jiné zdroje, externí titulky ani automatická další epizoda. FastShare zatím nelze schvalovat. Rodič musí zkontrolovat skutečný obsah; automatické věkové hodnocení není součástí této beta funkce. Režim chrání pouze nabídku HK, nikoli celý Kodi, jeho historii, jiná rozšíření nebo zařízení.
+ 
++Záloha profilů (lokální, soukromá)
++V Rodinných profilech → Správa profilů a PINu → Vytvořit soukromou zálohu profilů. Stejnou cestu otevřete z nastavení doplňku nebo průvodce přes výběr rodinných profilů. Ukončete přehrávání a případně zadejte rodičovský PIN. ZIP je v userdata/addon_data/plugin.video.hlemistkino/profile-backups. Před změnou verze se vytvoří automatická záloha (poslední tři automatické se uchovávají). Ruční zálohy doplněk nemaže. ZIP obsahuje aktivní i archivované profily, jejich historii, rozkoukané, zhlédnuté, Můj seznam, intro a schválené dětské soubory. Neobsahuje settings.xml ani uložená hesla poskytovatelů jako samostatné nastavení; záznamy historie a ověřovací údaje rodičovského PINu jsou soukromé, ZIP není šifrovaný. Nesdílejte jej.
++Obnova je ruční, při zcela ukončeném Kodi. Nejdříve zkopírujte celý současný addon_data/plugin.video.hlemistkino na bezpečné místo. ZIP rozbalte do samostatné složky a zkontrolujte snapshot-manifest.json: obsahuje seznam souborů a SHA-256, také chybějící spravované soubory. Obnovte do původního addon_data pouze vyjmenované soubory se stejnou relativní cestou; soubory uvedené v absent nejprve přesuňte mimo pracovní adresář (nevracejte staré schválené dětské položky). Manifest do addon_data nekopírujte. Nevstupujte do zálohy cizí osoby; převzetí starší zálohy vrací i tehdejší rodičovský PIN a schválení. Po spuštění zkontrolujte všechny profily a dětská schválení. Automatická obnova záměrně není k dispozici. Pro úplnou zálohu účtů a nastavení zálohujte celý addon_data zvlášť, bezpečně.
++
+ 6. Značky intra a další epizoda
+ V nastavení doplňku otevřete Přehrávání a podle potřeby povolte Přeskočení intra a značky, Zobrazit malé tlačítko Přeskočit intro nebo Nabídnout další epizodu.
+ V běžném profilu otevřete seriál, seznam řad a kontextové menu konkrétní řady (např. dlouhý stisk OK). Zvolte Nastavit přeskočení intra. Zadejte ručně začátek i konec ve formátu MM:SS nebo v sekundách (např. 00:25 a 01:15). Časy se ukládají do aktuálního profilu pro jednu řadu; mohou se lišit mezi epizodami či verzemi souborů. Doplněk sám intro nerozpoznává. Během označeného intra se při zapnuté volbě zobrazí malé tlačítko Přeskočit intro vpravo dole. Přehrávání pokračuje, dokud nestisknete OK nebo tlačítko na dotykové obrazovce. Zpět nabídku zavře bez skoku. Pokud nic nestisknete, tlačítko samo zmizí na konci intra. Podruhé se při stejném přehrávání neotevře. Pro kompatibilní skin zůstává dostupný žlutě označitelný úsek časové osy.
+ Důležité: malé tlačítko nevyžaduje úpravu skinu. Běžný skin Kodi bez úprav značky HK nezobrazí. V resources/skin-integration/ je experimentální fragment pro vlastní skin odvozený z Estuary a volitelná klávesová zkratka F8; podrobný postup je v README-CS.txt. Doplněk sám skin ani klávesy nemění. Zkratku na TV je nutno přiřadit podle ovladače.
+ Další epizoda: přibližně minutu před koncem (u kratších epizod později) se při dostupných metadatech zobrazí Ano/Ne. Ano ukončí aktuální video, označí je jako zhlédnuté (pouze při potvrzeném vlastním přehrávání) a otevře výběr zdroje dalšího dílu; doplněk nepouští zdroj automaticky. Ne ponechá aktuální video. Značky, tlačítko intra i nabídka další epizody jsou v dětském kině vypnuté. Vzhled malého tlačítka a funkčnost ovladače i vizuální integrace značek vyžadují reálné ověření na Kodi.
+ 
++Hodnocení po zhlédnutí na ČSFD: Nastavení → Přehrávání → Nabídnout hodnocení na ČSFD po zhlédnutí (lze vypnout). Po skončení filmu nebo dílu, pokud je znám bezpečný název pro hledání, může Kodi nabídnout QR kód. Naskenujte jej telefonem, vyberte správný titul a ohodnoťte jej na webu ČSFD ve vlastním účtu. HK nepřihlašuje uživatele a žádné hodnocení automaticky nezapisuje. U seriálu odkaz hledá seriál, epizodu lze vybrat na webu. Při potvrzení další epizody se nabídka hodnocení neotevírá; je dostupná později v Moje kino → Zhlédnuté filmy / epizody → kontextová nabídka Ohodnotit na ČSFD (QR). V dětském kině je tato funkce vypnutá.
++
+ 7. Titulky
+ V nastavení povolte externí titulky. U filmu s rozpoznaným cizím zvukem otevřete kontextové menu souboru (dlouhý stisk OK) → Přehrát s externími titulky. Běžné přehrání nevyhledává externí titulky a nečeká na dialog. Zrušení přípravy titulků nic nespouští; soubor lze spustit běžným způsobem. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT. Tato změna neprokazuje, že Kodi nemůže zamrznout z jiného důvodu.
+ 
+@@ -54,6 +60,8 @@
+ 
+ --- HISTORIE VÝVOJE ---
+ 
++0.4.9.4 – Stabilizační test: soukromé zálohy aktivních i archivovaných profilů, nabídka QR hodnocení po zhlédnutí; bez automatického přihlášení či zápisu na ČSFD.
++
+ 0.4.9.3 – Stabilizační test: opravy rozkoukaných napříč zdroji, Mého seznamu, katalogů, ČSFD, přípravy titulků a dokončení další epizody.
+ 
+ 0.4.9.2 – Malé tlačítko Přeskočit intro, samostatné nastavení, zachováno značení.
+--- a/plugin.video.hlemistkino/addon.xml
++++ b/plugin.video.hlemistkino/addon.xml
+@@ -1,5 +1,5 @@
+ <?xml version='1.0' encoding='utf-8'?>
+-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.9.3" provider-name="Hlemist">
++<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.9.4" provider-name="Hlemist">
+   <requires>
+     <import addon="xbmc.python" version="3.0.0" />
+   </requires>
+@@ -22,6 +22,6 @@
+     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
+     <website>https://github.com/HlemistCz/Hlemist.kino</website>
+     <source>https://github.com/HlemistCz/Hlemist.kino</source>
+-    <news>Stabilizační test: pokračování napříč zdroji, Můj seznam, katalogy CZ/SK a Vánoce, ČSFD, titulky na vyžádání, dokončení při další epizodě.</news>
++    <news>Stabilizační test: místní zálohy rodinných profilů, nabídka QR hodnocení ČSFD po zhlédnutí; zachovány opravy 0.4.9.3.</news>
+   </extension>
+ </addon>
+\ No newline at end of file
+--- a/plugin.video.hlemistkino/default.py
++++ b/plugin.video.hlemistkino/default.py
+@@ -19,7 +19,7 @@
+ from resources.lib import ratings as ratings_mod
+ from resources.lib import qr as qr_mod
+ from resources.lib import checks as checks_mod
+-from resources.lib import playback, menu_art, profiles, parental, intro_markers, intro_osd
++from resources.lib import playback, menu_art, profiles, parental, intro_markers, intro_osd, rating_offer
+ from resources.lib.cache_io import atomic_json, prune
+ from resources.lib import serialzone as serialzone_mod
+ 
+@@ -677,6 +677,10 @@
+         li.setProperty("IsPlayable", "true")
+         if i.get("q"):
+             li.addContextMenuItems([("Hledat znovu", "Container.Update(%s)" % url_for(action="search", q=i["q"], section=i.get("section", section)))])
++        rating_title = rating_offer.title_query(i) if completed else ""
++        if rating_title:
++            li.addContextMenuItems([("Ohodnotit na ČSFD (QR)", "RunPlugin(%s)" %
++                                    url_for(action="csfd_qr", name=rating_title))])
+         progress_item = next((p for p in progress
+                               if str(p.get("src") or "").split("|", 1)[0] == str(i.get("src") or "").split("|", 1)[0]
+                               and _safe_history_seconds(p.get("position", 0)) > 5), None)
+@@ -744,7 +748,7 @@
+     name, url = params.get("name", ""), params.get("csfd_url", "")
+     parsed = urllib.parse.urlsplit(url)
+     if parsed.scheme != "https" or parsed.hostname not in ("www.csfd.cz", "csfd.cz") or not re.fullmatch(r"/film/\d+(?:-[^/]+)?/", parsed.path):
+-        url = "https://www.csfd.cz/hledat/?q=" + urllib.parse.quote(name[:60])
++        url = rating_offer.search_url(name)
+     try:
+         d = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
+         if not os.path.isdir(d):
+@@ -2368,8 +2372,8 @@
+         state = profiles.load(root)
+         if state["active"] != ACTIVE_PROFILE or profiles.is_child(state, ACTIVE_PROFILE):
+             return
+-        actions = ["rename", "archive", "restore"]
+-        labels = ["Přejmenovat profil", "Archivovat profil (data zůstanou)", "Obnovit archivovaný profil"]
++        actions = ["rename", "archive", "restore", "backup"]
++        labels = ["Přejmenovat profil", "Archivovat profil (data zůstanou)", "Obnovit archivovaný profil", "Vytvořit soukromou zálohu profilů"]
+         if "parent_pin" in state:
+             actions.append("pin")
+             labels.append("Změnit rodičovský PIN")
+@@ -2377,6 +2381,9 @@
+         if not 0 <= pick < len(actions):
+             return
+         action = actions[pick]
++        if action == "backup":
++            backup_profiles_dialog()
++            return
+         if action == "pin":
+             pin = _pin_prompt("Současný rodičovský PIN")
+             if pin is None:
+@@ -2427,6 +2434,31 @@
+         dlg.ok("Profily", "Změnu nelze provést. Zkontroluj název, PIN nebo počet profilů.")
+ 
+ 
++def backup_profiles_dialog():
++    from resources.lib import profile_backup
++    dlg = xbmcgui.Dialog()
++    root = _profile_root()
++    if xbmc.Player().isPlaying():
++        dlg.ok("Záloha profilů", "Nejprve ukonči přehrávání.")
++        return
++    try:
++        state = profiles.load(root)
++        if state["active"] != ACTIVE_PROFILE or profiles.is_child(state, ACTIVE_PROFILE):
++            return
++        pin = _pin_prompt() if "parent_pin" in state else None
++        if "parent_pin" in state and pin is None:
++            return
++        with _parent_lock(root) as got:
++            if not got or xbmc.Player().isPlaying():
++                return
++            profiles._admin_state(root, ACTIVE_PROFILE, pin)
++            path = profile_backup.create(root, ADDON.getAddonInfo("version"))
++        dlg.ok("Záloha profilů", "Záloha uložena do profile-backups:\n" + os.path.basename(path) +
++               "\nObsahuje soukromou historii a ověřovací údaje PINu. Nesdílej ji. Obnova je ruční při vypnutém Kodi; viz nápověda.")
++    except (OSError, ValueError):
++        dlg.ok("Záloha profilů", "Zálohu nelze vytvořit. Zkontroluj PIN, data a volné místo. Původní data zůstala zachována.")
++
++
+ def _choose_child(state):
+     rows = [r for r in state["profiles"] if r.get("child")]
+     if not rows:
+@@ -2827,6 +2859,8 @@
+         prepare(xbmcvfs.translatePath(ADDON.getAddonInfo("profile")), ADDON.getAddonInfo("version"))
+     except Exception:
+         xbmc.log("Hlemist.kino: lifecycle preparation failed", xbmc.LOGWARNING)
++        if len(sys.argv) < 3 or sys.argv[2] in ("", "?"):
++            xbmcgui.Dialog().notification("Hlemist.kino", "Automatickou zálohu se nepodařilo vytvořit. Zkontroluj zálohy profilů.", xbmcgui.NOTIFICATION_WARNING, 5000)
+     from resources.lib.maintenance import is_paused
+     if is_paused():
+         xbmcgui.Dialog().ok("Hlemist.kino", "Provoz doplňku je dočasně pozastaven. Zkuste to později.")
+--- a/plugin.video.hlemistkino/resources/help_cs.txt
++++ b/plugin.video.hlemistkino/resources/help_cs.txt
+@@ -1,4 +1,4 @@
+-HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.9.3 – STABILIZAČNÍ TEST; intro beta)
++HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.9.4 – STABILIZAČNÍ TEST; intro beta)
+ 
+ 0. Instalace a aktualizace
+ Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Testovací ZIP poskytnutý autorem nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před testem zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.
+@@ -22,12 +22,18 @@
+ Dětské kino (beta)
+ V Rodinných profilech zvolte Přidat dětský profil a vytvořte šestimístný rodičovský PIN. Zůstanete v dospělém profilu, abyste mohli připravit nabídku. Ve výsledcích vyhledávání otevřete kontextové menu (např. dlouhý stisk OK) konkrétního souboru WebShare nebo HellSpy, který jste osobně zkontrolovali, a zvolte Schválit soubor pro dětské kino. Vyberte dítě a zadejte PIN. V nabídce Rodinné profily → Správa schválených souborů lze schválení odebrat. Poté přepněte na dětský profil. Dítě uvidí pouze schválené položky a může pokračovat ve sledování. K návratu do běžného profilu je potřeba PIN; po pěti chybných pokusech je přístup na pět minut uzamčen. PIN nelze obnovit uvnitř této beta funkce. Nejsou dostupné volné vyhledávání, jiné zdroje, externí titulky ani automatická další epizoda. FastShare zatím nelze schvalovat. Rodič musí zkontrolovat skutečný obsah; automatické věkové hodnocení není součástí této beta funkce. Režim chrání pouze nabídku HK, nikoli celý Kodi, jeho historii, jiná rozšíření nebo zařízení.
+ 
++Záloha profilů (lokální, soukromá)
++V Rodinných profilech → Správa profilů a PINu → Vytvořit soukromou zálohu profilů. Stejnou cestu otevřete z nastavení doplňku nebo průvodce přes výběr rodinných profilů. Ukončete přehrávání a případně zadejte rodičovský PIN. ZIP je v userdata/addon_data/plugin.video.hlemistkino/profile-backups. Před změnou verze se vytvoří automatická záloha (poslední tři automatické se uchovávají). Ruční zálohy doplněk nemaže. ZIP obsahuje aktivní i archivované profily, jejich historii, rozkoukané, zhlédnuté, Můj seznam, intro a schválené dětské soubory. Neobsahuje settings.xml ani uložená hesla poskytovatelů jako samostatné nastavení; záznamy historie a ověřovací údaje rodičovského PINu jsou soukromé, ZIP není šifrovaný. Nesdílejte jej.
++Obnova je ruční, při zcela ukončeném Kodi. Nejdříve zkopírujte celý současný addon_data/plugin.video.hlemistkino na bezpečné místo. ZIP rozbalte do samostatné složky a zkontrolujte snapshot-manifest.json: obsahuje seznam souborů a SHA-256, také chybějící spravované soubory. Obnovte do původního addon_data pouze vyjmenované soubory se stejnou relativní cestou; soubory uvedené v absent nejprve přesuňte mimo pracovní adresář (nevracejte staré schválené dětské položky). Manifest do addon_data nekopírujte. Nevstupujte do zálohy cizí osoby; převzetí starší zálohy vrací i tehdejší rodičovský PIN a schválení. Po spuštění zkontrolujte všechny profily a dětská schválení. Automatická obnova záměrně není k dispozici. Pro úplnou zálohu účtů a nastavení zálohujte celý addon_data zvlášť, bezpečně.
++
+ 6. Značky intra a další epizoda
+ V nastavení doplňku otevřete Přehrávání a podle potřeby povolte Přeskočení intra a značky, Zobrazit malé tlačítko Přeskočit intro nebo Nabídnout další epizodu.
+ V běžném profilu otevřete seriál, seznam řad a kontextové menu konkrétní řady (např. dlouhý stisk OK). Zvolte Nastavit přeskočení intra. Zadejte ručně začátek i konec ve formátu MM:SS nebo v sekundách (např. 00:25 a 01:15). Časy se ukládají do aktuálního profilu pro jednu řadu; mohou se lišit mezi epizodami či verzemi souborů. Doplněk sám intro nerozpoznává. Během označeného intra se při zapnuté volbě zobrazí malé tlačítko Přeskočit intro vpravo dole. Přehrávání pokračuje, dokud nestisknete OK nebo tlačítko na dotykové obrazovce. Zpět nabídku zavře bez skoku. Pokud nic nestisknete, tlačítko samo zmizí na konci intra. Podruhé se při stejném přehrávání neotevře. Pro kompatibilní skin zůstává dostupný žlutě označitelný úsek časové osy.
+ Důležité: malé tlačítko nevyžaduje úpravu skinu. Běžný skin Kodi bez úprav značky HK nezobrazí. V resources/skin-integration/ je experimentální fragment pro vlastní skin odvozený z Estuary a volitelná klávesová zkratka F8; podrobný postup je v README-CS.txt. Doplněk sám skin ani klávesy nemění. Zkratku na TV je nutno přiřadit podle ovladače.
+ Další epizoda: přibližně minutu před koncem (u kratších epizod později) se při dostupných metadatech zobrazí Ano/Ne. Ano ukončí aktuální video, označí je jako zhlédnuté (pouze při potvrzeném vlastním přehrávání) a otevře výběr zdroje dalšího dílu; doplněk nepouští zdroj automaticky. Ne ponechá aktuální video. Značky, tlačítko intra i nabídka další epizody jsou v dětském kině vypnuté. Vzhled malého tlačítka a funkčnost ovladače i vizuální integrace značek vyžadují reálné ověření na Kodi.
+ 
++Hodnocení po zhlédnutí na ČSFD: Nastavení → Přehrávání → Nabídnout hodnocení na ČSFD po zhlédnutí (lze vypnout). Po skončení filmu nebo dílu, pokud je znám bezpečný název pro hledání, může Kodi nabídnout QR kód. Naskenujte jej telefonem, vyberte správný titul a ohodnoťte jej na webu ČSFD ve vlastním účtu. HK nepřihlašuje uživatele a žádné hodnocení automaticky nezapisuje. U seriálu odkaz hledá seriál, epizodu lze vybrat na webu. Při potvrzení další epizody se nabídka hodnocení neotevírá; je dostupná později v Moje kino → Zhlédnuté filmy / epizody → kontextová nabídka Ohodnotit na ČSFD (QR). V dětském kině je tato funkce vypnutá.
++
+ 7. Titulky
+ V nastavení povolte externí titulky. U filmu s rozpoznaným cizím zvukem otevřete kontextové menu souboru (dlouhý stisk OK) → Přehrát s externími titulky. Běžné přehrání nevyhledává externí titulky a nečeká na dialog. Zrušení přípravy titulků nic nespouští; soubor lze spustit běžným způsobem. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT. Tato změna neprokazuje, že Kodi nemůže zamrznout z jiného důvodu.
+ 
+--- a/plugin.video.hlemistkino/resources/language/resource.language.cs_cz/strings.po
++++ b/plugin.video.hlemistkino/resources/language/resource.language.cs_cz/strings.po
+@@ -268,3 +268,11 @@
+ msgctxt "#30065"
+ msgid "Shown once during the marked intro. Playback continues until you choose Skip."
+ msgstr "Zobrazí se jednou během označeného intra. Bez potvrzení přehrávání pokračuje."
++
++msgctxt "#30066"
++msgid "Offer ČSFD rating after watching"
++msgstr "Nabídnout hodnocení na ČSFD po zhlédnutí"
++
++msgctxt "#30067"
++msgid "Offers a QR code to search for the title after playback. Never posts to your account."
++msgstr "Po přehrání nabídne QR kód pro vyhledání titulu. Hodnocení se do účtu nezapisuje automaticky."
+--- a/plugin.video.hlemistkino/resources/language/resource.language.en_gb/strings.po
++++ b/plugin.video.hlemistkino/resources/language/resource.language.en_gb/strings.po
+@@ -268,3 +268,11 @@
+ msgctxt "#30065"
+ msgid "Shown once during the marked intro. Playback continues until you choose Skip."
+ msgstr "Shown once during the marked intro. Playback continues until you choose Skip."
++
++msgctxt "#30066"
++msgid "Offer ČSFD rating after watching"
++msgstr "Offer ČSFD rating after watching"
++
++msgctxt "#30067"
++msgid "Offers a QR code to search for the title after playback. Never posts to your account."
++msgstr "Offers a QR code to search for the title after playback. Never posts to your account."
+--- a/plugin.video.hlemistkino/resources/lib/lifecycle.py
++++ b/plugin.video.hlemistkino/resources/lib/lifecycle.py
+@@ -5,6 +5,8 @@
+ import tempfile
+ from .cache_io import atomic_json
+ from .updates import version_key
++from . import profile_backup
++from .news_lock import locked
+ 
+ FILES = ('history.json', 'watched.json', 'progress.json', 'completed.json', 'mylist.json', 'lastsearch.json', 'setup_state.json')
+ 
+@@ -31,16 +33,25 @@
+ 
+ def prepare(profile, version):
+     os.makedirs(profile, exist_ok=True)
++    with locked(os.path.join(profile, ".profile-change.lock")) as acquired:
++        if not acquired:
++            return False
++        return _prepare_locked(profile, version)
++
++
++def _prepare_locked(profile, version):
+     marker = os.path.join(profile, 'lifecycle.json')
+     old = _state(profile)
+     if old.get('version') == version:
+         return False
+-    # Keep one snapshot; never copy settings.xml or credentials intentionally.
++    # A verified complete profile archive is saved before marking an upgrade.
++    profile_backup.create(profile, version, automatic=True)
++    # Preserve the older root-only snapshot for backwards compatibility.
+     backup = os.path.join(profile, 'lifecycle-backup')
+     os.makedirs(backup, exist_ok=True)
+     for name in FILES:
+         source = os.path.join(profile, name)
+-        if not os.path.isfile(source):
++        if os.path.islink(source) or not os.path.isfile(source):
+             continue
+         fd, temp = tempfile.mkstemp(prefix='.snapshot-', dir=backup)
+         os.close(fd)
+--- /dev/null
++++ b/plugin.video.hlemistkino/resources/lib/profile_backup.py
+@@ -0,0 +1,113 @@
++"""Private, bounded local profile snapshots. Never exports provider settings.
++
++The roster includes salted parental PIN verification data, and history may
++contain private media identifiers. These archives must remain private.
++"""
++import datetime
++import hashlib
++import json
++import os
++import re
++import tempfile
++import uuid
++import zipfile
++
++from . import profiles
++
++FOLDER = "profile-backups"
++AUTO_KEEP = 3
++MAX_FILE = 16 * 1024 * 1024
++MAX_TOTAL = 128 * 1024 * 1024
++AUTO_NAME = re.compile(r"auto-\d{8}T\d{12}Z-[0-9a-f]{12}\.zip\Z")
++
++
++def _safe_path(root, relative):
++    path = os.path.join(root, *relative.split("/"))
++    # Reject symlinks, including symlinked viewer directories.
++    if os.path.realpath(path) != os.path.abspath(path):
++        raise ValueError("Unsafe backup path")
++    return path
++
++
++def _payload(root, relative):
++    path = _safe_path(root, relative)
++    if not os.path.isfile(path):
++        if os.path.exists(path):
++            raise ValueError("Not a regular profile file")
++        return None
++    with open(path, "rb") as stream:
++        raw = stream.read(MAX_FILE + 1)
++    if len(raw) > MAX_FILE:
++        raise ValueError("Profile data exceeds backup size limit")
++    json.loads(raw.decode("utf-8"))
++    return raw
++
++
++def create(root, version, automatic=False):
++    """Call while holding the profile-change lock (no restore or remote upload)."""
++    root = os.path.realpath(root)
++    state = profiles.load(root)
++    _safe_path(root, "hk-profiles.json")
++    rows = state["profiles"] + state.get("archived", [])
++    # Keep only schema-defined roster and PIN verifier fields.
++    roster = {"schema": 1, "active": state["active"]}
++    for key in ("profiles", "archived"):
++        roster[key] = [{k: row[k] for k in ("id", "name", "child") if k in row}
++                       for row in state.get(key, [])]
++    if "parent_pin" in state:
++        roster["parent_pin"] = {k: state["parent_pin"][k]
++                                for k in ("salt", "digest", "failures", "locked_until")}
++    entries = {"hk-profiles.json": json.dumps(roster, ensure_ascii=False).encode("utf-8")}
++    expected = ["setup_state.json"]
++    for row in rows:
++        identity = row["id"]
++        prefix = "" if identity == profiles.MAIN else "viewers/" + identity + "/"
++        expected.extend(prefix + name for name in sorted(profiles.PERSONAL))
++        if row.get("child"):
++            expected.append(prefix + "kids-approved.json")
++    total = sum(len(v) for v in entries.values())
++    for relative in expected:
++        raw = _payload(root, relative)
++        if raw is not None:
++            total += len(raw)
++            if total > MAX_TOTAL:
++                raise ValueError("Backup size limit")
++            entries[relative] = raw
++    # Manifest lists absent managed files too, to support exact offline restoration.
++    stamp = datetime.datetime.now(datetime.timezone.utc)
++    manifest = {"schema": 1, "version": str(version), "created_utc": stamp.isoformat(),
++                "files": {name: hashlib.sha256(raw).hexdigest() for name, raw in entries.items()},
++                "absent": sorted(set(expected) - set(entries))}
++    entries["snapshot-manifest.json"] = json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8")
++    folder = _safe_path(root, FOLDER)
++    os.makedirs(folder, exist_ok=True)
++    tag = stamp.strftime("%Y%m%dT%H%M%S%fZ")
++    name = ("auto-" if automatic else "manual-") + tag + "-" + uuid.uuid4().hex[:12] + ".zip"
++    target = os.path.join(folder, name)
++    fd, temporary = tempfile.mkstemp(prefix=".snapshot-", suffix=".tmp", dir=folder)
++    os.close(fd)
++    try:
++        with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED) as archive:
++            for relative, raw in sorted(entries.items()):
++                archive.writestr(relative, raw)
++        with zipfile.ZipFile(temporary) as archive:
++            if archive.testzip() is not None or set(archive.namelist()) != set(entries):
++                raise ValueError("Snapshot integrity check failed")
++            for relative, digest in manifest["files"].items():
++                if hashlib.sha256(archive.read(relative)).hexdigest() != digest:
++                    raise ValueError("Snapshot checksum mismatch")
++        os.replace(temporary, target)
++    finally:
++        if os.path.exists(temporary):
++            os.unlink(temporary)
++    # Do not delete manual snapshots or unrelated files.
++    if automatic:
++        names = sorted((n for n in os.listdir(folder) if AUTO_NAME.fullmatch(n)), reverse=True)
++        for old in names[AUTO_KEEP:]:
++            path = os.path.join(folder, old)
++            if os.path.isfile(path) and not os.path.islink(path):
++                try:
++                    os.unlink(path)
++                except OSError:
++                    pass
++    return target
+--- /dev/null
++++ b/plugin.video.hlemistkino/resources/lib/rating_offer.py
+@@ -0,0 +1,37 @@
++"""Non-authenticated ČSFD search handoff for a completed catalogue title."""
++import re
++import urllib.parse
++
++
++def title_query(item):
++    """Use a catalogue/show query instead of a provider filename or URL."""
++    if not isinstance(item, dict):
++        return ""
++    section = item.get("section")
++    if section == "series":
++        value = item.get("show_name") or item.get("search_name") or item.get("q")
++        if value and not (item.get("show_name") or item.get("search_name")):
++            value = re.sub(r"(?i)\s+S\d{1,3}E\d{1,4}\b.*$", "", str(value))
++    elif section == "movies":
++        value = item.get("q")
++    else:
++        return ""
++    if not isinstance(value, str):
++        return ""
++    value = " ".join(value.split())
++    if not value or len(value) > 160 or "://" in value or any(not c.isprintable() for c in value):
++        return ""
++    return value
++
++
++def plugin_url(query, viewer):
++    return "plugin://plugin.video.hlemistkino/?" + urllib.parse.urlencode({
++        "action": "csfd_qr", "_viewer": viewer, "name": query})
++
++def search_url(title):
++    """Fit the built-in version-10 QR capacity, without splitting UTF-8 bytes."""
++    prefix = "https://www.csfd.cz/hledat/?q="
++    text = " ".join(str(title or "").split())[:160]
++    while text and len(prefix + urllib.parse.quote(text, safe="")) > 210:
++        text = text[:-1]
++    return prefix + urllib.parse.quote(text, safe="")
+--- a/plugin.video.hlemistkino/resources/settings.xml
++++ b/plugin.video.hlemistkino/resources/settings.xml
+@@ -140,6 +140,9 @@
+         <setting id="next_episode_prompt" type="boolean" label="30062" help="30063">
+           <level>0</level><default>true</default><control type="toggle"/>
+         </setting>
++        <setting id="csfd_after_playback" type="boolean" label="30066" help="30067">
++          <level>0</level><default>true</default><control type="toggle"/>
++        </setting>
+       </group>
+     </category>
+     <category id="profiles" label="30055" help="30056">
+--- a/plugin.video.hlemistkino/service.py
++++ b/plugin.video.hlemistkino/service.py
+@@ -15,7 +15,7 @@
+ from resources.lib import playback
+ 
+ ADDON = xbmcaddon.Addon("plugin.video.hlemistkino")
+-from resources.lib import profiles, intro_markers, intro_osd
++from resources.lib import profiles, intro_markers, intro_osd, rating_offer
+ PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
+ NEXT_LEAD_SECONDS = 60
+ NEXT_SWITCH_TIMEOUT = 15
+@@ -107,6 +107,7 @@
+         self.next_dialog_session = None
+         self.next_launch = None
+         self.next_completed_key = None
++        self.pending_rating = None
+         self.intro_marker = None
+         self.intro_dialog = None
+         self.intro_shown = False
+@@ -129,6 +130,7 @@
+         self._dispose_intro()
+         self._dispose_dialog()
+         self.session += 1
++        self.pending_rating = None
+         self.intro_marker = None
+         self.intro_shown = False
+         self.next_launch = None
+@@ -216,6 +218,7 @@
+         # Never treat a network/player error as a completed episode.
+         owned = self.owned_key
+         self.capture(force=True, failed=True)
++        self.pending_rating = None
+         self.last_owned_sample = None
+         self.owned_key = None
+         self.next_item = None
+@@ -274,7 +277,10 @@
+     def onPlayBackStopped(self):
+         self._dispose_intro()
+         self.retry_item = None
+-        self.capture(force=True, stopped=True)
++        explicit_next = bool(self.next_completed_key)
++        completed = self.capture(force=True, stopped=True)
++        if completed and not explicit_next and not self.next_launch:
++            self.queue_rating(completed)
+         self.next_completed_key = None
+         self.last_owned_sample = None
+         self.next_item = None
+@@ -282,7 +288,9 @@
+ 
+     def onPlayBackEnded(self):
+         self._dispose_intro()
+-        self.capture(force=True, ended=True)
++        completed = self.capture(force=True, ended=True)
++        if completed and not self.next_completed_key and not self.next_launch:
++            self.queue_rating(completed)
+         self.next_completed_key = None
+         self.last_owned_sample = None
+         self.next_item = None
+@@ -351,18 +359,57 @@
+         next_key = getattr(self, "next_completed_key", None)
+         explicit_next = bool(stopped and next_key and next_key == (self.session, self.owned_key))
+         completed = not failed and (ended or explicit_next or (stopped and total > 0 and pos >= total * 0.92))
++        completed_item = None
+         if completed:
+             try:
+                 record_completed(match, self.viewer)
+             except Exception as exc:
+                 xbmc.log("Hlemist.kino completed history: %s" % safe_error(exc), xbmc.LOGWARNING)
+             else:
++                completed_item = dict(match)
+                 items = [i for i in items if not playback.same_progress_item(i, match, same_source_only=self.viewer_is_child())]
+         elif total > 0 and not (failed and pos < 5 and match.get("position", 0) > 5):
+             match["position"] = int(pos)
+             match["total"] = int(total)
+             match["updated"] = now
+         save_items(items, self.viewer)
++        return completed_item
++
++    def queue_rating(self, item):
++        if ADDON.getSetting("csfd_after_playback") == "false" or not self.viewer_current() or self.viewer_is_child():
++            return
++        title = rating_offer.title_query(item)
++        if title:
++            now = time.monotonic()
++            self.pending_rating = (self.session, self.viewer, title, now + 1.0, now + 30.0)
++
++    def tick_rating(self):
++        pending = self.pending_rating
++        if not pending:
++            return
++        session, viewer, title, ready, deadline = pending
++        now = time.monotonic()
++        if (now >= deadline or session != self.session or viewer != self.viewer or
++                not self.viewer_current() or self.viewer_is_child() or self.next_launch or
++                ADDON.getSetting("csfd_after_playback") == "false"):
++            self.pending_rating = None
++            return
++        # The stop/end callback can precede Kodi leaving playback by a fraction of a second.
++        if now < ready:
++            return
++        if self.isPlaying():
++            self.pending_rating = None
++            return
++        if (self.next_dialog or xbmc.getCondVisibility("Window.IsActive(fullscreenvideo)") or
++                xbmc.getCondVisibility("System.HasModalDialog")):
++            return
++        # Claim once before opening a dialog, and re-check ownership after the response.
++        self.pending_rating = None
++        if xbmcgui.Dialog().yesno("Ohodnotit na ČSFD", "Otevřít QR kód pro vyhledání titulu na ČSFD?\n" + title,
++                                  yeslabel="QR kód", nolabel="Přeskočit"):
++            if (self.session == session and self.viewer == viewer and self.viewer_current() and
++                    not self.viewer_is_child() and not self.isPlaying() and not self.next_launch):
++                xbmc.executebuiltin("RunPlugin(%s)" % rating_offer.plugin_url(title, viewer))
+ 
+     def _video_sample(self):
+         key = self.owned_key
+@@ -559,6 +606,7 @@
+             try:
+                 player.tick_intro()
+                 player.tick_next_episode()
++                player.tick_rating()
+             except Exception as exc:
+                 xbmc.log("Hlemist.kino next episode tick: %s" % type(exc).__name__, xbmc.LOGWARNING)
+             if player.isPlaying():
