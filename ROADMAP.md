@@ -12,23 +12,34 @@ Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. 
 | 0.7.0 | Kalendář, kolekce a trailery |
 | 1.0.0 | Stabilní vydání, kompletní audit a dokumentace |
 
-## 0.4.7
-- [ ] Rozlišit skutečně ověřené jazykové stopy a odhady.
-- [ ] Zamezit zablokování aktualizací jazykových novinek při výpadku jednoho zdroje.
+## 0.4.7 – veřejně vydáno
+- [x] Rozlišit skutečně ověřené jazykové stopy a odhady.
+- [x] Zamezit zablokování aktualizací jazykových novinek při výpadku jednoho zdroje.
 - [ ] Ověřit přehrávání, titulky, časové limity a odezvu na Android TV i telefonu.
 - [ ] Ověřit čistou instalaci a automatickou aktualizaci ze stávající veřejné verze.
 - [ ] Audit citlivých údajů: do veřejného ZIP nesmí přijít uživatelská data, tokeny, hesla ani privátní API klíče.
 - [ ] Experimentální integrace kra.sk zůstává oddělená do ověření dokumentovaného a povoleného přístupu.
 
-## 0.4.8
-- [ ] Výběr a přepínání profilů (lokálně v Kodi).
-- [ ] Oddělit historii, rozkoukané tituly, zhlédnuté, oblíbené, doporučení a osobní hodnocení.
-- [ ] Zachovat existující data v hlavním profilu, bezpečná migrace se zálohou.
-- [ ] Zapisovat průběh přehrávání vždy do profilu, který přehrávání spustil.
-- [ ] Dětský profil: hranice věku, neznámé nebo nevhodné tituly skrýt; filtrovat i výsledky hledání a přímé cesty.
-- [ ] Rodičovské nastavení a odchod z dětského profilu chránit PINem. PIN neukládat v prostém textu.
+## 0.4.8 – testovací řada (0.4.8.4)
+- [x] Výběr a přepínání profilů (lokálně v Kodi).
+- [x] Oddělit historii, rozkoukané tituly, zhlédnuté, oblíbené a doporučení.
+- [ ] Oddělit budoucí vlastní osobní hodnocení; externí katalogová hodnocení jsou společná.
+- [x] Ponechat existující data hlavního profilu na původním místě.
+- [ ] Ověřit zálohu všech profilů při aktualizaci na skutečném zařízení.
+- [x] Zapisovat průběh přehrávání do profilu, který přehrávání spustil (offline test).
+- [x] Dětské kino s ručním schvalováním konkrétních souborů WebShare a HellSpy a omezením přímých cest (offline test).
+- [ ] Automatické věkové hodnocení a bezpečně ověřený trvalý identifikátor FastShare.
+- [x] Rodičovská správa a odchod z dětského profilu chráněny PINem, hash se solí a omezení chybných pokusů.
+- [x] Přejmenování, vratná archivace, obnovení a změna PINu.
+- [x] Nápověda, README, průvodce, návod a přehled změn aktualizovány.
 - [ ] Účty poskytovatelů spravuje dospělý; přístupové údaje nepatří do profilů ani do veřejného repozitáře.
 - [ ] Ověřit, že údaje z jiného profilu neprosakují do dětského profilu a že přímé otevření položky neobchází filtr. Ochrana platí uvnitř HK, nikoli pro celé Kodi.
+
+## Povinná dokumentace každé verze
+- [ ] Aktualizovat veřejné README: správné číslo a stav veřejné/testovací verze, instalace, nové funkce a omezení.
+- [ ] Aktualizovat nápovědu v doplňku (resources/help_cs.txt), přiložené README.txt a postup v průvodci i nastavení, pokud se mění ovládání.
+- [ ] Aktualizovat podrobný uživatelský návod, FAQ/řešení problémů a CHANGELOG.md; zkontrolovat odkazy a soulad s reálnou funkcí.
+- [ ] Aktualizovat roadmapu; odlišit offline testy od reálných testů Kodi a zveřejnění.
 
 ## Pravidla vydávání
 - Přípravné sestavení nesmí automaticky měnit veřejný katalog Kodi.
