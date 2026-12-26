@@ -1,0 +1,130 @@
+--- a/plugin.video.hlemistkino/addon.xml
++++ b/plugin.video.hlemistkino/addon.xml
+@@ -1,5 +1,5 @@
+ <?xml version='1.0' encoding='utf-8'?>
+-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.6.1" provider-name="Hlemist">
++<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.7" provider-name="Hlemist">
+   <requires>
+     <import addon="xbmc.python" version="3.0.0" />
+   </requires>
+@@ -22,6 +22,6 @@
+     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
+     <website>https://github.com/HlemistCz/Hlemist.kino</website>
+     <source>https://github.com/HlemistCz/Hlemist.kino</source>
+-    <news>ČSFD: rozšířené rozpoznávání odkazů a kratší cache neúspěšných výsledků.</news>
++    <news>Testovací sestavení: odolnější aktualizace jazykových novinek a přesný výchozí jazykový filtr.</news>
+   </extension>
+ </addon>
+\ No newline at end of file
+--- a/plugin.video.hlemistkino/default.py
++++ b/plugin.video.hlemistkino/default.py
+@@ -1109,6 +1109,8 @@
+     settings = {k: ADDON.getSetting(k) for k in (
+         "fastshare_enabled", "webshare_enabled", "hellspy_enabled",
+         "fastshare_user", "fastshare_pass", "webshare_user", "webshare_pass", "webshare_token")}
++    enabled = sum(settings.get(k) == "true" for k in (
++        "fastshare_enabled", "webshare_enabled", "hellspy_enabled"))
+     path = language_news_path() + ".scan"
+     state = load_language_scan_state()
+     cursor = int(state.get(section, 0))
+@@ -1131,6 +1133,8 @@
+     try:
+         if dialog.iscanceled():
+             return 0, 0
++        if not enabled:
++            return 0, 0
+         candidates, more = get_catalog(section, period, "", page, tmdb_key(), sort="popular")
+         batch = candidates[offset:offset+5]
+         for i, item in enumerate(batch):
+@@ -1159,6 +1163,8 @@
+                     from resources.lib.providers import _title_key
+                     rows = [r for r in rows if any(_title_key(r.get("name", "")).startswith(_title_key(t)+" "+code.lower()) for t in (name, original)) and re.search(r"(?i)"+code+r"(?![0-9])", r.get("name", ""))]
+                 errors += len(errs)
++                if len(errs) >= enabled:
++                    continue
+                 cache = load_probe_cache()
+                 for row in rows:
+                     row["verified"] = cache.get(_probe_cache_key(row.get("url", ""))) or cache.get(row.get("name", ""))
+@@ -1167,10 +1173,13 @@
+             except Exception:
+                 errors += 1
+         if not dialog.iscanceled():
+-            if not errors and (completed or not batch):
++            if completed or not errors:
++                # At least one successful query (including an empty response)
++                # advances the rotation even if another provider failed.
+                 state[section] = cursor + 1
+                 state[section + "_last"] = time.time()
+-                state[section + "_success"] = state[section + "_last"]
++                if completed:
++                    state[section + "_success"] = state[section + "_last"]
+             else:
+                 # Retry failed batches, but avoid repeated requests on every menu entry.
+                 state[section + "_last"] = time.time() - 5 * 3600
+@@ -1204,6 +1213,7 @@
+     for row in sorted(rows, key=lambda r: r["first"], reverse=True):
+         params = dict(row["params"])
+         label = params.get("q") or params.get("name") or params.get("title") or "Video"
++        params["news_lang"] = lang
+         add_folder(label + (" [ověřeno]" if row.get("verified") else " [dle názvu]"), action="search", **params)
+ 
+ 
+@@ -1250,6 +1260,22 @@
+     return " / ".join(labels) + (" (ověřeno)" if verified else " (odhad)" if audio or subs else "")
+ 
+ 
++_NEWS_LANG = {"cz_audio": ("CZ", "audio", "CZ dabing", "CZ dabing"),
++              "sk_audio": ("SK", "audio", "SK dabing", "SK dabing"),
++              "cz_sub": ("CZ", "subs", "CZ tit.", "CZ titulky")}
++
++
++def _matches_news_language(item, lang):
++    """Confirmed track information takes precedence over filename estimates."""
++    if lang not in _NEWS_LANG:
++        return True
++    code, track, tag, _ = _NEWS_LANG[lang]
++    verified = item.get("verified")
++    if verified:
++        return code in _track_codes(verified.get(track))
++    return tag in item.get("tags", [])
++
++
+ def _lang_classes(item):
+     c = item.get("verified")
+     tags = item.get("tags", [])
+@@ -1422,6 +1448,16 @@
+         item["czsk"] = bool((_track_codes(c.get("audio")) | _track_codes(c.get("subs"))) & {"CZ", "SK"}) if c else any(x.startswith(("CZ", "SK")) for x in item.get("tags", []))
+         item["classes"] = sorted(_lang_classes(item))
+     remember_language_news(params, items)
++    news_lang = params.get("news_lang", "")
++    if news_lang in _NEWS_LANG:
++        items = [i for i in items if _matches_news_language(i, news_lang)]
++        fallback = dict(params)
++        fallback.pop("news_lang", None)
++        fallback.update(action="search", fq="", fl="", fy="")
++        add_folder("Zobrazit všechny jazyky", **fallback)
++        if not items:
++            add_info("Požadovaná jazyková varianta nebyla nalezena",
++                     "Dostupnost se může změnit; výsledky lze zobrazit bez jazykového filtru.")
+     try:
+         atomic_json(_search_cache_path(), {"q": params.get("q", ""), "items": [{"quality": i.get("quality", ""), "classes": i["classes"], "year": _filename_year(i.get("name", ""))} for i in items]})
+     except Exception:
+@@ -1480,7 +1516,7 @@
+     if total:
+         sort_labels = {"recommended": "Doporučené", "resolution": "Nejvyšší rozlišení",
+                        "audio": "Nejlepší zvuk", "smallest": "Nejmenší soubor", "largest": "Největší soubor"}
+-        active = " | ".join(x for x in (fq, _FILTER_LANG.get(fl, ""), ("Rok " + fy) if fy else "", sort_labels.get(sort_mode, "Doporučené")) if x)
++        active = " | ".join(x for x in (_NEWS_LANG.get(news_lang, ("", "", "", ""))[3], fq, _FILTER_LANG.get(fl, ""), ("Rok " + fy) if fy else "", sort_labels.get(sort_mode, "Doporučené")) if x)
+         label = "Filtr výsledků: " + active
+         filter_params = dict(params)
+         filter_params.update({"action": "result_filter"})
+--- a/plugin.video.hlemistkino/resources/settings.xml
++++ b/plugin.video.hlemistkino/resources/settings.xml
+@@ -46,6 +46,7 @@
+         <setting id="webshare_token" type="string" label="30008" help="30016">
+           <level>4</level>
+           <default></default>
++          <constraints><allowempty>true</allowempty></constraints>
+           <control type="edit" format="string"><heading>30008</heading><hidden>true</hidden></control>
+         </setting>
+       </group>
