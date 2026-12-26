@@ -2,10 +2,11 @@
 
 Veřejný katalog: **0.4.8.4**. Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
-## 0.4.9.2 – testovací
+## 0.4.9.2 – veřejné vydání (intro beta, 26. 12. 2026)
 - Malé tlačítko Přeskočit intro vpravo dole, jednorázově během označeného úseku; potvrzení OK/dotykem, Zpět zavře bez skoku.
 - Samostatný přepínač malého tlačítka. Experimentální značky a zkratka zachovány.
-- 77 offline testů prošlo; vizuál a ovládač v živém Kodi neověřeny.
+- 77 offline testů prošlo; vizuál a ovládání v živém Kodi neověřeny.
+- Nový veřejný ZIP neobsahuje předvyplněný klíč OpenSubtitles; podle potřeby vložte vlastní v nastavení. Katalog Kodi a kontrolní součty byly ověřeny.
 
 ## 0.4.9.1 – testovací
 - Odstraněn dotaz při intru. Značky pro kompatibilní skin, rychlý skok pouze na výslovný povel.
