@@ -1,0 +1,257 @@
+--- a/plugin.video.hlemistkino/addon.xml
++++ b/plugin.video.hlemistkino/addon.xml
+@@ -1,5 +1,5 @@
+ <?xml version='1.0' encoding='utf-8'?>
+-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.8" provider-name="Hlemist">
++<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.8.1" provider-name="Hlemist">
+   <requires>
+     <import addon="xbmc.python" version="3.0.0" />
+   </requires>
+@@ -22,6 +22,6 @@
+     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
+     <website>https://github.com/HlemistCz/Hlemist.kino</website>
+     <source>https://github.com/HlemistCz/Hlemist.kino</source>
+-    <news>Vývojová verze: místní rodinné profily s oddělenou historií a pokračováním. Dětský režim není aktivní.</news>
++    <news>Rodinné profily v nastavení doplňku, průvodci a nápovědě. Dětský režim není aktivní.</news>
+   </extension>
+ </addon>
+\ No newline at end of file
+--- a/plugin.video.hlemistkino/default.py
++++ b/plugin.video.hlemistkino/default.py
+@@ -960,14 +960,18 @@
+     dlg = xbmcgui.Dialog()
+     choice = dlg.select("Hlemist.kino – první kroky", [
+         "Nastavit účty a jazyk", "Ověřit dostupnost služeb",
++        "Rodinné profily – vybrat nebo přidat profil",
+         "Jak používat doplněk", "Dokončit / přeskočit průvodce"])
+     if choice == 0:
+         ADDON.openSettings()
+     elif choice == 1:
+         check_sources()
+     elif choice == 2:
+-        show_help()
++        if manage_profiles_dialog():
++            return "profile_changed"
+     elif choice == 3:
++        show_help()
++    elif choice == 4:
+         try:
+             atomic_json(setup_path(), {"seen": True})
+         except OSError:
+@@ -1024,6 +1028,7 @@
+     menu_art.apply(lifetime, "", {"action": "version_lifetime"})
+     xbmcplugin.addDirectoryItem(HANDLE, url_for(action="version_lifetime"), lifetime, False)
+     add_folder("Nastavení doplňku", action="settings")
++    add_folder("Rodinné profily", action="profiles")
+     add_folder("Průvodce nastavením", action="setup_menu")
+     help_item = xbmcgui.ListItem(label="Nápověda a řešení problémů")
+     menu_art.apply(help_item, "", {"action": "show_help"})
+@@ -2094,18 +2099,18 @@
+              "Dětský režim zatím není aktivní; profily nejsou chráněny PINem.")
+ 
+ 
+-def change_profile(params, create=False):
++def change_profile(params, create=False, navigate=True):
+     if xbmc.Player().isPlaying():
+         xbmcgui.Dialog().ok("Profily", "Nejprve ukonči přehrávání.")
+-        return
++        return False
+     root = _profile_root()
+     if create:
+         keyboard = xbmc.Keyboard("", "Název nového profilu (max. 24 znaků)")
+         keyboard.doModal()
+         if not keyboard.isConfirmed():
+-            return
++            return False
+         if xbmc.Player().isPlaying():
+-            return
++            return False
+     try:
+         from resources.lib.news_lock import locked
+         with locked(os.path.join(root, ".profile-change.lock")) as acquired:
+@@ -2115,8 +2120,47 @@
+             profiles.switch(root, target, ACTIVE_PROFILE)
+     except (OSError, ValueError):
+         xbmcgui.Dialog().ok("Profily", "Profil nelze změnit. Zkontroluj název nebo obnov nabídku.")
+-        return
+-    xbmc.executebuiltin("Container.Update(%s,replace)" % (BASE + "?action=home"))
++        return False
++    if navigate:
++        open_profile_home()
++    return True
++
++
++def open_profile_home():
++    url = "plugin://plugin.video.hlemistkino/?action=home"
++    if xbmc.getCondVisibility("Window.IsActive(videos)"):
++        xbmc.executebuiltin("Container.Update(%s,replace)" % url)
++    else:
++        xbmc.executebuiltin("ActivateWindow(Videos,%s,return)" % url)
++
++
++def manage_profiles_dialog():
++    """Choose from the current local profile list, also from native Kodi Settings."""
++    dlg = xbmcgui.Dialog()
++    try:
++        state = profiles.load(_profile_root())
++        if state["active"] != ACTIVE_PROFILE:
++            dlg.ok("Profily", "Aktivní profil se změnil. Otevři nastavení znovu.")
++            return False
++    except (OSError, ValueError):
++        dlg.ok("Profily", "Nastavení profilů se nepodařilo načíst.")
++        return False
++    rows = state["profiles"]
++    labels = [r["name"] + (" (aktivní)" if r["id"] == ACTIVE_PROFILE else "") for r in rows]
++    can_create = len(rows) < profiles.MAX_PROFILES
++    if can_create:
++        labels.append("Přidat nový profil")
++    selection = dlg.select("Rodinné profily", labels,
++                           preselect=next(i for i, r in enumerate(rows) if r["id"] == ACTIVE_PROFILE))
++    if selection < 0:
++        return False
++    if selection < len(rows):
++        if rows[selection]["id"] == ACTIVE_PROFILE:
++            return False
++        return change_profile({"viewer": rows[selection]["id"]}, navigate=False)
++    if can_create and selection == len(rows):
++        return change_profile({}, create=True, navigate=False)
++    return False
+ 
+ 
+ def main():
+@@ -2139,6 +2183,10 @@
+         return
+     if action == "profiles":
+         show_profiles()
++    elif action == "profile_manage":
++        if manage_profiles_dialog():
++            open_profile_home()
++        return
+     elif action in ("profile_switch", "profile_create"):
+         xbmcplugin.endOfDirectory(HANDLE)
+         change_profile(params, action == "profile_create")
+@@ -2275,7 +2323,10 @@
+     elif action == "section":
+         section_menu(params.get("section", "movies"))
+     elif action == "setup_menu":
+-        setup_wizard()
++        if setup_wizard() == "profile_changed":
++            xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
++            open_profile_home()
++            return
+         diagnostics_menu()
+     elif action == "settings":
+         xbmcplugin.endOfDirectory(HANDLE)
+--- a/plugin.video.hlemistkino/resources/lib/profiles.py
++++ b/plugin.video.hlemistkino/resources/lib/profiles.py
+@@ -97,5 +97,8 @@
+ def route_allowed(identity, requested, action):
+     # Old untagged links are compatible only in the original profile.
+     # An untagged home opens the current profile without switching it.
+-    return (action in ("", "home") or requested == identity or
++    # Native Kodi Settings actions don't include a viewer token. These two
++    # neutral actions load current state and don't accept a target from the URL.
++    neutral = requested is None and action in ("profile_manage", "check_sources")
++    return (action in ("", "home") or neutral or requested == identity or
+             (identity == MAIN and requested is None))
+--- a/plugin.video.hlemistkino/resources/settings.xml
++++ b/plugin.video.hlemistkino/resources/settings.xml
+@@ -129,6 +129,15 @@
+         </setting>
+       </group>
+     </category>
++    <category id="profiles" label="30055" help="30056">
++      <group id="7" label="30055">
++        <setting id="profile_manage" type="action" label="30057" help="30058">
++          <level>0</level>
++          <data>RunPlugin(plugin://plugin.video.hlemistkino/?action=profile_manage)</data>
++          <control type="button" format="action"><close>true</close></control>
++        </setting>
++      </group>
++    </category>
+     <category id="advanced" label="30031" help="">
+       <group id="6" label="30031">
+         <setting id="background_news" type="boolean" label="30053" help="30054"><level>0</level><default>true</default><control type="toggle"/></setting>
+--- a/plugin.video.hlemistkino/resources/help_cs.txt
++++ b/plugin.video.hlemistkino/resources/help_cs.txt
+@@ -1,7 +1,7 @@
+ HLEMIST.KINO – RYCHLÝ NÁVOD
+ 
+ 1. První spuštění
+-Nastavení a diagnostika → Průvodce nastavením. Zapněte požadované zdroje, vyplňte vlastní účty, nastavte jazyk a ověřte dostupnost služeb. Používejte pouze obsah, ke kterému máte oprávnění.
++Nastavení a diagnostika → Průvodce nastavením. Zapněte požadované zdroje, vyplňte vlastní účty, nastavte jazyk, ověřte dostupnost služeb a vyberte nebo vytvořte rodinný profil. Používejte pouze obsah, ke kterému máte oprávnění.
+ 
+ 2. Filmy a seriály
+ Vyberte Filmy → Hledat film nebo Seriály → Hledat seriál. Vyberte titul, u seriálu řadu a epizodu, poté dostupný zdroj. Katalog není zárukou dostupnosti souboru.
+@@ -12,17 +12,21 @@
+ 4. Moje kino
+ Pokračovat ve sledování obnovuje uloženou pozici, Můj seznam uchovává vybrané tituly. Nedávno spuštěné a Nedávno hledané zobrazují historii. Zhlédnuté filmy a epizody mají vlastní sekce.
+ 
+-5. Titulky
++5. Rodinné profily
++V hlavní nabídce otevřete Profil: Hlavní (nebo jméno aktivního profilu), případně Nastavení a diagnostika → Rodinné profily. Stejná možnost je v Nastavení doplňku → Rodinné profily → Vybrat nebo přidat profil a v Průvodci nastavením.
++Pro vytvoření zvolte Přidat profil, zadejte jedinečné jméno do 24 znaků a potvrďte. Nový profil se aktivuje. Pro přepnutí zvolte jméno jiného profilu. Nejdříve ukončete přehrávání. Hlavní profil zachová dosavadní historii a data. Každý profil má vlastní historii, rozkoukané, zhlédnuté, Můj seznam a doporučení. Účty poskytovatelů a technické nastavení jsou společné. K dispozici je až osm profilů včetně Hlavního. Profily nejsou chráněny PINem a dětský režim zatím není aktivní.
++
++6. Titulky
+ V nastavení povolte nabídku externích titulků. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT.
+ 
+-6. Když přehrávání nefunguje
++7. Když přehrávání nefunguje
+ Ověřte zdroje a kredit v diagnostice. Zkontrolujte připojení, platnost účtu a zkuste jiný oprávněně dostupný zdroj. Pokud nefunguje pokračování, zkuste znovu vyhledat stejný titul. Neodstraňujte data doplňku bez zálohy.
+ 
+-7. Aktualizace
++8. Aktualizace
+ Po přechodu na novější verzi se při otevření Hlemist.kino jednou zobrazí potvrzení s QR kódem pro dobrovolnou podporu. Okno zavřete tlačítkem Pokračovat do kina nebo Zpět. Platnost 180 dní se počítá od vydání verze. Přeinstalace stejné verze ji neprodlouží.
+ Nastavení a diagnostika → Zkontrolovat aktualizace. Kontrola porovnává ZIP balíčky na GitHubu, nezaručuje dostupnost aktualizace v Kodi a sama nic neinstaluje.
+ 
+-8. Soukromí
++9. Soukromí
+ Historie a nastavení se ukládají do profilu Kodi. Hesla nejsou tímto doplňkem dodatečně šifrována. Při vyhledávání a přehrávání komunikujete s vybranými externími službami. Před sdílením logu odstraňte osobní údaje, tokeny a odkazy.
+ 
+ Dobrovolná podpora autora: https://ko-fi.com/hlemist
+--- a/plugin.video.hlemistkino/resources/language/resource.language.cs_cz/strings.po
++++ b/plugin.video.hlemistkino/resources/language/resource.language.cs_cz/strings.po
+@@ -222,3 +222,20 @@
+ msgctxt "#30054"
+ msgid "Check every six hours when idle"
+ msgstr "Kontrola každých šest hodin mimo přehrávání"
++
++
++msgctxt "#30055"
++msgid "Family profiles"
++msgstr "Rodinné profily"
++
++msgctxt "#30056"
++msgid "Separate viewing history and favourites for each viewer."
++msgstr "Samostatná historie, rozkoukané a oblíbené pro každého člena rodiny."
++
++msgctxt "#30057"
++msgid "Select or create a profile"
++msgstr "Vybrat nebo přidat profil"
++
++msgctxt "#30058"
++msgid "Switch or create local viewer profiles. Parental controls are not active yet."
++msgstr "Přepínání a vytvoření místního profilu. Dětský režim zatím není aktivní."
+--- a/plugin.video.hlemistkino/resources/language/resource.language.en_gb/strings.po
++++ b/plugin.video.hlemistkino/resources/language/resource.language.en_gb/strings.po
+@@ -222,3 +222,20 @@
+ msgctxt "#30054"
+ msgid "Check every six hours when idle"
+ msgstr "Check every six hours when idle"
++
++
++msgctxt "#30055"
++msgid "Family profiles"
++msgstr "Family profiles"
++
++msgctxt "#30056"
++msgid "Separate viewing history and favourites for each viewer."
++msgstr "Separate viewing history and favourites for each viewer."
++
++msgctxt "#30057"
++msgid "Select or create a profile"
++msgstr "Select or create a profile"
++
++msgctxt "#30058"
++msgid "Switch or create local viewer profiles. Parental controls are not active yet."
++msgstr "Switch or create local viewer profiles. Parental controls are not active yet."
