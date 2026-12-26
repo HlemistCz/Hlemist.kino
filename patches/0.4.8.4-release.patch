@@ -1,0 +1,74 @@
+--- a/plugin.video.hlemistkino/addon.xml
++++ b/plugin.video.hlemistkino/addon.xml
+@@ -22,6 +22,6 @@
+     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
+     <website>https://github.com/HlemistCz/Hlemist.kino</website>
+     <source>https://github.com/HlemistCz/Hlemist.kino</source>
+-    <news>Aktualizovaná nápověda, instalační návod, rodinné profily a přehled změn.</news>
++    <news>Rodinné profily, správa profilů, pokračování, dětské kino (beta) a aktualizovaná dokumentace.</news>
+   </extension>
+ </addon>
+\ No newline at end of file
+--- a/plugin.video.hlemistkino/README.txt
++++ b/plugin.video.hlemistkino/README.txt
+@@ -1,6 +1,6 @@
+-HLEMIST.KINO 0.4.8.4 – TESTOVACÍ SESTAVENÍ
++HLEMIST.KINO 0.4.8.4 – VEŘEJNÉ VYDÁNÍ
+ 
+-HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.8.4 – testovací verze)
++HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.8.4 – veřejné vydání)
+ 
+ 0. Instalace a aktualizace
+ Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Testovací ZIP poskytnutý autorem nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před testem zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.
+@@ -21,17 +21,17 @@
+ V hlavní nabídce otevřete Profil: Hlavní (nebo jméno aktivního profilu), případně Nastavení a diagnostika → Rodinné profily. Stejná možnost je v Nastavení doplňku → Rodinné profily → Vybrat nebo přidat profil a v Průvodci nastavením.
+ Pro vytvoření zvolte Přidat profil, zadejte jedinečné jméno do 24 znaků a potvrďte. Nový profil se aktivuje. Pro přepnutí zvolte jméno jiného profilu. Nejdříve ukončete přehrávání. Hlavní profil zachová dosavadní historii a data. Každý profil má vlastní historii, rozkoukané, zhlédnuté, Můj seznam a doporučení. Účty poskytovatelů a technické nastavení jsou společné. K dispozici je až osm profilů včetně Hlavního. Běžné profily nejsou chráněny PINem. V Rodinných profilech → Správa profilů a PINu lze přejmenovat profil, archivovat neaktivní profil bez smazání dat a obnovit archivovaný profil. Hlavní a aktivní profil nelze archivovat. Při nastaveném rodičovském PINu je správa profilů chráněná tímto PINem. Zde lze také změnit PIN po zadání původního. Archiv pojme až 32 profilů. Obnovení je možné, pokud je volné místo mezi osmi aktivními profily. Název musí být jedinečný i v archivu.
+ 
+-Dětské kino (testovací režim)
+-V Rodinných profilech zvolte Přidat dětský profil a vytvořte šestimístný rodičovský PIN. Zůstanete v dospělém profilu, abyste mohli připravit nabídku. Ve výsledcích vyhledávání otevřete kontextové menu (např. dlouhý stisk OK) konkrétního souboru WebShare nebo HellSpy, který jste osobně zkontrolovali, a zvolte Schválit soubor pro dětské kino. Vyberte dítě a zadejte PIN. V nabídce Rodinné profily → Správa schválených souborů lze schválení odebrat. Poté přepněte na dětský profil. Dítě uvidí pouze schválené položky a může pokračovat ve sledování. K návratu do běžného profilu je potřeba PIN; po pěti chybných pokusech je přístup na pět minut uzamčen. PIN nelze obnovit uvnitř této testovací verze. Nejsou dostupné volné vyhledávání, jiné zdroje, externí titulky ani automatická další epizoda. FastShare zatím nelze schvalovat. Rodič musí zkontrolovat skutečný obsah; automatické věkové hodnocení není součástí tohoto testu. Režim chrání pouze nabídku HK, nikoli celý Kodi, jeho historii, jiná rozšíření nebo zařízení.
++Dětské kino (beta)
++V Rodinných profilech zvolte Přidat dětský profil a vytvořte šestimístný rodičovský PIN. Zůstanete v dospělém profilu, abyste mohli připravit nabídku. Ve výsledcích vyhledávání otevřete kontextové menu (např. dlouhý stisk OK) konkrétního souboru WebShare nebo HellSpy, který jste osobně zkontrolovali, a zvolte Schválit soubor pro dětské kino. Vyberte dítě a zadejte PIN. V nabídce Rodinné profily → Správa schválených souborů lze schválení odebrat. Poté přepněte na dětský profil. Dítě uvidí pouze schválené položky a může pokračovat ve sledování. K návratu do běžného profilu je potřeba PIN; po pěti chybných pokusech je přístup na pět minut uzamčen. PIN nelze obnovit uvnitř této beta funkce. Nejsou dostupné volné vyhledávání, jiné zdroje, externí titulky ani automatická další epizoda. FastShare zatím nelze schvalovat. Rodič musí zkontrolovat skutečný obsah; automatické věkové hodnocení není součástí této beta funkce. Režim chrání pouze nabídku HK, nikoli celý Kodi, jeho historii, jiná rozšíření nebo zařízení.
+ 
+ 6. Titulky
+ V nastavení povolte nabídku externích titulků. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT.
+ 
+ 7. Když přehrávání nefunguje
+ Ověřte zdroje a kredit v diagnostice. Zkontrolujte připojení, platnost účtu a zkuste jiný oprávněně dostupný zdroj. Pokud nefunguje pokračování, zkuste znovu vyhledat stejný titul. Neodstraňujte data doplňku bez zálohy.
+-Nevidíte profily? Ověřte nainstalovanou verzi 0.4.8 nebo novější testovací sestavení a znovu otevřete hlavní menu.
++Nevidíte profily? Ověřte nainstalovanou verzi 0.4.8 nebo novější vydání a znovu otevřete hlavní menu.
+ Prázdné dětské kino? Zkontrolujte v dospělém profilu, zda má dítě schválené soubory.
+-PIN nefunguje? Po uzamčení vyčkejte pět minut; PIN nelze obnovit v této testovací verzi. Nemažte data ani nepřecházejte na starší verzi bez zálohy.
++PIN nefunguje? Po uzamčení vyčkejte pět minut; PIN nelze obnovit v této beta funkci. Nemažte data ani nepřecházejte na starší verzi bez zálohy.
+ Při hlášení chyby uveďte zařízení, verzi Kodi, verzi HK, popis postupu a anonymizovaný log. Nesdílejte PIN, hesla ani přehrávací odkazy.
+ 
+ 8. Aktualizace
+--- a/plugin.video.hlemistkino/resources/help_cs.txt
++++ b/plugin.video.hlemistkino/resources/help_cs.txt
+@@ -1,4 +1,4 @@
+-HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.8.4 – testovací verze)
++HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.8.4 – veřejné vydání)
+ 
+ 0. Instalace a aktualizace
+ Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Testovací ZIP poskytnutý autorem nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před testem zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.
+@@ -19,17 +19,17 @@
+ V hlavní nabídce otevřete Profil: Hlavní (nebo jméno aktivního profilu), případně Nastavení a diagnostika → Rodinné profily. Stejná možnost je v Nastavení doplňku → Rodinné profily → Vybrat nebo přidat profil a v Průvodci nastavením.
+ Pro vytvoření zvolte Přidat profil, zadejte jedinečné jméno do 24 znaků a potvrďte. Nový profil se aktivuje. Pro přepnutí zvolte jméno jiného profilu. Nejdříve ukončete přehrávání. Hlavní profil zachová dosavadní historii a data. Každý profil má vlastní historii, rozkoukané, zhlédnuté, Můj seznam a doporučení. Účty poskytovatelů a technické nastavení jsou společné. K dispozici je až osm profilů včetně Hlavního. Běžné profily nejsou chráněny PINem. V Rodinných profilech → Správa profilů a PINu lze přejmenovat profil, archivovat neaktivní profil bez smazání dat a obnovit archivovaný profil. Hlavní a aktivní profil nelze archivovat. Při nastaveném rodičovském PINu je správa profilů chráněná tímto PINem. Zde lze také změnit PIN po zadání původního. Archiv pojme až 32 profilů. Obnovení je možné, pokud je volné místo mezi osmi aktivními profily. Název musí být jedinečný i v archivu.
+ 
+-Dětské kino (testovací režim)
+-V Rodinných profilech zvolte Přidat dětský profil a vytvořte šestimístný rodičovský PIN. Zůstanete v dospělém profilu, abyste mohli připravit nabídku. Ve výsledcích vyhledávání otevřete kontextové menu (např. dlouhý stisk OK) konkrétního souboru WebShare nebo HellSpy, který jste osobně zkontrolovali, a zvolte Schválit soubor pro dětské kino. Vyberte dítě a zadejte PIN. V nabídce Rodinné profily → Správa schválených souborů lze schválení odebrat. Poté přepněte na dětský profil. Dítě uvidí pouze schválené položky a může pokračovat ve sledování. K návratu do běžného profilu je potřeba PIN; po pěti chybných pokusech je přístup na pět minut uzamčen. PIN nelze obnovit uvnitř této testovací verze. Nejsou dostupné volné vyhledávání, jiné zdroje, externí titulky ani automatická další epizoda. FastShare zatím nelze schvalovat. Rodič musí zkontrolovat skutečný obsah; automatické věkové hodnocení není součástí tohoto testu. Režim chrání pouze nabídku HK, nikoli celý Kodi, jeho historii, jiná rozšíření nebo zařízení.
++Dětské kino (beta)
++V Rodinných profilech zvolte Přidat dětský profil a vytvořte šestimístný rodičovský PIN. Zůstanete v dospělém profilu, abyste mohli připravit nabídku. Ve výsledcích vyhledávání otevřete kontextové menu (např. dlouhý stisk OK) konkrétního souboru WebShare nebo HellSpy, který jste osobně zkontrolovali, a zvolte Schválit soubor pro dětské kino. Vyberte dítě a zadejte PIN. V nabídce Rodinné profily → Správa schválených souborů lze schválení odebrat. Poté přepněte na dětský profil. Dítě uvidí pouze schválené položky a může pokračovat ve sledování. K návratu do běžného profilu je potřeba PIN; po pěti chybných pokusech je přístup na pět minut uzamčen. PIN nelze obnovit uvnitř této beta funkce. Nejsou dostupné volné vyhledávání, jiné zdroje, externí titulky ani automatická další epizoda. FastShare zatím nelze schvalovat. Rodič musí zkontrolovat skutečný obsah; automatické věkové hodnocení není součástí této beta funkce. Režim chrání pouze nabídku HK, nikoli celý Kodi, jeho historii, jiná rozšíření nebo zařízení.
+ 
+ 6. Titulky
+ V nastavení povolte nabídku externích titulků. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT.
+ 
+ 7. Když přehrávání nefunguje
+ Ověřte zdroje a kredit v diagnostice. Zkontrolujte připojení, platnost účtu a zkuste jiný oprávněně dostupný zdroj. Pokud nefunguje pokračování, zkuste znovu vyhledat stejný titul. Neodstraňujte data doplňku bez zálohy.
+-Nevidíte profily? Ověřte nainstalovanou verzi 0.4.8 nebo novější testovací sestavení a znovu otevřete hlavní menu.
++Nevidíte profily? Ověřte nainstalovanou verzi 0.4.8 nebo novější vydání a znovu otevřete hlavní menu.
+ Prázdné dětské kino? Zkontrolujte v dospělém profilu, zda má dítě schválené soubory.
+-PIN nefunguje? Po uzamčení vyčkejte pět minut; PIN nelze obnovit v této testovací verzi. Nemažte data ani nepřecházejte na starší verzi bez zálohy.
++PIN nefunguje? Po uzamčení vyčkejte pět minut; PIN nelze obnovit v této beta funkci. Nemažte data ani nepřecházejte na starší verzi bez zálohy.
+ Při hlášení chyby uveďte zařízení, verzi Kodi, verzi HK, popis postupu a anonymizovaný log. Nesdílejte PIN, hesla ani přehrávací odkazy.
+ 
+ 8. Aktualizace
