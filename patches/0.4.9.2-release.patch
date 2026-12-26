@@ -1,0 +1,875 @@
+--- a/plugin.video.hlemistkino/README.txt
++++ b/plugin.video.hlemistkino/README.txt
+@@ -1,6 +1,6 @@
+-HLEMIST.KINO 0.4.8.4 – VEŘEJNÉ VYDÁNÍ
++HLEMIST.KINO 0.4.9.2 – VEŘEJNÉ VYDÁNÍ
+ 
+-HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.8.4 – veřejné vydání)
++HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.9.2 – veřejné vydání; intro beta)
+ 
+ 0. Instalace a aktualizace
+ Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Testovací ZIP poskytnutý autorem nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před testem zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.
+@@ -24,21 +24,27 @@
+ Dětské kino (beta)
+ V Rodinných profilech zvolte Přidat dětský profil a vytvořte šestimístný rodičovský PIN. Zůstanete v dospělém profilu, abyste mohli připravit nabídku. Ve výsledcích vyhledávání otevřete kontextové menu (např. dlouhý stisk OK) konkrétního souboru WebShare nebo HellSpy, který jste osobně zkontrolovali, a zvolte Schválit soubor pro dětské kino. Vyberte dítě a zadejte PIN. V nabídce Rodinné profily → Správa schválených souborů lze schválení odebrat. Poté přepněte na dětský profil. Dítě uvidí pouze schválené položky a může pokračovat ve sledování. K návratu do běžného profilu je potřeba PIN; po pěti chybných pokusech je přístup na pět minut uzamčen. PIN nelze obnovit uvnitř této beta funkce. Nejsou dostupné volné vyhledávání, jiné zdroje, externí titulky ani automatická další epizoda. FastShare zatím nelze schvalovat. Rodič musí zkontrolovat skutečný obsah; automatické věkové hodnocení není součástí této beta funkce. Režim chrání pouze nabídku HK, nikoli celý Kodi, jeho historii, jiná rozšíření nebo zařízení.
+ 
+-6. Titulky
++6. Značky intra a další epizoda
++V nastavení doplňku otevřete Přehrávání a podle potřeby povolte Přeskočení intra a značky, Zobrazit malé tlačítko Přeskočit intro nebo Nabídnout další epizodu.
++V běžném profilu otevřete seriál, seznam řad a kontextové menu konkrétní řady (např. dlouhý stisk OK). Zvolte Nastavit přeskočení intra. Zadejte ručně začátek i konec ve formátu MM:SS nebo v sekundách (např. 00:25 a 01:15). Časy se ukládají do aktuálního profilu pro jednu řadu; mohou se lišit mezi epizodami či verzemi souborů. Doplněk sám intro nerozpoznává. Během označeného intra se při zapnuté volbě zobrazí malé tlačítko Přeskočit intro vpravo dole. Přehrávání pokračuje, dokud nestisknete OK nebo tlačítko na dotykové obrazovce. Zpět nabídku zavře bez skoku. Pokud nic nestisknete, tlačítko samo zmizí na konci intra. Podruhé se při stejném přehrávání neotevře. Pro kompatibilní skin zůstává dostupný žlutě označitelný úsek časové osy.
++Důležité: malé tlačítko nevyžaduje úpravu skinu. Běžný skin Kodi bez úprav značky HK nezobrazí. V resources/skin-integration/ je experimentální fragment pro vlastní skin odvozený z Estuary a volitelná klávesová zkratka F8; podrobný postup je v README-CS.txt. Doplněk sám skin ani klávesy nemění. Zkratku na TV je nutno přiřadit podle ovladače.
++Další epizoda: přibližně minutu před koncem (u kratších epizod později) se při dostupných metadatech zobrazí Ano/Ne. Ano ukončí aktuální video a otevře výběr zdroje dalšího dílu; doplněk nepouští zdroj automaticky. Ne ponechá aktuální video. Značky, tlačítko intra i nabídka další epizody jsou v dětském kině vypnuté. Vzhled malého tlačítka a funkčnost ovladače i vizuální integrace značek vyžadují reálné ověření na Kodi.
++
++7. Titulky
+ V nastavení povolte nabídku externích titulků. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT.
+ 
+-7. Když přehrávání nefunguje
++8. Když přehrávání nefunguje
+ Ověřte zdroje a kredit v diagnostice. Zkontrolujte připojení, platnost účtu a zkuste jiný oprávněně dostupný zdroj. Pokud nefunguje pokračování, zkuste znovu vyhledat stejný titul. Neodstraňujte data doplňku bez zálohy.
+ Nevidíte profily? Ověřte nainstalovanou verzi 0.4.8 nebo novější vydání a znovu otevřete hlavní menu.
+ Prázdné dětské kino? Zkontrolujte v dospělém profilu, zda má dítě schválené soubory.
+ PIN nefunguje? Po uzamčení vyčkejte pět minut; PIN nelze obnovit v této beta funkci. Nemažte data ani nepřecházejte na starší verzi bez zálohy.
+ Při hlášení chyby uveďte zařízení, verzi Kodi, verzi HK, popis postupu a anonymizovaný log. Nesdílejte PIN, hesla ani přehrávací odkazy.
+ 
+-8. Aktualizace
++9. Aktualizace
+ Po přechodu na novější verzi se při otevření Hlemist.kino jednou zobrazí potvrzení s QR kódem pro dobrovolnou podporu. Okno zavřete tlačítkem Pokračovat do kina nebo Zpět. Platnost 180 dní se počítá od vydání verze. Přeinstalace stejné verze ji neprodlouží.
+ Nastavení a diagnostika → Zkontrolovat aktualizace. Kontrola porovnává ZIP balíčky na GitHubu, nezaručuje dostupnost aktualizace v Kodi a sama nic neinstaluje.
+ 
+-9. Soukromí
++10. Soukromí
+ Historie a nastavení se ukládají do profilu Kodi. Hesla nejsou tímto doplňkem dodatečně šifrována. Při vyhledávání a přehrávání komunikujete s vybranými externími službami. Před sdílením logu odstraňte osobní údaje, tokeny a odkazy.
+ 
+ Dobrovolná podpora autora: https://ko-fi.com/hlemist
+@@ -48,6 +54,11 @@
+ 
+ --- HISTORIE VÝVOJE ---
+ 
++0.4.9.2 – Malé tlačítko Přeskočit intro, samostatné nastavení, zachováno značení.
++0.4.9.1 – Intro bez dialogu, značky pro kompatibilní skin, rychlý skok na výslovný povel.
++0.4.9 – Ručně nastavené intro po řadách a profilech; další epizoda přibližně minutu před koncem.
++
++
+ 0.4.8.4 – Sjednocený návod, nápověda, README a přehled změn. Beze změny přehrávání.
+ 0.4.8.3 – Správa profilů: přejmenování, vratná archivace, obnovení, změna rodičovského PINu.
+ 0.4.8.2 – Dětské kino s rodičovským PINem a ručně schválenými soubory WebShare/HellSpy.
+--- a/plugin.video.hlemistkino/addon.xml
++++ b/plugin.video.hlemistkino/addon.xml
+@@ -1,5 +1,5 @@
+ <?xml version='1.0' encoding='utf-8'?>
+-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.8.4" provider-name="Hlemist">
++<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.9.2" provider-name="Hlemist">
+   <requires>
+     <import addon="xbmc.python" version="3.0.0" />
+   </requires>
+@@ -22,6 +22,6 @@
+     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
+     <website>https://github.com/HlemistCz/Hlemist.kino</website>
+     <source>https://github.com/HlemistCz/Hlemist.kino</source>
+-    <news>Rodinné profily, správa profilů, pokračování, dětské kino (beta) a aktualizovaná dokumentace.</news>
++    <news>Malé tlačítko Přeskočit intro (beta), značky pro kompatibilní časovou osu a další epizoda.</news>
+   </extension>
+ </addon>
+\ No newline at end of file
+--- a/plugin.video.hlemistkino/default.py
++++ b/plugin.video.hlemistkino/default.py
+@@ -19,7 +19,7 @@
+ from resources.lib import ratings as ratings_mod
+ from resources.lib import qr as qr_mod
+ from resources.lib import checks as checks_mod
+-from resources.lib import playback, menu_art, profiles, parental
++from resources.lib import playback, menu_art, profiles, parental, intro_markers, intro_osd
+ from resources.lib.cache_io import atomic_json, prune
+ from resources.lib import serialzone as serialzone_mod
+ 
+@@ -990,7 +990,8 @@
+     choice = dlg.select("Hlemist.kino – první kroky", [
+         "Nastavit účty a jazyk", "Ověřit dostupnost služeb",
+         "Rodinné profily – vybrat nebo přidat profil",
+-        "Jak používat doplněk", "Dokončit / přeskočit průvodce"])
++        "Jak používat doplněk", "Dokončit / přeskočit průvodce",
++        "Značky intra a rychlý skok – nápověda"])
+     if choice == 0:
+         ADDON.openSettings()
+     elif choice == 1:
+@@ -1005,6 +1006,8 @@
+             atomic_json(setup_path(), {"seen": True})
+         except OSError:
+             dlg.ok("Hlemist.kino", "Nastavení průvodce se nepodařilo uložit.")
++    elif choice == 5:
++        show_help()
+     return choice
+ 
+ 
+@@ -1844,6 +1847,15 @@
+         if genres:
+             plot += "\n\nŽánry: " + ", ".join(genres)
+         set_info(li, {"title": label, "plot": plot, "mediatype": "season"})
++        if number > 0:
++            try:
++                marker = intro_markers.lookup(_personal_path("intro-markers.json"), tmdb_id, number)
++            except (OSError, ValueError):
++                marker = None
++            if marker:
++                li.setLabel(label + " · intro " + intro_markers.format_time(marker["end"]))
++            li.addContextMenuItems([("Nastavit přeskočení intra", "RunPlugin(%s)" %
++                                     url_for(action="intro_edit", tmdb_id=tmdb_id, season=number))])
+         xbmcplugin.addDirectoryItem(
+             HANDLE,
+             url_for(action="tv_episodes", tmdb_id=tmdb_id, season=number,
+@@ -1853,6 +1865,72 @@
+     return True
+ 
+ 
++def skip_marked_intro():
++    """Called by an explicit key binding or skin button, never by the service."""
++    try:
++        if ADDON.getSetting("skip_intro_prompt") == "false":
++            return
++        state = profiles.load(_profile_root())
++        if state["active"] != ACTIVE_PROFILE or profiles.is_child(state, ACTIVE_PROFILE):
++            return
++        player = xbmc.Player()
++        if not player.isPlayingVideo():
++            return
++        record = intro_osd.read(xbmcgui.Window(intro_osd.WINDOW))
++        key = playback.media_key(player.getPlayingFile())
++        target = intro_osd.target(record, ACTIVE_PROFILE, key, player.getTime(), player.getTotalTime())
++        if target is not None and profiles.active(_profile_root()) == ACTIVE_PROFILE and playback.media_key(player.getPlayingFile()) == key:
++            # Final live position check prevents an obsolete command after a seek.
++            target = intro_osd.target(record, ACTIVE_PROFILE, key, player.getTime(), player.getTotalTime())
++            if target is not None:
++                player.seekTime(target)
++    except (OSError, ValueError, RuntimeError, TypeError):
++        pass
++
++
++def edit_intro_marker(params):
++    dlg = xbmcgui.Dialog()
++    root = _profile_root()
++    if xbmc.Player().isPlaying():
++        dlg.ok("Přeskočit intro", "Nejprve ukonči přehrávání.")
++        return
++    try:
++        tmdb, season = params.get("tmdb_id"), params.get("season")
++        path = _personal_path("intro-markers.json")
++        current = intro_markers.lookup(path, tmdb, season)
++        choices = ["Nastavit začátek a konec intra"]
++        if current:
++            choices.append("Odstranit nastavení intra")
++        choice = dlg.select("Intro této řady", choices)
++        if choice < 0:
++            return
++        start = end = None
++        if choice == 0:
++            values = []
++            for label, default in (("Začátek intra (MM:SS nebo sekundy)", current["start"] if current else 0),
++                                   ("Konec intra (MM:SS nebo sekundy)", current["end"] if current else 60)):
++                keyboard = xbmc.Keyboard(intro_markers.format_time(default), label)
++                keyboard.doModal()
++                if not keyboard.isConfirmed():
++                    return
++                values.append(intro_markers.seconds(keyboard.getText()))
++            start, end = values
++            intro_markers.validate(start, end)
++            if not dlg.yesno("Intro této řady", "Použít ručně zadaný čas %s – %s pro tuto řadu? Různé epizody či verze mohou mít intro jinde. Přeskočení je pouze na výslovný povel tlačítkem, z kompatibilní lišty nebo klávesovou zkratkou." %
++                            (intro_markers.format_time(start), intro_markers.format_time(end))):
++                return
++        elif choice != 1 or not current:
++            return
++        with _parent_lock(root) as got:
++            if not got or profiles.active(root) != ACTIVE_PROFILE or xbmc.Player().isPlaying():
++                return
++            intro_markers.edit(path, tmdb, season, start, end)
++        dlg.notification("Přeskočit intro", "Nastavení uloženo.")
++        xbmc.executebuiltin("Container.Refresh")
++    except (OSError, ValueError):
++        dlg.ok("Přeskočit intro", "Neplatný čas nebo řada. Začátek nejvýše 10 minut, délka intra 3 až 180 sekund.")
++
++
+ def show_tv_episodes(params):
+     tmdb_id = params.get("tmdb_id", "")
+     season_number = int(params.get("season", "1") or 1)
+@@ -2479,6 +2557,12 @@
+         create_child_dialog()
+         xbmc.executebuiltin("Container.Refresh")
+         return
++    elif action == "intro_edit":
++        edit_intro_marker(params)
++        return
++    elif action == "intro_skip":
++        skip_marked_intro()
++        return
+     elif action == "profile_admin":
+         xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
+         profile_admin_dialog()
+--- a/plugin.video.hlemistkino/resources/help_cs.txt
++++ b/plugin.video.hlemistkino/resources/help_cs.txt
+@@ -1,4 +1,4 @@
+-HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.8.4 – veřejné vydání)
++HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.9.2 – veřejné vydání; intro beta)
+ 
+ 0. Instalace a aktualizace
+ Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Testovací ZIP poskytnutý autorem nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před testem zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.
+@@ -22,21 +22,27 @@
+ Dětské kino (beta)
+ V Rodinných profilech zvolte Přidat dětský profil a vytvořte šestimístný rodičovský PIN. Zůstanete v dospělém profilu, abyste mohli připravit nabídku. Ve výsledcích vyhledávání otevřete kontextové menu (např. dlouhý stisk OK) konkrétního souboru WebShare nebo HellSpy, který jste osobně zkontrolovali, a zvolte Schválit soubor pro dětské kino. Vyberte dítě a zadejte PIN. V nabídce Rodinné profily → Správa schválených souborů lze schválení odebrat. Poté přepněte na dětský profil. Dítě uvidí pouze schválené položky a může pokračovat ve sledování. K návratu do běžného profilu je potřeba PIN; po pěti chybných pokusech je přístup na pět minut uzamčen. PIN nelze obnovit uvnitř této beta funkce. Nejsou dostupné volné vyhledávání, jiné zdroje, externí titulky ani automatická další epizoda. FastShare zatím nelze schvalovat. Rodič musí zkontrolovat skutečný obsah; automatické věkové hodnocení není součástí této beta funkce. Režim chrání pouze nabídku HK, nikoli celý Kodi, jeho historii, jiná rozšíření nebo zařízení.
+ 
+-6. Titulky
++6. Značky intra a další epizoda
++V nastavení doplňku otevřete Přehrávání a podle potřeby povolte Přeskočení intra a značky, Zobrazit malé tlačítko Přeskočit intro nebo Nabídnout další epizodu.
++V běžném profilu otevřete seriál, seznam řad a kontextové menu konkrétní řady (např. dlouhý stisk OK). Zvolte Nastavit přeskočení intra. Zadejte ručně začátek i konec ve formátu MM:SS nebo v sekundách (např. 00:25 a 01:15). Časy se ukládají do aktuálního profilu pro jednu řadu; mohou se lišit mezi epizodami či verzemi souborů. Doplněk sám intro nerozpoznává. Během označeného intra se při zapnuté volbě zobrazí malé tlačítko Přeskočit intro vpravo dole. Přehrávání pokračuje, dokud nestisknete OK nebo tlačítko na dotykové obrazovce. Zpět nabídku zavře bez skoku. Pokud nic nestisknete, tlačítko samo zmizí na konci intra. Podruhé se při stejném přehrávání neotevře. Pro kompatibilní skin zůstává dostupný žlutě označitelný úsek časové osy.
++Důležité: malé tlačítko nevyžaduje úpravu skinu. Běžný skin Kodi bez úprav značky HK nezobrazí. V resources/skin-integration/ je experimentální fragment pro vlastní skin odvozený z Estuary a volitelná klávesová zkratka F8; podrobný postup je v README-CS.txt. Doplněk sám skin ani klávesy nemění. Zkratku na TV je nutno přiřadit podle ovladače.
++Další epizoda: přibližně minutu před koncem (u kratších epizod později) se při dostupných metadatech zobrazí Ano/Ne. Ano ukončí aktuální video a otevře výběr zdroje dalšího dílu; doplněk nepouští zdroj automaticky. Ne ponechá aktuální video. Značky, tlačítko intra i nabídka další epizody jsou v dětském kině vypnuté. Vzhled malého tlačítka a funkčnost ovladače i vizuální integrace značek vyžadují reálné ověření na Kodi.
++
++7. Titulky
+ V nastavení povolte nabídku externích titulků. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT.
+ 
+-7. Když přehrávání nefunguje
++8. Když přehrávání nefunguje
+ Ověřte zdroje a kredit v diagnostice. Zkontrolujte připojení, platnost účtu a zkuste jiný oprávněně dostupný zdroj. Pokud nefunguje pokračování, zkuste znovu vyhledat stejný titul. Neodstraňujte data doplňku bez zálohy.
+ Nevidíte profily? Ověřte nainstalovanou verzi 0.4.8 nebo novější vydání a znovu otevřete hlavní menu.
+ Prázdné dětské kino? Zkontrolujte v dospělém profilu, zda má dítě schválené soubory.
+ PIN nefunguje? Po uzamčení vyčkejte pět minut; PIN nelze obnovit v této beta funkci. Nemažte data ani nepřecházejte na starší verzi bez zálohy.
+ Při hlášení chyby uveďte zařízení, verzi Kodi, verzi HK, popis postupu a anonymizovaný log. Nesdílejte PIN, hesla ani přehrávací odkazy.
+ 
+-8. Aktualizace
++9. Aktualizace
+ Po přechodu na novější verzi se při otevření Hlemist.kino jednou zobrazí potvrzení s QR kódem pro dobrovolnou podporu. Okno zavřete tlačítkem Pokračovat do kina nebo Zpět. Platnost 180 dní se počítá od vydání verze. Přeinstalace stejné verze ji neprodlouží.
+ Nastavení a diagnostika → Zkontrolovat aktualizace. Kontrola porovnává ZIP balíčky na GitHubu, nezaručuje dostupnost aktualizace v Kodi a sama nic neinstaluje.
+ 
+-9. Soukromí
++10. Soukromí
+ Historie a nastavení se ukládají do profilu Kodi. Hesla nejsou tímto doplňkem dodatečně šifrována. Při vyhledávání a přehrávání komunikujete s vybranými externími službami. Před sdílením logu odstraňte osobní údaje, tokeny a odkazy.
+ 
+ Dobrovolná podpora autora: https://ko-fi.com/hlemist
+--- a/plugin.video.hlemistkino/resources/language/resource.language.cs_cz/strings.po
++++ b/plugin.video.hlemistkino/resources/language/resource.language.cs_cz/strings.po
+@@ -239,3 +239,32 @@
+ msgctxt "#30058"
+ msgid "Switch or create local viewer profiles, including child cinema."
+ msgstr "Přepínání a vytvoření běžného či dětského profilu."
++
++
++msgctxt "#30059"
++msgid "Playback"
++msgstr "Přehrávání"
++
++msgctxt "#30060"
++msgid "Enable intro skipping and markers"
++msgstr "Přeskočení intra a značky"
++
++msgctxt "#30061"
++msgid "Manual season interval. Timeline marks require a compatible skin."
++msgstr "Ručně nastavený úsek řady. Značky vyžadují kompatibilní skin."
++
++msgctxt "#30062"
++msgid "Offer next episode"
++msgstr "Nabídnout další epizodu"
++
++msgctxt "#30063"
++msgid "Approximately one minute before the end, with confirmation and source selection."
++msgstr "Přibližně minutu před koncem, s potvrzením a výběrem zdroje."
++
++msgctxt "#30064"
++msgid "Show small Skip intro button"
++msgstr "Zobrazit malé tlačítko Přeskočit intro"
++
++msgctxt "#30065"
++msgid "Shown once during the marked intro. Playback continues until you choose Skip."
++msgstr "Zobrazí se jednou během označeného intra. Bez potvrzení přehrávání pokračuje."
+--- a/plugin.video.hlemistkino/resources/language/resource.language.en_gb/strings.po
++++ b/plugin.video.hlemistkino/resources/language/resource.language.en_gb/strings.po
+@@ -239,3 +239,32 @@
+ msgctxt "#30058"
+ msgid "Switch or create local viewer profiles, including child cinema."
+ msgstr "Switch or create local viewer profiles, including child cinema."
++
++
++msgctxt "#30059"
++msgid "Playback"
++msgstr "Playback"
++
++msgctxt "#30060"
++msgid "Enable intro skipping and markers"
++msgstr "Enable intro skipping and markers"
++
++msgctxt "#30061"
++msgid "Manual season interval. Timeline marks require a compatible skin."
++msgstr "Manual season interval. Timeline marks require a compatible skin."
++
++msgctxt "#30062"
++msgid "Offer next episode"
++msgstr "Offer next episode"
++
++msgctxt "#30063"
++msgid "Approximately one minute before the end, with confirmation and source selection."
++msgstr "Approximately one minute before the end, with confirmation and source selection."
++
++msgctxt "#30064"
++msgid "Show small Skip intro button"
++msgstr "Show small Skip intro button"
++
++msgctxt "#30065"
++msgid "Shown once during the marked intro. Playback continues until you choose Skip."
++msgstr "Shown once during the marked intro. Playback continues until you choose Skip."
+--- /dev/null
++++ b/plugin.video.hlemistkino/resources/lib/intro_dialog.py
+@@ -0,0 +1,59 @@
++# -*- coding: utf-8 -*-
++"""Small, non-blocking intro action above Kodi's playback controls."""
++import os
++import xbmc
++import xbmcaddon
++import xbmcgui
++
++
++class IntroDialog(xbmcgui.WindowDialog):
++    def __init__(self):
++        super().__init__()
++        self.accepted = False
++        self._closed = False
++        # 1280x720 Kodi Python coordinates; avoid the bottom seek bar.
++        x, y, w, h = 947, 503, 309, 64
++        panel = os.path.join(xbmcaddon.Addon("plugin.video.hlemistkino").getAddonInfo("path"),
++                             "resources", "media", "dialog_panel.png")
++        self.addControl(xbmcgui.ControlImage(x, y, w, h, panel))
++        self.skip = xbmcgui.ControlButton(x+5, y+5, w-10, h-10,
++                                          "Přeskočit intro  »",
++                                          textColor="FFFFD54A",
++                                          focusedColor="FFFFD54A")
++        self.addControl(self.skip)
++        self.skip_id = self.skip.getId()
++        self.setFocus(self.skip)
++
++    @property
++    def closed(self):
++        return self._closed
++
++    def _choose(self, accepted):
++        if self._closed:
++            return
++        self.accepted = bool(accepted)
++        self._closed = True
++        self.close()
++
++    def cancel(self):
++        self._choose(False)
++
++    def onClick(self, control_id):
++        if control_id == self.skip_id:
++            self._choose(True)
++
++    def onControl(self, control):
++        self.onClick(control.getId())
++
++    def onAction(self, action):
++        action_id = action.getId()
++        if action_id == 7 and self.getFocusId() == self.skip_id:
++            self._choose(True)
++        elif action_id == 13:
++            self._choose(False)
++            xbmc.Player().stop()
++        elif action_id in (9, 10, 92):
++            # Back closes the offer; does not seek.
++            self._choose(False)
++        elif action_id == 12:
++            xbmc.Player().pause()
+--- /dev/null
++++ b/plugin.video.hlemistkino/resources/lib/intro_markers.py
+@@ -0,0 +1,83 @@
++"""User-supplied season intro markers: never guess or automatically seek."""
++import json
++import math
++import re
++from .cache_io import atomic_json
++
++MAX_START = 600
++MAX_LENGTH = 180
++MAX_MARKERS = 1000
++
++
++def key(tmdb_id, season):
++    a, b = str(tmdb_id or ""), str(season or "")
++    if not re.fullmatch(r"[0-9]{1,12}", a) or not re.fullmatch(r"[0-9]{1,4}", b):
++        raise ValueError("Invalid series identity")
++    if int(a) <= 0 or int(b) <= 0:
++        raise ValueError("Special seasons and unknown shows are unsupported")
++    return "%d:%d" % (int(a), int(b))
++
++
++def seconds(value):
++    s = str(value).strip()
++    if re.fullmatch(r"[0-9]{1,4}", s):
++        return int(s)
++    if re.fullmatch(r"[0-9]{1,2}:[0-5][0-9]", s):
++        m, sec = map(int, s.split(":"))
++        return m * 60 + sec
++    raise ValueError("Use seconds or MM:SS")
++
++
++def validate(start, end):
++    if (type(start) is not int or type(end) is not int or
++            not 0 <= start <= MAX_START or not 3 <= end-start <= MAX_LENGTH):
++        raise ValueError("Invalid intro interval")
++    return {"start": start, "end": end}
++
++
++def load(path):
++    try:
++        with open(path, encoding="utf-8") as f:
++            data = json.load(f)
++    except FileNotFoundError:
++        return {}
++    if not isinstance(data, dict) or len(data) > MAX_MARKERS:
++        raise ValueError("Invalid intro markers")
++    result = {}
++    for k, row in data.items():
++        a, b = k.split(":", 1)
++        if key(a, b) != k or not isinstance(row, dict):
++            raise ValueError("Invalid intro marker")
++        result[k] = validate(row.get("start"), row.get("end"))
++    return result
++
++
++def lookup(path, tmdb_id, season):
++    return load(path).get(key(tmdb_id, season))
++
++
++def edit(path, tmdb_id, season, start=None, end=None):
++    k = key(tmdb_id, season)
++    data = load(path)
++    if start is None and end is None:
++        data.pop(k, None)
++    else:
++        if k not in data and len(data) >= MAX_MARKERS:
++            raise ValueError("Marker limit")
++        data[k] = validate(start, end)
++    atomic_json(path, data)
++
++
++def can_offer(marker, position, total):
++    """Offer only while inside the chosen intro interval, far from the ending."""
++    try:
++        m = validate(marker["start"], marker["end"])
++        return (math.isfinite(position) and math.isfinite(total) and
++                m["start"] <= position < m["end"] - 2 and
++                total >= m["end"] + 30 and m["end"] <= total * .5)
++    except (ValueError, KeyError, TypeError):
++        return False
++
++
++def format_time(seconds_value):
++    return "%02d:%02d" % divmod(seconds_value, 60)
+--- /dev/null
++++ b/plugin.video.hlemistkino/resources/lib/intro_osd.py
+@@ -0,0 +1,71 @@
++"""Non-modal intro marker data for Kodi player skins and user-invoked seek."""
++import json
++import math
++import time
++from . import intro_markers
++
++WINDOW = 10000
++SESSION = "HlemistKino.IntroSession"
++RANGE = "HlemistKino.IntroRange"
++AVAILABLE = "HlemistKino.IntroAvailable"
++END = "HlemistKino.IntroEnd"
++TTL = 4
++
++
++def marker_fits(marker,total):
++    try:
++        m=intro_markers.validate(marker["start"],marker["end"])
++        return math.isfinite(total) and total >= m["end"]+30 and m["end"] <= total*.5
++    except (ValueError,TypeError,KeyError):
++        return False
++
++
++def range_text(marker,total):
++    if not marker_fits(marker,total):
++        return ""
++    return "%.6f,%.6f"%(100*marker["start"]/total,100*marker["end"]/total)
++
++
++def data(marker,position,total,viewer,media_key,now=None):
++    if not marker_fits(marker,total) or not viewer or not media_key:
++        return None
++    now=time.time() if now is None else now
++    return {"marker":marker,"viewer":viewer,"key":media_key,"until":now+TTL,
++            "range":range_text(marker,total),
++            "available":intro_markers.can_offer(marker,position,total)}
++
++
++def publish(window,record):
++    if not record:
++        clear(window)
++        return
++    window.setProperty(SESSION,json.dumps(record,separators=(",",":")))
++    window.setProperty(RANGE,record["range"])
++    window.setProperty(AVAILABLE,"true" if record["available"] else "false")
++    window.setProperty(END,intro_markers.format_time(record["marker"]["end"]))
++
++
++def clear(window):
++    for name in (SESSION,RANGE,AVAILABLE,END):
++        window.clearProperty(name)
++
++
++def target(record,viewer,media_key,position,total,now=None):
++    """No seek based on arbitrary arguments; require a fresh matching HK session."""
++    now=time.time() if now is None else now
++    try:
++        if (record["viewer"] != viewer or record["key"] != media_key or
++                not math.isfinite(record["until"]) or not now <= record["until"] <= now+TTL+1):
++            return None
++        m=record["marker"]
++        return float(m["end"]) if intro_markers.can_offer(m,position,total) else None
++    except (KeyError,TypeError,ValueError):
++        return None
++
++
++def read(window):
++    try:
++        record=json.loads(window.getProperty(SESSION))
++        return record if isinstance(record,dict) else {}
++    except (ValueError,TypeError):
++        return {}
+--- a/plugin.video.hlemistkino/resources/lib/next_episode_dialog.py
++++ b/plugin.video.hlemistkino/resources/lib/next_episode_dialog.py
+@@ -5,7 +5,7 @@
+ import os
+ 
+ class NextEpisodeDialog(xbmcgui.WindowDialog):
+-    def __init__(self, episode_name):
++    def __init__(self, episode_name, question="Přehrát další epizodu?", yes_label="Ano", no_label="Ne"):
+         super().__init__()
+         self.accepted = False
+         self._closed = False
+@@ -14,10 +14,10 @@
+         panel = os.path.join(xbmcaddon.Addon().getAddonInfo("path"), "resources", "media", "dialog_panel.png")
+         self.addControl(xbmcgui.ControlImage(x, y, w, h, panel))
+         self.addControl(xbmcgui.ControlLabel(x+14, y+8, w-28, 26, "HLEMIST.KINO", font="font13", textColor="FF42C9ED"))
+-        self.addControl(xbmcgui.ControlLabel(x+14, y+34, w-28, 23, "Přehrát další epizodu?", font="font12", textColor="FFFFFFFF"))
++        self.addControl(xbmcgui.ControlLabel(x+14, y+34, w-28, 23, question, font="font12", textColor="FFFFFFFF"))
+         self.addControl(xbmcgui.ControlLabel(x+14, y+56, w-28, 22, str(episode_name or "Následující epizoda")[:52], font="font12", textColor="FFCCCCCC"))
+-        self.yes = xbmcgui.ControlButton(x+14, y+87, 176, 62, "Ano")
+-        self.no = xbmcgui.ControlButton(x+214, y+87, 176, 62, "Ne")
++        self.yes = xbmcgui.ControlButton(x+14, y+87, 176, 62, yes_label)
++        self.no = xbmcgui.ControlButton(x+214, y+87, 176, 62, no_label)
+         self.addControl(self.yes)
+         self.addControl(self.no)
+         self.yes_id = self.yes.getId()
+--- a/plugin.video.hlemistkino/resources/lib/playback.py
++++ b/plugin.video.hlemistkino/resources/lib/playback.py
+@@ -27,7 +27,7 @@
+ 
+ 
+ _EPISODE_FIELDS = ("section", "next_q", "next_name", "next_season", "next_episode",
+-                   "show_tmdb_id", "tmdb_id", "show_name", "search_name")
++                   "show_tmdb_id", "tmdb_id", "show_name", "search_name", "season", "episode")
+ 
+ 
+ def arm_language_selection(url, entry=None, viewer="main"):
+@@ -35,7 +35,7 @@
+         xbmcgui.Window(WINDOW).setProperty(PROPERTY, json.dumps(
+             {"key": media_key(url), "until": time.time() + TTL_SECONDS, "viewer": viewer,
+              "episode": {k: entry[k] for k in _EPISODE_FIELDS if k in entry}
+-             if isinstance(entry, dict) and entry.get("next_q") and entry.get("section") == "series" else None}))
++             if isinstance(entry, dict) and entry.get("section") == "series" else None}))
+     except Exception:
+         # Without a verified match, leave Kodi's own audio/subtitle settings alone.
+         pass
+--- a/plugin.video.hlemistkino/resources/lib/profiles.py
++++ b/plugin.video.hlemistkino/resources/lib/profiles.py
+@@ -11,7 +11,7 @@
+ MAX_ARCHIVED = 32
+ ID_PATTERN = re.compile(r"[0-9a-f]{32}\Z")
+ PERSONAL = frozenset(("history.json", "watched.json", "progress.json",
+-                      "completed.json", "mylist.json", "lastsearch.json"))
++                      "completed.json", "mylist.json", "lastsearch.json", "intro-markers.json"))
+ 
+ 
+ def default_state():
+@@ -120,7 +120,7 @@
+     # An untagged home opens the current profile without switching it.
+     # Native Kodi Settings actions don't include a viewer token. These two
+     # neutral actions load current state and don't accept a target from the URL.
+-    neutral = requested is None and action in ("profile_manage", "check_sources")
++    neutral = requested is None and action in ("profile_manage", "check_sources", "intro_skip")
+     return (action in ("", "home") or neutral or requested == identity or
+             (identity == MAIN and requested is None))
+ 
+--- a/plugin.video.hlemistkino/resources/settings.xml
++++ b/plugin.video.hlemistkino/resources/settings.xml
+@@ -129,6 +129,19 @@
+         </setting>
+       </group>
+     </category>
++    <category id="playback" label="30059" help="">
++      <group id="8" label="30059">
++        <setting id="skip_intro_prompt" type="boolean" label="30060" help="30061">
++          <level>0</level><default>true</default><control type="toggle"/>
++        </setting>
++        <setting id="intro_small_dialog" type="boolean" label="30064" help="30065">
++          <level>0</level><default>true</default><control type="toggle"/>
++        </setting>
++        <setting id="next_episode_prompt" type="boolean" label="30062" help="30063">
++          <level>0</level><default>true</default><control type="toggle"/>
++        </setting>
++      </group>
++    </category>
+     <category id="profiles" label="30055" help="30056">
+       <group id="7" label="30055">
+         <setting id="profile_manage" type="action" label="30057" help="30058">
+--- /dev/null
++++ b/plugin.video.hlemistkino/resources/skin-integration/README-CS.txt
+@@ -0,0 +1,24 @@
++EXPERIMENTÁLNÍ integrace značek intra do skinnu Kodi
++
++Základní doplněk nemění soubory Kodi, skin ani mapování kláves.
++Vlastní časovou osu ovládá skin, nikoli video doplněk.
++
++Pro autora vlastního skinnu odvozeného z Estuary:
++- V DialogSeekBar.xml najděte VOD slider 401 a vložte samostatný
++  ranges control z estuary-intro-range.xml hned za slider do stejné skupiny.
++- Je-li rozložení jiné, upravte polohu a šířku podle skutečné časové osy.
++- Žlutý úsek obsahuje začátek i konec intra; není samostatným sliderem.
++- Pro vlastní tlačítko/skok použijte
++  RunPlugin(plugin://plugin.video.hlemistkino/?action=intro_skip)
++  s podmínkou String.IsEqual(Window(Home).Property(HlemistKino.IntroAvailable),true).
++- Alternativa: volitelný soubor hlemist-intro-keymap.xml zkopírujte do
++  special://profile/keymaps/ a restartujte Kodi. Klávesa F8 skočí na konec
++  intra, pouze je-li přehráván příslušný díl a aktuální čas je uvnitř intra.
++  Pro dálkový ovladač musí uživatel zvolit konkrétní nepoužívanou klávesu.
++  Před kopírováním zkontrolujte vlastní mapování F8. Odstranění souboru
++  a restart vrátí původní mapování.
++
++Fragment zatím nebyl odzkoušen v živém Kodi. Neupravujte vestavěný skin.
++Standardní Estuary bez integrace žlutou značku nezobrazí. Doplněk sám
++nepřeskakuje automaticky. V nastavení lze povolit nebo vypnout malé
++tlačítko Přeskočit intro nezávisle na značkách.
+--- /dev/null
++++ b/plugin.video.hlemistkino/resources/skin-integration/estuary-intro-range.xml
+@@ -0,0 +1,15 @@
++<!-- Optional fragment for a compatible custom Estuary-derived skin.
++Insert in the same VOD group as slider 401, immediately after the slider.
++The base Kodi skin is not modified by Hlemist.kino. -->
++<control type="ranges">
++    <left>0</left>
++    <top>65</top>
++    <width>100%</width>
++    <height>5</height>
++    <texturebg colordiffuse="00FFFFFF">colors/white.png</texturebg>
++    <lefttexture colordiffuse="FFFFD54A">colors/white.png</lefttexture>
++    <midtexture colordiffuse="FFFFD54A">colors/white.png</midtexture>
++    <righttexture colordiffuse="FFFFD54A">colors/white.png</righttexture>
++    <info>Window(Home).Property(HlemistKino.IntroRange)</info>
++    <visible>Player.SeekEnabled + !String.IsEmpty(Window(Home).Property(HlemistKino.IntroRange))</visible>
++</control>
+--- /dev/null
++++ b/plugin.video.hlemistkino/resources/skin-integration/hlemist-intro-keymap.xml
+@@ -0,0 +1,12 @@
++<keymap>
++    <FullscreenVideo>
++        <keyboard>
++            <f8>RunPlugin(plugin://plugin.video.hlemistkino/?action=intro_skip)</f8>
++        </keyboard>
++    </FullscreenVideo>
++    <VideoOSD>
++        <keyboard>
++            <f8>RunPlugin(plugin://plugin.video.hlemistkino/?action=intro_skip)</f8>
++        </keyboard>
++    </VideoOSD>
++</keymap>
+--- a/plugin.video.hlemistkino/service.py
++++ b/plugin.video.hlemistkino/service.py
+@@ -15,9 +15,9 @@
+ from resources.lib import playback
+ 
+ ADDON = xbmcaddon.Addon("plugin.video.hlemistkino")
+-from resources.lib import profiles
++from resources.lib import profiles, intro_markers, intro_osd
+ PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
+-NEXT_LEAD_SECONDS = 120
++NEXT_LEAD_SECONDS = 60
+ NEXT_SWITCH_TIMEOUT = 15
+ 
+ 
+@@ -106,6 +106,10 @@
+         self.next_dialog = None
+         self.next_dialog_session = None
+         self.next_launch = None
++        self.intro_marker = None
++        self.intro_dialog = None
++        self.intro_shown = False
++        self.intro_session = None
+ 
+     def onAVStarted(self):
+         self.attach_current(new_av=True)
+@@ -121,7 +125,11 @@
+             return
+         if not ticket and (not new_av or (key and key == self.owned_key)):
+             return
++        self._dispose_intro()
++        self._dispose_dialog()
+         self.session += 1
++        self.intro_marker = None
++        self.intro_shown = False
+         self.next_launch = None
+         self.next_item = None
+         self.next_prompt_shown = False
+@@ -140,8 +148,15 @@
+             self.owned_key = None
+             return
+         entry = ticket.get("episode")
+-        if isinstance(entry, dict) and entry.get("section") == "series" and entry.get("next_q"):
+-            self.next_item = entry
++        if isinstance(entry, dict) and entry.get("section") == "series" and not self.viewer_is_child():
++            if entry.get("next_q"):
++                self.next_item = entry
++            try:
++                self.intro_marker = intro_markers.lookup(
++                    profiles.personal_path(PROFILE, self.viewer, "intro-markers.json"),
++                    entry.get("show_tmdb_id") or entry.get("tmdb_id"), entry.get("season"))
++            except (OSError, ValueError):
++                self.intro_marker = None
+         else:
+             xbmc.log("Hlemist.kino: playback claimed without next episode metadata", xbmc.LOGDEBUG)
+         # Kodi may ignore StartOffset for resolved HTTP streams.
+@@ -195,6 +210,7 @@
+         return True
+ 
+     def onPlayBackError(self):
++        self._dispose_intro()
+         # Never treat a network/player error as a completed episode.
+         owned = self.owned_key
+         self.capture(force=True, failed=True)
+@@ -254,6 +270,7 @@
+         xbmc.executebuiltin("PlayMedia(plugin://plugin.video.hlemistkino/?%s)" % urllib.parse.urlencode(query))
+ 
+     def onPlayBackStopped(self):
++        self._dispose_intro()
+         self.retry_item = None
+         self.capture(force=True, stopped=True)
+         self.last_owned_sample = None
+@@ -261,6 +278,7 @@
+         self.owned_key = None
+ 
+     def onPlayBackEnded(self):
++        self._dispose_intro()
+         self.capture(force=True, ended=True)
+         self.last_owned_sample = None
+         self.next_item = None
+@@ -359,9 +377,72 @@
+             dialog.cancel()
+         return dialog
+ 
++    def _close_intro_dialog(self):
++        dialog, self.intro_dialog = self.intro_dialog, None
++        self.intro_session = None
++        if dialog and not dialog.closed:
++            dialog.cancel()
++        return dialog
++
++    def _dispose_intro(self):
++        try:
++            self._close_intro_dialog()
++        except Exception:
++            pass
++        try:
++            intro_osd.clear(xbmcgui.Window(intro_osd.WINDOW))
++        except Exception:
++            pass
++
++    def tick_intro(self):
++        """Publish timeline marks and offer one small explicit skip per playback."""
++        if (not self.intro_marker or self.resume_target or
++                ADDON.getSetting("skip_intro_prompt") == "false" or
++                not self.viewer_current() or self.viewer_is_child()):
++            self._dispose_intro()
++            return
++        sample = self._video_sample()
++        if not sample:
++            self._dispose_intro()
++            return
++        record = intro_osd.data(self.intro_marker, sample[0], sample[1], self.viewer, self.owned_key)
++        intro_osd.publish(xbmcgui.Window(intro_osd.WINDOW), record)
++        if ADDON.getSetting("intro_small_dialog") == "false":
++            self._close_intro_dialog()
++            return
++        eligible = bool(record and record["available"])
++        if self.intro_dialog:
++            if self.intro_session != self.session or not eligible:
++                self._close_intro_dialog()
++                return
++            if self.intro_dialog.closed:
++                dialog = self._close_intro_dialog()
++                if dialog.accepted and self.viewer_current() and not self.viewer_is_child():
++                    fresh = self._video_sample()
++                    if fresh:
++                        target = intro_osd.target(record, self.viewer, self.owned_key, *fresh)
++                        if target is not None:
++                            self.seekTime(target)
++                return
++            return
++        if (self.intro_shown or not eligible or self.next_dialog or self.next_launch or
++                not xbmc.getCondVisibility("Window.IsActive(fullscreenvideo)") or
++                xbmc.getCondVisibility("Window.IsVisible(videoosd)")):
++            return
++        self.intro_shown = True
++        try:
++            from resources.lib.intro_dialog import IntroDialog
++            self.intro_dialog = IntroDialog()
++            self.intro_session = self.session
++            self.intro_dialog.show()
++        except Exception as exc:
++            self._close_intro_dialog()
++            xbmc.log("Hlemist.kino intro dialog: %s" % type(exc).__name__, xbmc.LOGWARNING)
++
+     def tick_next_episode(self):
+         """One short service tick, independent of progress and end callbacks."""
+-        if not self.viewer_current() or self.viewer_is_child():
++        if (ADDON.getSetting("next_episode_prompt") == "false" or
++                not self.viewer_current() or self.viewer_is_child()):
+             self.next_launch = None
+             self._dispose_dialog()
+             return
+@@ -385,6 +466,8 @@
+                 xbmc.log("Hlemist.kino: next episode navigation timed out", xbmc.LOGWARNING)
+                 xbmcgui.Dialog().notification("Hlemist.kino", "Video se nezastavilo. Vyber další díl ručně.", time=5000)
+             return
++        if self.intro_dialog:
++            return
+         item = self.next_item
+         sample = self._video_sample() if item or self.next_dialog else None
+         if self.next_dialog:
+@@ -417,7 +500,8 @@
+         self.next_prompt_shown = True
+         try:
+             from resources.lib.next_episode_dialog import NextEpisodeDialog
+-            self.next_dialog = NextEpisodeDialog(item.get("next_name") or "Následující epizoda")
++            self.next_dialog = NextEpisodeDialog(item.get("next_name") or "Následující epizoda",
++                                                  question="Vybrat další epizodu?")
+             self.next_dialog.episode = dict(item)
+             self.next_dialog_session = self.session
+             self.next_dialog.show()
+@@ -457,15 +541,17 @@
+             if player.isPlaying() and not player.owned_key:
+                 player.attach_current()
+             try:
++                player.tick_intro()
+                 player.tick_next_episode()
+             except Exception as exc:
+                 xbmc.log("Hlemist.kino next episode tick: %s" % type(exc).__name__, xbmc.LOGWARNING)
+             if player.isPlaying():
+                 player.capture()
+             player.retry_pending()
+-            if monitor.waitForAbort(0.2 if player.next_dialog or player.next_launch else 1):
++            if monitor.waitForAbort(0.2 if player.next_dialog or player.next_launch or player.intro_dialog else 1):
+                 break
+     finally:
++        player._dispose_intro()
+         player._dispose_dialog()
+         player.capture(force=True)
+         news_thread.join(timeout=2)
