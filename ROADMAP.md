@@ -44,6 +44,13 @@ Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. 
 - [ ] Integrace značek pro konkrétní skin a reálný test časové osy, malého tlačítka, rychlého skoku a ovladače na Kodi.
 - [ ] Automatické rozpoznání intra bez ručních časů (budoucí rozšíření; zatím není podporované).
 
+## Stabilizační etapa před dalšími funkcemi (audit 26. 12. 2026)
+- [ ] Obnovit pozici při změně zdroje, bez záměny titulu/epizody/profilu.
+- [ ] Vyřešit synchronní dialogy a čekání externích titulků před spuštěním videa; příčina historického zamrznutí není prokázána.
+- [ ] Zpřesnit ČSFD párování názvu, roku i typu; obnovit nabídku uživatelského hodnocení po dokončení bezpečným odkazem.
+- [ ] Ověřit konkrétní TV/telefon a provést regresní scénáře podle [úplného auditu](docs-dev/AUDIT-2026-12-26.md).
+- [x] 77 původních + 18 doplňkových offline testů současného veřejného sestavení prošlo; checklist živého Kodi zůstává otevřený.
+
 ## Povinná dokumentace každé verze
 - [ ] Aktualizovat veřejné README: správné číslo a stav veřejné/testovací verze, instalace, nové funkce a omezení.
 - [ ] Aktualizovat nápovědu v doplňku (resources/help_cs.txt), přiložené README.txt a postup v průvodci i nastavení, pokud se mění ovládání.
