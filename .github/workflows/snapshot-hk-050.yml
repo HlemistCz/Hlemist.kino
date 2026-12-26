@@ -1,0 +1,106 @@
+name: Snapshot verified HK 0.5.0 sources
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/snapshot-hk-050.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: snapshot-hk-050
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate published release and export source baseline
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ast, hashlib, pathlib, re, shutil, stat, tempfile, zipfile
+          import xml.etree.ElementTree as ET
+          from html.parser import HTMLParser
+          addon_id = 'plugin.video.hlemistkino'
+          version = '0.5.0'
+          name = f'{addon_id}-{version}.zip'
+          expected_tree = 'aa2341a374bc370495cc2aee0c0aa31d6b4ec43c3e6fe0a88de9675072736c68'
+          docs = pathlib.Path('docs')
+          package = pathlib.Path('packages') / name
+          published = docs / addon_id / name
+          target = pathlib.Path('source') / addon_id
+          catalogue = (docs / 'addons.xml').read_bytes()
+          assert hashlib.sha256(catalogue).hexdigest() == (docs / 'checksum.txt').read_text().strip(), 'SHA-256 mismatch'
+          assert hashlib.md5(catalogue).hexdigest() == (docs / 'addons.xml.md5').read_text().strip(), 'MD5 mismatch'
+          entries = ET.fromstring(catalogue).findall('addon')
+          registered = [x for x in entries if x.get('id') == addon_id]
+          assert len(registered) == 1 and registered[0].get('version') == version, 'Unexpected catalogue release'
+          assert package.read_bytes() == published.read_bytes(), 'Package differs from published ZIP'
+          repos = [x for x in entries if x.get('id') == 'repository.hlemistkino']
+          assert len(repos) == 1
+          installer = 'repository.hlemistkino-' + repos[0].get('version') + '.zip'
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.hrefs = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == 'a':
+                      self.hrefs.append(dict(attrs).get('href', ''))
+          links = Links()
+          links.feed((docs / 'index.html').read_text())
+          assert [x for x in links.hrefs if x.endswith('.zip')] == [installer], 'Installer listing mismatch'
+          with zipfile.ZipFile(docs / installer) as repo:
+              assert repo.testzip() is None
+              manifest = ET.fromstring(repo.read('repository.hlemistkino/addon.xml'))
+              assert manifest.get('id') == repos[0].get('id') and manifest.get('version') == repos[0].get('version')
+          with tempfile.TemporaryDirectory() as work:
+              tmp = pathlib.Path(work)
+              with zipfile.ZipFile(package) as z:
+                  assert z.testzip() is None, 'Corrupt release ZIP'
+                  seen = set()
+                  for info in z.infolist():
+                      p = pathlib.PurePosixPath(info.filename)
+                      assert not p.is_absolute() and '..' not in p.parts and '\\' not in info.filename
+                      assert p.parts and p.parts[0] == addon_id
+                      assert not stat.S_ISLNK(info.external_attr >> 16), 'Unexpected symlink'
+                      assert p not in seen, 'Duplicate ZIP path'
+                      seen.add(p)
+                      assert not any(part in ('__pycache__', '.git', 'addon_data') for part in p.parts)
+                      assert p.suffix.lower() not in ('.log', '.db', '.sqlite', '.pyc', '.pyo')
+                      assert p.name not in ('hk-profiles.json', 'progress.json', 'completed.json', 'settings.json')
+                  z.extractall(tmp)
+              src = tmp / addon_id
+              assert ET.parse(src / 'addon.xml').getroot().get('id') == addon_id
+              assert ET.parse(src / 'addon.xml').getroot().get('version') == version
+              files = sorted((p for p in src.rglob('*') if p.is_file()), key=lambda p: p.relative_to(tmp).as_posix().encode())
+              digest = hashlib.sha256()
+              for p in files:
+                  path = p.relative_to(tmp).as_posix()
+                  assert '\n' not in path, 'Unexpected filename'
+                  digest.update(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {path}\n'.encode())
+                  if p.suffix == '.py':
+                      ast.parse(p.read_bytes(), path)
+                  if p.suffix == '.xml':
+                      ET.parse(p)
+              assert digest.hexdigest() == expected_tree, 'Release tree digest mismatch'
+              for setting in ET.parse(src / 'resources/settings.xml').iter('setting'):
+                  key = setting.get('id', '').lower()
+                  if any(word in key for word in ('user', 'pass', 'token', 'api_key', 'apikey', 'secret', 'pin')):
+                      assert not (setting.findtext('default') or setting.get('default') or '').strip(), f'Embedded account default: {key}'
+              if target.exists():
+                  raise SystemExit('Source baseline exists; no files overwritten')
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copytree(src, target)
+              print(f'Validated and exported {len(files)} files from HK {version}')
+          PY
+      - name: Commit only source baseline
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source/plugin.video.hlemistkino
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Track verified Hlemist.kino 0.5.0 source baseline"
+          git push origin HEAD:main
