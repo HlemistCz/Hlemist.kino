@@ -1,6 +1,6 @@
 # Hlemist.kino 0.4.9.2 – průvodce přehráváním
 
-Testovací sestavení 0.4.9.2. Veřejný katalog zůstává na 0.4.8.4. Instalační ZIP poskytnutý autorem instalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP; nerozbalujte. Před testem zazálohujte celý adresář uživatelských dat doplňku, neodinstalovávejte ho.
+Veřejné vydání 0.4.9.2 (intro beta). Aktualizujte z repozitáře Hlemist.kino nebo použijte veřejný ZIP; nerozbalujte. Pokud máte ruční testovací ZIP 0.4.9.2, Kodi stejnou verzi automaticky znovu nenabídne. Před testem zazálohujte celý adresář uživatelských dat doplňku, neodinstalovávejte ho.
 
 ## Nastavení přeskočení intra
 1. Otevřete **Seriály**, najděte seriál a zobrazte jeho řady.
@@ -21,7 +21,7 @@ Přibližně 60 sekund před koncem (u kratších epizod později, podle dosavad
 ## Nastavení a omezení
 **Nastavení doplňku → Přehrávání** umožňuje vypnout přeskočení intra a značky, malé tlačítko i nabídku další epizody. Dětský režim tyto funkce zakazuje. Funkce přeskočení intra vyžaduje zadaná data a schopnost Kodi přejít na konkrétní čas v přehrávaném souboru.
 
-## Co ověřit v Kodi před vydáním
+## Co ověřit v Kodi po aktualizaci
 - Nastavení a odstranění intra, profilová izolace, seriál bez další epizody.
 - Rychlý povel, žádný povel, uplynutí intervalu a pokračování od rozkoukané pozice (žádný nevyžádaný skok).
 - Další epizoda v běžné řadě a na hranici řad, odmítnutí, chyba zdroje.
