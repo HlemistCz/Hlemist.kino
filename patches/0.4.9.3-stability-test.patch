@@ -1,0 +1,792 @@
+--- a/plugin.video.hlemistkino/README.txt
++++ b/plugin.video.hlemistkino/README.txt
+@@ -1,6 +1,6 @@
+-HLEMIST.KINO 0.4.9.2 – VEŘEJNÉ VYDÁNÍ
++HLEMIST.KINO 0.4.9.3 – STABILIZAČNÍ TEST
+ 
+-HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.9.2 – veřejné vydání; intro beta)
++HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.9.3 – STABILIZAČNÍ TEST; intro beta)
+ 
+ 0. Instalace a aktualizace
+ Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Testovací ZIP poskytnutý autorem nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před testem zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.
+@@ -9,13 +9,13 @@
+ Nastavení a diagnostika → Průvodce nastavením. Zapněte požadované zdroje, vyplňte vlastní účty, nastavte jazyk, ověřte dostupnost služeb a vyberte nebo vytvořte rodinný profil. Používejte pouze obsah, ke kterému máte oprávnění.
+ 
+ 2. Filmy a seriály
+-Vyberte Filmy → Hledat film nebo Seriály → Hledat seriál. Vyberte titul, u seriálu řadu a epizodu, poté dostupný zdroj. Katalog není zárukou dostupnosti souboru.
++Vyberte Filmy → Hledat film nebo Seriály → Hledat seriál. Vyberte titul, u seriálu řadu a epizodu, poté dostupný zdroj. Katalog není zárukou dostupnosti souboru. Ve Filmech → České a slovenské filmy jsou společný katalog, české a slovenské filmy a výběr podle ČSFD. Vánoční filmy mají společnou, CZ/SK a zahraniční nabídku, všechny podle období. Pořadí ČSFD platí pro ověřené kandidáty na konkrétní stránce; při prázdné stránce lze pokračovat dál.
+ 
+ 3. Kvalita a jazyk
+ V nastavení výsledků lze upřednostnit CZ/SK zvuk a automatický výběr zvuku a titulků. Údaje z názvu souboru nejsou ověřené stopy. Bitrate vypočtený z velikosti a délky je odhad celkového datového toku.
+ 
+ 4. Moje kino
+-Pokračovat ve sledování obnovuje uloženou pozici, Můj seznam uchovává vybrané tituly. Nedávno spuštěné a Nedávno hledané zobrazují historii. Zhlédnuté filmy a epizody mají vlastní sekce.
++Pokračovat ve sledování obnovuje uloženou pozici. V kontextovém menu rozkoukané položky zvolte Vyhledat jiný zdroj; pozice se přenese při shodě ID filmu nebo přesného čísla řady a epizody. Jiný střih může mít odlišnou časovou osu; použijte Přehrát od začátku, pokud pozice nesedí. Bez katalogového ID se pozice přenáší jen u stejného souboru. Můj seznam uchovává vybrané tituly včetně ID a roku u nově přidaných katalogových položek. Seriál otevře své řady, film přesnější výběr zdroje. Staré položky zůstávají dostupné přes hledání; nepřiřazují se automaticky k neověřenému titulu. Nedávno spuštěné a Nedávno hledané zobrazují historii. Zhlédnuté filmy a epizody mají vlastní sekce.
+ 
+ 5. Rodinné profily
+ V hlavní nabídce otevřete Profil: Hlavní (nebo jméno aktivního profilu), případně Nastavení a diagnostika → Rodinné profily. Stejná možnost je v Nastavení doplňku → Rodinné profily → Vybrat nebo přidat profil a v Průvodci nastavením.
+@@ -28,10 +28,10 @@
+ V nastavení doplňku otevřete Přehrávání a podle potřeby povolte Přeskočení intra a značky, Zobrazit malé tlačítko Přeskočit intro nebo Nabídnout další epizodu.
+ V běžném profilu otevřete seriál, seznam řad a kontextové menu konkrétní řady (např. dlouhý stisk OK). Zvolte Nastavit přeskočení intra. Zadejte ručně začátek i konec ve formátu MM:SS nebo v sekundách (např. 00:25 a 01:15). Časy se ukládají do aktuálního profilu pro jednu řadu; mohou se lišit mezi epizodami či verzemi souborů. Doplněk sám intro nerozpoznává. Během označeného intra se při zapnuté volbě zobrazí malé tlačítko Přeskočit intro vpravo dole. Přehrávání pokračuje, dokud nestisknete OK nebo tlačítko na dotykové obrazovce. Zpět nabídku zavře bez skoku. Pokud nic nestisknete, tlačítko samo zmizí na konci intra. Podruhé se při stejném přehrávání neotevře. Pro kompatibilní skin zůstává dostupný žlutě označitelný úsek časové osy.
+ Důležité: malé tlačítko nevyžaduje úpravu skinu. Běžný skin Kodi bez úprav značky HK nezobrazí. V resources/skin-integration/ je experimentální fragment pro vlastní skin odvozený z Estuary a volitelná klávesová zkratka F8; podrobný postup je v README-CS.txt. Doplněk sám skin ani klávesy nemění. Zkratku na TV je nutno přiřadit podle ovladače.
+-Další epizoda: přibližně minutu před koncem (u kratších epizod později) se při dostupných metadatech zobrazí Ano/Ne. Ano ukončí aktuální video a otevře výběr zdroje dalšího dílu; doplněk nepouští zdroj automaticky. Ne ponechá aktuální video. Značky, tlačítko intra i nabídka další epizody jsou v dětském kině vypnuté. Vzhled malého tlačítka a funkčnost ovladače i vizuální integrace značek vyžadují reálné ověření na Kodi.
++Další epizoda: přibližně minutu před koncem (u kratších epizod později) se při dostupných metadatech zobrazí Ano/Ne. Ano ukončí aktuální video, označí je jako zhlédnuté (pouze při potvrzeném vlastním přehrávání) a otevře výběr zdroje dalšího dílu; doplněk nepouští zdroj automaticky. Ne ponechá aktuální video. Značky, tlačítko intra i nabídka další epizody jsou v dětském kině vypnuté. Vzhled malého tlačítka a funkčnost ovladače i vizuální integrace značek vyžadují reálné ověření na Kodi.
+ 
+ 7. Titulky
+-V nastavení povolte nabídku externích titulků. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT.
++V nastavení povolte externí titulky. U filmu s rozpoznaným cizím zvukem otevřete kontextové menu souboru (dlouhý stisk OK) → Přehrát s externími titulky. Běžné přehrání nevyhledává externí titulky a nečeká na dialog. Zrušení přípravy titulků nic nespouští; soubor lze spustit běžným způsobem. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT. Tato změna neprokazuje, že Kodi nemůže zamrznout z jiného důvodu.
+ 
+ 8. Když přehrávání nefunguje
+ Ověřte zdroje a kredit v diagnostice. Zkontrolujte připojení, platnost účtu a zkuste jiný oprávněně dostupný zdroj. Pokud nefunguje pokračování, zkuste znovu vyhledat stejný titul. Neodstraňujte data doplňku bez zálohy.
+@@ -54,6 +54,8 @@
+ 
+ --- HISTORIE VÝVOJE ---
+ 
++0.4.9.3 – Stabilizační test: opravy rozkoukaných napříč zdroji, Mého seznamu, katalogů, ČSFD, přípravy titulků a dokončení další epizody.
++
+ 0.4.9.2 – Malé tlačítko Přeskočit intro, samostatné nastavení, zachováno značení.
+ 0.4.9.1 – Intro bez dialogu, značky pro kompatibilní skin, rychlý skok na výslovný povel.
+ 0.4.9 – Ručně nastavené intro po řadách a profilech; další epizoda přibližně minutu před koncem.
+--- a/plugin.video.hlemistkino/addon.xml
++++ b/plugin.video.hlemistkino/addon.xml
+@@ -1,5 +1,5 @@
+ <?xml version='1.0' encoding='utf-8'?>
+-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.9.2" provider-name="Hlemist">
++<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.9.3" provider-name="Hlemist">
+   <requires>
+     <import addon="xbmc.python" version="3.0.0" />
+   </requires>
+@@ -22,6 +22,6 @@
+     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
+     <website>https://github.com/HlemistCz/Hlemist.kino</website>
+     <source>https://github.com/HlemistCz/Hlemist.kino</source>
+-    <news>Malé tlačítko Přeskočit intro (beta), značky pro kompatibilní časovou osu a další epizoda.</news>
++    <news>Stabilizační test: pokračování napříč zdroji, Můj seznam, katalogy CZ/SK a Vánoce, ČSFD, titulky na vyžádání, dokončení při další epizodě.</news>
+   </extension>
+ </addon>
+\ No newline at end of file
+--- a/plugin.video.hlemistkino/default.py
++++ b/plugin.video.hlemistkino/default.py
+@@ -308,10 +308,16 @@
+         set_info(li, {"title": label, "plot": "Rozkoukáno: %d %%\nPozice: %s / %s" % (pct, fmt_duration(pos), fmt_duration(total)), "mediatype": "video"})
+         li.setProperty("IsPlayable", "true")
+         src = i.get("src", "")
+-        li.addContextMenuItems([
++        menu = [
+             ("Přehrát od začátku", "PlayMedia(%s)" % url_for(**_replay_params(i, restart="1"))),
+             ("Odebrat z rozkoukaných", "RunPlugin(%s)" % url_for(action="mark_watched", src=src)),
+-        ])
++        ]
++        if i.get("q"):
++            alternative = dict(_replay_params(i), action="search", q=i["q"])
++            alternative.pop("src", None)
++            alternative.pop("refresh_fs", None)
++            menu.append(("Vyhledat jiný zdroj", "Container.Update(%s)" % url_for(**alternative)))
++        li.addContextMenuItems(menu)
+         xbmcplugin.addDirectoryItem(HANDLE, url_for(**_replay_params(i, resume="1")), li, False)
+     xbmcplugin.setContent(HANDLE, "songs" if section == "music" else "videos")
+ 
+@@ -393,9 +399,6 @@
+         known = load_probe_cache().get(_probe_cache_key(stable_url))
+         if known and any(code in str(known.get("subs", "")).upper() for code in ("CZ", "SK")):
+             return ""
+-        if not xbmcgui.Dialog().yesno(
+-                "Hlemist.kino", "Vyhledat české/slovenské externí titulky?"):
+-            return ""
+         from resources.lib import subtitles, titulky
+         dialog = xbmcgui.Dialog()
+         choices = ["OpenSubtitles", "Titulky.com – vyhledat odkaz", "Načíst vlastní SRT"]
+@@ -456,6 +459,29 @@
+         return ""
+ 
+ 
++def _prepared_subtitle_path(filename):
++    """Only allow previously imported SRT files inside the add-on data root."""
++    if not re.fullmatch(r"(?:manual_[0-9a-f]{20}|external_[A-Za-z0-9_.-]+)\.srt", filename or ""):
++        return ""
++    root = os.path.realpath(_profile_root())
++    path = os.path.realpath(os.path.join(root, filename))
++    return path if os.path.dirname(path) == root and os.path.isfile(path) else ""
++
++
++def prepare_subtitle_play(params):
++    # This route is launched explicitly from the result's context menu, not
++    # from setResolvedUrl. Cancellation never touches the progress record.
++    path = _prepare_external_subtitle(params.get("name", ""), params)
++    if not path:
++        return
++    filename = os.path.basename(path)
++    if not _prepared_subtitle_path(filename) or profiles.active(_profile_root()) != ACTIVE_PROFILE:
++        return
++    query = dict(params, action="play", subtitle_file=filename)
++    query.pop("_viewer", None)
++    xbmc.executebuiltin("PlayMedia(%s)" % url_for(**query))
++
++
+ def _refresh_fastshare_history_url(name, strict=False, query=""):
+     """Refresh using the original filename and catalogue query, never guess a file."""
+     import unicodedata
+@@ -515,6 +541,8 @@
+                                          section=params.get("section") or "movies",
+                                          name=params.get("name") or search_query)
+                     search_params.update(_episode_identity(params))
++                    if params.get("tmdb_id") and search_params["section"] == "movies":
++                        search_params["tmdb_id"] = params["tmdb_id"]
+                     xbmc.executebuiltin("ActivateWindow(Videos,%s,return)" % url_for(**search_params))
+             return
+     if not src:
+@@ -553,6 +581,8 @@
+                                      section=params.get("section") or "movies",
+                                      name=params.get("name") or search_query)
+                 search_params.update(_episode_identity(params))
++                if params.get("tmdb_id") and search_params["section"] == "movies":
++                    search_params["tmdb_id"] = params["tmdb_id"]
+                 xbmc.executebuiltin("ActivateWindow(Videos,%s,return)" % url_for(**search_params))
+         return
+     try:
+@@ -569,7 +599,7 @@
+     title = params.get("name", "")
+     stable_src = orig.split("|", 1)[0]
+     progress = load_progress()
+-    previous = next((i for i in progress if (i.get("src") or "").split("|", 1)[0] == stable_src), {})
++    previous = playback.find_progress(progress, params, stable_src, same_source_only=child)
+     section = params.get("section") or previous.get("section") or "other"
+     identity = {} if child else _episode_identity(previous)
+     if not child:
+@@ -578,7 +608,8 @@
+     tmdb_id = params.get("tmdb_id") or (previous.get("tmdb_id") if section != "series" else "") or ""
+     if tmdb_id:
+         params["tmdb_id"] = tmdb_id
+-    resume = params.get("resume") == "1" and params.get("restart") != "1"
++    resume = params.get("restart") != "1" and (
++        params.get("resume") == "1" or (not child and _safe_history_seconds(previous.get("position", 0)) > 5))
+     resume_position = _safe_history_seconds(previous.get("position", 0)) if resume else 0
+     add_watched(section, title, stable_src, params.get("q", ""), tmdb_id, identity)
+     entry = {
+@@ -589,7 +620,7 @@
+     }
+     entry.update(identity)
+     save_progress([entry] + [i for i in progress
+-                             if (i.get("src") or "").split("|", 1)[0] != stable_src])
++                             if not playback.same_progress_item(i, entry, same_source_only=child)])
+ 
+     # Give Kodi a proper video ListItem instead of a bare path. Kodi's native
+     # player then exposes the audio-track and subtitle menus for tracks present
+@@ -606,7 +637,7 @@
+     except Exception as exc:
+         xbmc.log("Hlemist.kino: nelze nastavit MIME typ: %s" % safe_error(exc), xbmc.LOGDEBUG)
+     try:
+-        external_subtitle = None if child else _prepare_external_subtitle(title, params)
++        external_subtitle = None if child else _prepared_subtitle_path(params.get("subtitle_file", ""))
+         if external_subtitle:
+             play_li.setSubtitles([external_subtitle])
+     except Exception as exc:
+@@ -711,7 +742,8 @@
+ 
+ def show_csfd_qr(params):
+     name, url = params.get("name", ""), params.get("csfd_url", "")
+-    if not url:
++    parsed = urllib.parse.urlsplit(url)
++    if parsed.scheme != "https" or parsed.hostname not in ("www.csfd.cz", "csfd.cz") or not re.fullmatch(r"/film/\d+(?:-[^/]+)?/", parsed.path):
+         url = "https://www.csfd.cz/hledat/?q=" + urllib.parse.quote(name[:60])
+     try:
+         d = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
+@@ -847,11 +879,24 @@
+     atomic_json(_mylist_path(), items)
+ 
+ 
++def _list_identity(item):
++    section = item.get("section", "movies")
++    ident = str(item.get("tmdb_id") or "")
++    if section in ("movies", "series") and ident.isdigit() and int(ident) > 0:
++        return (section, "tmdb", ident)
++    return (section, "legacy", item.get("name", ""), item.get("year", ""))
++
++
+ def mylist_add(params):
+     section, name = params.get("section", "movies"), params.get("name", "")
+-    items = [i for i in load_mylist() if not (i["section"] == section and i["name"] == name)]
+-    items.insert(0, {"section": section, "name": name, "q": params.get("q", name), "poster": params.get("poster", ""),
+-                     "plot": params.get("plot", "")[:300]})
++    entry = {"section": section, "name": name, "q": params.get("q", name),
++             "poster": params.get("poster", ""), "plot": params.get("plot", "")[:300]}
++    for field in ("tmdb_id", "year", "original_title"):
++        if params.get(field):
++            entry[field] = str(params[field])
++    # Legacy rows without an ID are retained; never guess a remake identity.
++    items = [i for i in load_mylist() if _list_identity(i) != _list_identity(entry)]
++    items.insert(0, entry)
+     try:
+         _save_mylist(items)
+         xbmcgui.Dialog().notification("Hlemist.kino", "Přidáno do Mého seznamu: %s" % name[:40], xbmcgui.NOTIFICATION_INFO, 2500)
+@@ -860,25 +905,35 @@
+ 
+ 
+ def mylist_remove(params):
+-    items = [i for i in load_mylist() if not (i["section"] == params.get("section") and i["name"] == params.get("name"))]
++    items = [i for i in load_mylist() if _list_identity(i) != _list_identity(params)]
+     try:
+         _save_mylist(items)
+-    except Exception:
+-        pass
++    except Exception as exc:
++        xbmcgui.Dialog().ok("Hlemist.kino", "Seznam se nepodařilo uložit: %s" % safe_error(exc))
+     xbmc.executebuiltin("Container.Refresh")
+ 
+ 
+ def show_mylist(section):
+-    items = [i for i in load_mylist() if i["section"] == section or (section == "all" and i["section"] in ("movies", "series"))]
++    items = [i for i in load_mylist() if i.get("section") == section or (section == "all" and i.get("section") in ("movies", "series"))]
+     if not items:
+         xbmcgui.Dialog().notification("Hlemist.kino", "Můj seznam je prázdný. Titul přidáte v katalogu přes kontextovou nabídku.", xbmcgui.NOTIFICATION_INFO, 5000)
+     for i in items:
+-        li = xbmcgui.ListItem(label=i["name"])
+-        set_info(li, {"title": i["name"], "plot": i.get("plot", "")})
++        name, kind = i.get("name", ""), i.get("section", "movies")
++        year, ident = i.get("year", ""), i.get("tmdb_id", "")
++        li = xbmcgui.ListItem(label=name + (" (%s)" % year if year else ""))
++        set_info(li, {"title": name, "plot": i.get("plot", "")})
+         if i.get("poster"):
+             li.setArt({"poster": i["poster"], "thumb": i["poster"]})
+-        li.addContextMenuItems([("Odebrat z Mého seznamu", "RunPlugin(%s)" % url_for(action="mylist_remove", section=i["section"], name=i["name"]))])
+-        xbmcplugin.addDirectoryItem(HANDLE, url_for(action="search", q=i.get("q") or i["name"], section=i["section"], hist="1", name=i["name"]), li, True)
++        li.addContextMenuItems([("Odebrat z Mého seznamu", "RunPlugin(%s)" % url_for(
++            action="mylist_remove", section=kind, name=name, year=year, tmdb_id=ident))])
++        if kind == "series" and ident:
++            route = dict(action="tv_seasons", tmdb_id=ident, name=name, search_name=i.get("original_title") or name, year=year)
++        else:
++            route = dict(action="search", q=i.get("q") or name, section=kind, hist="1", name=name)
++            if kind == "movies" and ident:
++                route.update(strict="1", title=name, original_title=i.get("original_title", ""), tmdb_id=ident,
++                             year=year, poster=i.get("poster", ""), plot=i.get("plot", ""))
++        xbmcplugin.addDirectoryItem(HANDLE, url_for(**route), li, True)
+     xbmcplugin.setContent(HANDLE, {"movies": "movies", "series": "tvshows"}.get(section, "videos" if section == "all" else "albums"))
+ 
+ 
+@@ -916,8 +971,9 @@
+ 
+ 
+ def christmas_menu():
+-    add_folder("Vánoční filmy – české a slovenské", action="featured", mode="christmas_cz", section="movies")
+-    add_folder("Vánoční filmy – zahraniční", action="featured", mode="christmas_foreign", section="movies")
++    add_folder("Všechny vánoční filmy", action="era_menu", mode="christmas_all", section="movies")
++    add_folder("Vánoční filmy – české a slovenské", action="era_menu", mode="christmas_cz", section="movies")
++    add_folder("Vánoční filmy – zahraniční", action="era_menu", mode="christmas_foreign", section="movies")
+ 
+ 
+ def news_menu(section):
+@@ -942,7 +998,7 @@
+     add_folder("České a slovenské filmy" if movie else "České a slovenské seriály", action="local_catalog", section=section)
+     if movie:
+         add_folder("České a slovenské pohádky", action="era_menu", mode="fairy_cz", section=section)
+-        add_folder("Vánoční filmy", action="era_menu", mode="christmas_all", section="movies")
++        add_folder("Vánoční filmy", action="christmas_menu")
+     else:
+         add_folder("Reality show", action="reality_menu", section="series")
+     add_folder("Podle žánru", action="genres", section=section)
+@@ -958,9 +1014,11 @@
+ 
+ def local_catalog(section):
+     if section == "movies":
+-        era_menu("czsk_movies", section)
++        for label, mode in (("České a slovenské společně", "czsk_movies"), ("České filmy", "cz_movies"), ("Slovenské filmy", "sk_movies")):
++            add_folder(label, action="era_menu", mode=mode, section=section)
++        add_folder("Nejlepší české a slovenské filmy (ČSFD – výběr)", action="featured", mode="best_cz_movies", section=section, sort_csfd="1")
+         return
+-    for label, prefix in (("České", "cz"), ("Slovenské", "sk"), ("Nejlepší české a slovenské (ČSFD)", "best_cz")):
++    for label, prefix in (("České", "cz"), ("Slovenské", "sk"), ("Nejlepší české a slovenské (ČSFD – výběr)", "best_cz")):
+         add_folder(label, action="featured", mode=prefix + "_" + section, section=section, sort_csfd="1" if prefix == "best_cz" else "")
+ 
+ 
+@@ -1670,15 +1728,20 @@
+             if parental.source_allowed(item["url"]):
+                 context.append(("Schválit soubor pro dětské kino", "RunPlugin(%s)" %
+                                 url_for(action="kids_approve", name=item["name"], src=item["url"])))
+-            li.addContextMenuItems(context)
+-            xbmcplugin.addDirectoryItem(HANDLE, url_for(
++            play_query = dict(
+                 action="play", src=item["url"], name=item["name"],
+                 section=params.get("section", "other"), q=params.get("q", ""),
+                 tmdb_id=params.get("tmdb_id", ""), show_tmdb_id=play_meta.get("show_tmdb_id", ""),
+                 show_name=play_meta.get("show_name", ""), search_name=play_meta.get("search_name", ""),
+                 season=play_meta.get("season", "0"), episode=play_meta.get("episode", "0"),
+                 next_season=play_meta.get("next_season", "0"), next_episode=play_meta.get("next_episode", "0"),
+-                next_q=play_meta.get("next_q", ""), next_name=play_meta.get("next_name", "")), li, False)
++                next_q=play_meta.get("next_q", ""), next_name=play_meta.get("next_name", ""))
++            if ADDON.getSetting("offer_external_subtitles") != "false" and _offer_subtitles_for_film(item["name"], play_query):
++                context.append(("Přehrát s externími titulky", "RunPlugin(%s)" %
++                                url_for(**dict(play_query, action="subtitle_play"))))
++            context.append(("Přehrát od začátku", "PlayMedia(%s)" % url_for(**dict(play_query, restart="1"))))
++            li.addContextMenuItems(context)
++            xbmcplugin.addDirectoryItem(HANDLE, url_for(**play_query), li, False)
+         else:
+             li.setProperty("Hlemist.ident", item.get("ident", ""))
+             xbmcplugin.addDirectoryItem(HANDLE, url_for(action="unavailable", source=source), li, False)
+@@ -2047,7 +2110,7 @@
+         xbmc.log("Hlemist.kino katalog: %s" % safe_error(exc), xbmc.LOGWARNING)
+         xbmcgui.Dialog().ok("Hlemist.kino", "Katalog se nepodařilo načíst: %s" % safe_error(exc))
+         return False
+-    if section in ("movies", "series") and ADDON.getSetting("show_ratings") != "false" and items:
++    if section in ("movies", "series") and (ADDON.getSetting("show_ratings") != "false" or params.get("sort_csfd") == "1") and items:
+         try:
+             items = ratings_mod.enrich(items, section, tmdb_key(), ADDON.getSetting("omdb_api_key"),
+                                        (ADDON.getSetting("show_csfd") != "false" or params.get("sort_csfd") == "1"),
+@@ -2071,7 +2134,9 @@
+                 "Nezobrazím náhradní pořadí podle IMDb ani TMDb jako žebříček ČSFD.\n"
+                 "Zkus to později nebo použij samostatný katalog TMDb / IMDb."
+             )
+-            return False
++            add_info("Na této stránce nejsou ověřená hodnocení", "Zkuste další stranu, pokud je dostupná.")
++        else:
++            add_info("ČSFD – výběr z této stránky", "Pořadí platí jen pro ověřené kandidáty na této stránce, nikoli celý katalog ČSFD.")
+     if params.get("featured") == "for_you" and not items:
+         xbmcgui.Dialog().notification("Pro tebe", "Momentálně nejsou dostupné žádné tipy. Zkus to později.", xbmcgui.NOTIFICATION_INFO, 5000)
+     if params.get("featured") in ("reality_cz", "reality_other") and not items and not more:
+@@ -2125,7 +2190,8 @@
+         if art:
+             li.setArt(art)
+         q = item.get("q") or item["name"] + (" " + item["year"] if item["year"] and section == "movies" else "")
+-        cm = [("Přidat do Mého seznamu", "RunPlugin(%s)" % url_for(action="mylist_add", section=section, name=item["name"], q=q, poster=item.get("poster", ""), plot=item.get("plot", "")))]
++        cm = [("Přidat do Mého seznamu", "RunPlugin(%s)" % url_for(action="mylist_add", section=section, name=item["name"], q=q, poster=item.get("poster", ""), plot=item.get("plot", ""),
++            tmdb_id=item.get("tmdb_id", ""), year=item.get("year", ""), original_title=item.get("original_name", "")))]
+         if section in ("movies", "series"):
+             cm.append(("QR kód na ČSFD", "RunPlugin(%s)" % url_for(action="csfd_qr", name=item["name"], csfd_url=item.get("csfd_url") or "")))
+         li.addContextMenuItems(cm)
+@@ -2635,6 +2701,9 @@
+         return
+     elif action == "fastshare_top":
+         ok = show_fastshare_top() is not False
++    elif action == "subtitle_play":
++        prepare_subtitle_play(params)
++        return
+     elif action == "play":
+         play_item(params)
+         return
+--- a/plugin.video.hlemistkino/resources/help_cs.txt
++++ b/plugin.video.hlemistkino/resources/help_cs.txt
+@@ -1,4 +1,4 @@
+-HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.9.2 – veřejné vydání; intro beta)
++HLEMIST.KINO – RYCHLÝ NÁVOD (0.4.9.3 – STABILIZAČNÍ TEST; intro beta)
+ 
+ 0. Instalace a aktualizace
+ Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Testovací ZIP poskytnutý autorem nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před testem zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.
+@@ -7,13 +7,13 @@
+ Nastavení a diagnostika → Průvodce nastavením. Zapněte požadované zdroje, vyplňte vlastní účty, nastavte jazyk, ověřte dostupnost služeb a vyberte nebo vytvořte rodinný profil. Používejte pouze obsah, ke kterému máte oprávnění.
+ 
+ 2. Filmy a seriály
+-Vyberte Filmy → Hledat film nebo Seriály → Hledat seriál. Vyberte titul, u seriálu řadu a epizodu, poté dostupný zdroj. Katalog není zárukou dostupnosti souboru.
++Vyberte Filmy → Hledat film nebo Seriály → Hledat seriál. Vyberte titul, u seriálu řadu a epizodu, poté dostupný zdroj. Katalog není zárukou dostupnosti souboru. Ve Filmech → České a slovenské filmy jsou společný katalog, české a slovenské filmy a výběr podle ČSFD. Vánoční filmy mají společnou, CZ/SK a zahraniční nabídku, všechny podle období. Pořadí ČSFD platí pro ověřené kandidáty na konkrétní stránce; při prázdné stránce lze pokračovat dál.
+ 
+ 3. Kvalita a jazyk
+ V nastavení výsledků lze upřednostnit CZ/SK zvuk a automatický výběr zvuku a titulků. Údaje z názvu souboru nejsou ověřené stopy. Bitrate vypočtený z velikosti a délky je odhad celkového datového toku.
+ 
+ 4. Moje kino
+-Pokračovat ve sledování obnovuje uloženou pozici, Můj seznam uchovává vybrané tituly. Nedávno spuštěné a Nedávno hledané zobrazují historii. Zhlédnuté filmy a epizody mají vlastní sekce.
++Pokračovat ve sledování obnovuje uloženou pozici. V kontextovém menu rozkoukané položky zvolte Vyhledat jiný zdroj; pozice se přenese při shodě ID filmu nebo přesného čísla řady a epizody. Jiný střih může mít odlišnou časovou osu; použijte Přehrát od začátku, pokud pozice nesedí. Bez katalogového ID se pozice přenáší jen u stejného souboru. Můj seznam uchovává vybrané tituly včetně ID a roku u nově přidaných katalogových položek. Seriál otevře své řady, film přesnější výběr zdroje. Staré položky zůstávají dostupné přes hledání; nepřiřazují se automaticky k neověřenému titulu. Nedávno spuštěné a Nedávno hledané zobrazují historii. Zhlédnuté filmy a epizody mají vlastní sekce.
+ 
+ 5. Rodinné profily
+ V hlavní nabídce otevřete Profil: Hlavní (nebo jméno aktivního profilu), případně Nastavení a diagnostika → Rodinné profily. Stejná možnost je v Nastavení doplňku → Rodinné profily → Vybrat nebo přidat profil a v Průvodci nastavením.
+@@ -26,10 +26,10 @@
+ V nastavení doplňku otevřete Přehrávání a podle potřeby povolte Přeskočení intra a značky, Zobrazit malé tlačítko Přeskočit intro nebo Nabídnout další epizodu.
+ V běžném profilu otevřete seriál, seznam řad a kontextové menu konkrétní řady (např. dlouhý stisk OK). Zvolte Nastavit přeskočení intra. Zadejte ručně začátek i konec ve formátu MM:SS nebo v sekundách (např. 00:25 a 01:15). Časy se ukládají do aktuálního profilu pro jednu řadu; mohou se lišit mezi epizodami či verzemi souborů. Doplněk sám intro nerozpoznává. Během označeného intra se při zapnuté volbě zobrazí malé tlačítko Přeskočit intro vpravo dole. Přehrávání pokračuje, dokud nestisknete OK nebo tlačítko na dotykové obrazovce. Zpět nabídku zavře bez skoku. Pokud nic nestisknete, tlačítko samo zmizí na konci intra. Podruhé se při stejném přehrávání neotevře. Pro kompatibilní skin zůstává dostupný žlutě označitelný úsek časové osy.
+ Důležité: malé tlačítko nevyžaduje úpravu skinu. Běžný skin Kodi bez úprav značky HK nezobrazí. V resources/skin-integration/ je experimentální fragment pro vlastní skin odvozený z Estuary a volitelná klávesová zkratka F8; podrobný postup je v README-CS.txt. Doplněk sám skin ani klávesy nemění. Zkratku na TV je nutno přiřadit podle ovladače.
+-Další epizoda: přibližně minutu před koncem (u kratších epizod později) se při dostupných metadatech zobrazí Ano/Ne. Ano ukončí aktuální video a otevře výběr zdroje dalšího dílu; doplněk nepouští zdroj automaticky. Ne ponechá aktuální video. Značky, tlačítko intra i nabídka další epizody jsou v dětském kině vypnuté. Vzhled malého tlačítka a funkčnost ovladače i vizuální integrace značek vyžadují reálné ověření na Kodi.
++Další epizoda: přibližně minutu před koncem (u kratších epizod později) se při dostupných metadatech zobrazí Ano/Ne. Ano ukončí aktuální video, označí je jako zhlédnuté (pouze při potvrzeném vlastním přehrávání) a otevře výběr zdroje dalšího dílu; doplněk nepouští zdroj automaticky. Ne ponechá aktuální video. Značky, tlačítko intra i nabídka další epizody jsou v dětském kině vypnuté. Vzhled malého tlačítka a funkčnost ovladače i vizuální integrace značek vyžadují reálné ověření na Kodi.
+ 
+ 7. Titulky
+-V nastavení povolte nabídku externích titulků. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT.
++V nastavení povolte externí titulky. U filmu s rozpoznaným cizím zvukem otevřete kontextové menu souboru (dlouhý stisk OK) → Přehrát s externími titulky. Běžné přehrání nevyhledává externí titulky a nečeká na dialog. Zrušení přípravy titulků nic nespouští; soubor lze spustit běžným způsobem. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT. Tato změna neprokazuje, že Kodi nemůže zamrznout z jiného důvodu.
+ 
+ 8. Když přehrávání nefunguje
+ Ověřte zdroje a kredit v diagnostice. Zkontrolujte připojení, platnost účtu a zkuste jiný oprávněně dostupný zdroj. Pokud nefunguje pokračování, zkuste znovu vyhledat stejný titul. Neodstraňujte data doplňku bez zálohy.
+--- a/plugin.video.hlemistkino/resources/language/resource.language.cs_cz/strings.po
++++ b/plugin.video.hlemistkino/resources/language/resource.language.cs_cz/strings.po
+@@ -200,12 +200,12 @@
+ msgstr "Veřejné vyhledávání HellSpy bez účtu. Odkaz na video se získá až při spuštění přehrávání."
+ 
+ msgctxt "#30049"
+-msgid "Offer external Czech/Slovak subtitles before playback"
+-msgstr "Nabídnout externí české/slovenské titulky před přehráváním"
++msgid "Offer external Czech/Slovak subtitles in file context menu"
++msgstr "Nabídnout externí české/slovenské titulky v kontextovém menu souboru"
+ 
+ msgctxt "#30050"
+-msgid "When enabled, the add-on can search OpenSubtitles before playback. A TMDb-linked title is matched by its IMDb ID when available."
+-msgstr "Je-li zapnuto, doplněk může před přehráváním hledat titulky na OpenSubtitles. U titulu z TMDb použije při dostupnosti IMDb ID pro přesnější shodu."
++msgid "Use Play with external subtitles in the file context menu. Normal playback does not search for external subtitles."
++msgstr "Použijte Přehrát s externími titulky v kontextovém menu souboru. Běžné přehrání nevyhledává externí titulky."
+ 
+ msgctxt "#30051"
+ msgid "Automatically select Czech/Slovak audio"
+--- a/plugin.video.hlemistkino/resources/language/resource.language.en_gb/strings.po
++++ b/plugin.video.hlemistkino/resources/language/resource.language.en_gb/strings.po
+@@ -200,12 +200,12 @@
+ msgstr "Public HellSpy search without an account. The video link is resolved only when playback starts."
+ 
+ msgctxt "#30049"
+-msgid "Offer external Czech/Slovak subtitles before playback"
+-msgstr "Offer external Czech/Slovak subtitles before playback"
++msgid "Offer external Czech/Slovak subtitles in file context menu"
++msgstr "Offer external Czech/Slovak subtitles in file context menu"
+ 
+ msgctxt "#30050"
+-msgid "When enabled, the add-on can search OpenSubtitles before playback. A TMDb-linked title is matched by its IMDb ID when available."
+-msgstr "When enabled, the add-on can search OpenSubtitles before playback. A TMDb-linked title is matched by its IMDb ID when available."
++msgid "Use Play with external subtitles in the file context menu. Normal playback does not search for external subtitles."
++msgstr "Use Play with external subtitles in the file context menu. Normal playback does not search for external subtitles."
+ 
+ msgctxt "#30051"
+ msgid "Automatically select Czech/Slovak audio"
+--- a/plugin.video.hlemistkino/resources/lib/catalogs.py
++++ b/plugin.video.hlemistkino/resources/lib/catalogs.py
+@@ -550,11 +550,14 @@
+         # The old implementation confused original language with production
+         # country. Use TMDb's country metadata where available and apply a
+         # defensive local check to avoid Czech/Slovak titles in the foreign list.
+-        params = {'page': page, 'sort_by': 'popularity.desc', 'with_keywords': '207317'}
++        params = dict(_era_params(era), page=page, with_keywords='207317')
+         data = _tmdb('discover/movie', key, params)
+         rows = data.get('results', [])
+         checked = []
+         for row in rows:
++            date = row.get('release_date') or ''
++            if not date or date > params['primary_release_date.lte'] or date < params.get('primary_release_date.gte', ''):
++                continue
+             countries = _production_country_codes(row)
+             lang = (row.get('original_language') or '').lower()
+             is_cz_sk = bool(countries.intersection({'CZ', 'SK'})) if countries else lang in ('cs', 'sk')
+@@ -586,15 +589,24 @@
+             'with_origin_country': country,
+             'vote_count.gte': 5 if kind == 'movie' else 3,
+         }
++        if kind == 'movie':
++            params.update(_era_params(era), without_genres='99,10402', include_adult='false')
++            params['with_runtime.gte'] = 40
+         data = _tmdb('discover/' + kind, key, params)
+         rows = data.get('results', [])
+         # Defensive local check: only retain results explicitly marked with the
+         # requested production country when TMDb includes origin_country.
+         checked = []
+         for row in rows:
+-            origins = row.get('origin_country') or []
++            origins = _production_country_codes(row)
+             if origins and country not in origins:
+                 continue
++            if kind == 'movie':
++                date = row.get('release_date') or ''
++                if not date or date > params['primary_release_date.lte'] or date < params.get('primary_release_date.gte', ''):
++                    continue
++                if row.get('adult') or set(row.get('genre_ids') or []).intersection({99, 10402}):
++                    continue
+             checked.append(row)
+         return _normalize_featured(checked), page < int(data.get('total_pages', 1))
+ 
+--- a/plugin.video.hlemistkino/resources/lib/playback.py
++++ b/plugin.video.hlemistkino/resources/lib/playback.py
+@@ -26,6 +26,46 @@
+     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+ 
+ 
++def content_identity(item):
++    """Stable identity only from catalogue ID, never filename guessing."""
++    section = item.get("section")
++    ident = str((item.get("show_tmdb_id") or item.get("tmdb_id")) if section == "series" else item.get("tmdb_id") or "")
++    if not ident.isdigit() or int(ident) <= 0:
++        return None
++    if section == "movies":
++        return section, ident
++    if section == "series":
++        try:
++            season, episode = int(item.get("season") or 0), int(item.get("episode") or 0)
++            if season >= 0 and episode > 0:
++                return section, ident, season, episode
++        except (ValueError, TypeError):
++            pass
++    return None
++
++
++def same_progress_item(first, second, same_source_only=False):
++    a = str(first.get("src") or "").split("|", 1)[0]
++    b = str(second.get("src") or "").split("|", 1)[0]
++    ia, ib = content_identity(first), content_identity(second)
++    # Contradictory verified catalogue IDs must not leak progress.
++    if not same_source_only and ia and ib:
++        return ia == ib
++    return bool(a and a == b)
++
++
++def find_progress(items, requested, src, same_source_only=False):
++    target = dict(requested, src=src)
++    matches = [i for i in items if same_progress_item(i, target, same_source_only)]
++    def number(item, field):
++        try:
++            return max(0, float(item.get(field) or 0))
++        except (ValueError, TypeError, OverflowError):
++            return 0
++    # Prefer newest nonzero record over an unsuccessful launch with no progress.
++    return max(matches, key=lambda i: (number(i, "position") > 5, number(i, "updated"), number(i, "position")), default={})
++
++
+ _EPISODE_FIELDS = ("section", "next_q", "next_name", "next_season", "next_episode",
+                    "show_tmdb_id", "tmdb_id", "show_name", "search_name", "season", "episode")
+ 
+--- a/plugin.video.hlemistkino/resources/lib/ratings.py
++++ b/plugin.video.hlemistkino/resources/lib/ratings.py
+@@ -4,6 +4,8 @@
+ ČSFD has no public API, so its rating is read from the web page. If that fails, the value stays
+ empty and the reason is written to ERRORS (logged by the addon). Results are cached for 7 days."""
+ import json
++import html
++import unicodedata
+ from resources.lib.privacy import safe_error
+ import re
+ import time
+@@ -92,26 +94,68 @@
+     return links
+ 
+ 
+-def csfd_info(item):
+-    """Return (percent, votes, url). Best effort, layout of csfd.cz may change."""
++def _title_key(value):
++    text = unicodedata.normalize("NFKD", html.unescape(str(value or ""))).casefold()
++    return "".join(ch for ch in text if ch.isalnum())
++
++
++def _plain(value):
++    return html.unescape(re.sub(r"<[^>]*>", " ", value or ""))
++
++
++def _csfd_candidates(page, item):
++    """Match the visible title and its own nearby year, not arbitrary page text."""
++    names = {_title_key(item.get(key)) for key in ("name", "original_name", "original_title")}
++    names.discard("")
++    year = str(item.get("year") or "")
++    links = set(_film_links(page))
++    hits = []
++    anchors = list(re.finditer(r'<a\b[^>]*\bhref\s*=\s*(["\'])(.*?)\1[^>]*>(.*?)</a\s*>', page, re.I | re.S))
++    for index, anchor in enumerate(anchors):
++        href = html.unescape(anchor.group(2))
++        component = urllib.parse.urlsplit(urllib.parse.urljoin("https://www.csfd.cz/", href))
++        if component.scheme != "https" or component.hostname not in ("www.csfd.cz", "csfd.cz"):
++            continue
++        match = re.match(r"^(/film/\d+(?:-[^/]+)?)(?:/|$)", component.path)
++        if not match:
++            continue
++        link = match.group(1) + "/"
++        candidate_id = link.split("/")[2].split("-")[0]
++        if not any(x.split("/")[2].split("-")[0] == candidate_id for x in links):
++            continue
++        if _title_key(_plain(anchor.group(3))) not in names:
++            continue
++        stop = min(anchor.end() + 550, len(page))
++        # Never borrow the year of an adjacent title.
++        for following in anchors[index + 1:]:
++            if following.start() >= stop:
++                break
++            if re.search(r"/film/\d+", following.group(2)):
++                stop = following.start()
++                break
++        nearby = _plain(page[anchor.end():stop])
++        if year and not re.search(r"(?<!\d)" + re.escape(year) + r"(?!\d)", nearby):
++            continue
++        if not any(x.split("/")[2].split("-")[0] == candidate_id for x in hits):
++            hits.append(link)
++    return hits
++
++
++def csfd_info(item, section=None):
++    """Return a rating only for a unique matched title/year; reject known type conflicts."""
+     q = urllib.parse.quote(item["name"])
+     page = _html("https://www.csfd.cz/hledat/?q=%s" % q)
+-    links = _film_links(page)
+-    if not links:
+-        raise CsfdError("ve výsledcích hledání nebyly rozpoznány odkazy na filmy")
++    links = _csfd_candidates(page, item)
++    if len(links) != 1:
++        raise CsfdError("název a rok neodpovídají jednoznačnému titulu")
+     link = links[0]
+-    year = item.get("year") or ""
+-    matched = not year
+-    if year:
+-        for l in links[:10]:
+-            pos = page.find(l)
+-            if pos >= 0 and ("(%s)" % year in page[pos:pos + 900] or ">%s<" % year in page[pos:pos + 900]):
+-                link, matched = l, True
+-                break
+     detail = _html("https://www.csfd.cz" + link)
+-    if not matched:  # accept the first hit only if its page mentions the same year
+-        if not re.search(r"\b%s\b" % re.escape(year), detail[:60000]):
+-            raise CsfdError("shoda podle roku %s není jistá, hodnocení ČSFD se nezobrazí" % year)
++    # If structured type is available, reject type conflicts.
++    types = set(re.findall(r'"@type"\s*:\s*"(Movie|TVSeries|TVSeason|TVEpisode)"', detail, re.I))
++    if types:
++        expected = "movie" if section == "movies" else "tvseries" if section == "series" else ""
++        if expected and expected not in {x.casefold() for x in types}:
++            raise CsfdError("nesouhlasí typ filmu nebo seriálu")
+     percent = None
+     m = re.search(r'film-rating-average[^>]*>\s*(\d{1,3})\s*%', detail)
+     if m:
+@@ -148,11 +192,11 @@
+     now = time.time()
+     todo = []
+     for item in items:
+-        key = "%s|%s|%s" % (section, item["name"], item.get("year", ""))
++        key = "%s|%s|%s|%s" % (section, item.get("tmdb_id") or "", item["name"], item.get("year", ""))
+         item["_key"] = key
+         c = cache.get(key)
+         fresh = c and now - c.get("t", 0) < (TTL_FOUND if (c.get("imdb") or c.get("csfd")) else TTL_MISSING)
+-        if fresh and (not want_csfd or c.get("csfd") is not None or now - c.get("t", 0) < TTL_MISSING) and c.get("v") == 4 and (c.get("csfd_done") or not want_csfd) and (c.get("omdb") or not omdb_key):
++        if fresh and (not want_csfd or c.get("csfd") is not None or now - c.get("t", 0) < TTL_MISSING) and c.get("v") == 5 and (c.get("csfd_done") or not want_csfd) and (c.get("omdb") or not omdb_key):
+             for f in FIELDS:
+                 item[f] = c.get(f)
+         else:
+@@ -167,7 +211,7 @@
+             ERRORS.append("IMDb %s: %s" % (item["name"], safe_error(exc)))
+         if want_csfd:
+             try:
+-                out["csfd"], out["csfd_votes"], out["csfd_url"] = csfd_info(item)
++                out["csfd"], out["csfd_votes"], out["csfd_url"] = csfd_info(item, section)
+             except Exception as exc:
+                 ERRORS.append("ČSFD %s: %s" % (item["name"], safe_error(exc)))
+         return item, out
+@@ -176,7 +220,7 @@
+         with ThreadPoolExecutor(max_workers=8) as pool:
+             for item, out in pool.map(work, todo):
+                 item.update(out)
+-                cache[item["_key"]] = dict(out, t=now, v=4, csfd_done=bool(want_csfd), omdb=bool(omdb_key))
++                cache[item["_key"]] = dict(out, t=now, v=5, csfd_done=bool(want_csfd), omdb=bool(omdb_key))
+         try:
+             with open(cache_path, "w", encoding="utf-8") as f:
+                 json.dump(cache, f, ensure_ascii=False)
+--- a/plugin.video.hlemistkino/resources/lib/subtitles.py
++++ b/plugin.video.hlemistkino/resources/lib/subtitles.py
+@@ -32,7 +32,7 @@
+     data = json.dumps(payload).encode("utf-8") if payload is not None else None
+     req = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
+     try:
+-        with urllib.request.urlopen(req, timeout=25) as response:
++        with urllib.request.urlopen(req, timeout=8) as response:
+             raw = response.read(MAX_BYTES + 1)
+         if len(raw) > MAX_BYTES:
+             raise SubtitleError("Příliš velká odpověď API.")
+@@ -96,7 +96,7 @@
+         raise SubtitleError(result.get("message", "OpenSubtitles nevrátil odkaz ke stažení."))
+     req = urllib.request.Request(link, headers={"User-Agent": UA})
+     try:
+-        with urllib.request.urlopen(req, timeout=40) as response:
++        with urllib.request.urlopen(req, timeout=12) as response:
+             content = response.read(MAX_BYTES + 1)
+     except Exception as exc:
+         raise SubtitleError("Stažení titulků selhalo: %s" % type(exc).__name__) from None
+--- a/plugin.video.hlemistkino/resources/lib/titulky.py
++++ b/plugin.video.hlemistkino/resources/lib/titulky.py
+@@ -25,7 +25,7 @@
+ 
+ def search(title):
+     req = urllib.request.Request(BASE + '?' + urllib.parse.urlencode({'Fulltext': title}), headers={'User-Agent':'HlemistKino/0.4.4.52'})
+-    with urllib.request.urlopen(req, timeout=15) as response:
++    with urllib.request.urlopen(req, timeout=8) as response:
+         raw = response.read(2*1024*1024+1)
+     if len(raw)>2*1024*1024:
+         raise SubtitleError('Příliš velká odpověď Titulky.com')
+--- a/plugin.video.hlemistkino/service.py
++++ b/plugin.video.hlemistkino/service.py
+@@ -48,7 +48,7 @@
+         entries = []
+     entry = {k: v for k, v in item.items() if k not in ("play_src", "play_key")}
+     entry["t"] = time.time()
+-    entries = [e for e in entries if e.get("src") != entry.get("src")]
++    entries = [e for e in entries if not playback.same_progress_item(e, entry)]
+     playback.write_progress(path, [entry] + entries)
+ 
+ 
+@@ -106,6 +106,7 @@
+         self.next_dialog = None
+         self.next_dialog_session = None
+         self.next_launch = None
++        self.next_completed_key = None
+         self.intro_marker = None
+         self.intro_dialog = None
+         self.intro_shown = False
+@@ -131,6 +132,7 @@
+         self.intro_marker = None
+         self.intro_shown = False
+         self.next_launch = None
++        self.next_completed_key = None
+         self.next_item = None
+         self.next_prompt_shown = False
+         self.retry_item = None
+@@ -273,6 +275,7 @@
+         self._dispose_intro()
+         self.retry_item = None
+         self.capture(force=True, stopped=True)
++        self.next_completed_key = None
+         self.last_owned_sample = None
+         self.next_item = None
+         self.owned_key = None
+@@ -280,6 +283,7 @@
+     def onPlayBackEnded(self):
+         self._dispose_intro()
+         self.capture(force=True, ended=True)
++        self.next_completed_key = None
+         self.last_owned_sample = None
+         self.next_item = None
+         self.owned_key = None
+@@ -344,13 +348,16 @@
+ 
+         self.last_owned_sample = (playing, pos, total, now)
+         match = candidates[0]
+-        completed = not failed and (ended or (stopped and total > 0 and pos >= total * 0.92))
++        next_key = getattr(self, "next_completed_key", None)
++        explicit_next = bool(stopped and next_key and next_key == (self.session, self.owned_key))
++        completed = not failed and (ended or explicit_next or (stopped and total > 0 and pos >= total * 0.92))
+         if completed:
+             try:
+                 record_completed(match, self.viewer)
+             except Exception as exc:
+                 xbmc.log("Hlemist.kino completed history: %s" % safe_error(exc), xbmc.LOGWARNING)
+-            items = [i for i in items if i.get("src") != match.get("src")]
++            else:
++                items = [i for i in items if not playback.same_progress_item(i, match, same_source_only=self.viewer_is_child())]
+         elif total > 0 and not (failed and pos < 5 and match.get("position", 0) > 5):
+             match["position"] = int(pos)
+             match["total"] = int(total)
+@@ -444,6 +451,7 @@
+         if (ADDON.getSetting("next_episode_prompt") == "false" or
+                 not self.viewer_current() or self.viewer_is_child()):
+             self.next_launch = None
++            self.next_completed_key = None
+             self._dispose_dialog()
+             return
+         if self.next_launch:
+@@ -451,6 +459,7 @@
+             now = time.monotonic()
+             if generation != self.session:
+                 self.next_launch = None
++                self.next_completed_key = None
+             elif not self.isPlaying() and now >= ready:
+                 # Wait until Kodi has actually left fullscreen video.
+                 if now < deadline and xbmc.getCondVisibility("Window.IsActive(fullscreenvideo)"):
+@@ -463,6 +472,7 @@
+                     raise
+             elif now >= deadline:
+                 self.next_launch = None
++                self.next_completed_key = None
+                 xbmc.log("Hlemist.kino: next episode navigation timed out", xbmc.LOGWARNING)
+                 xbmcgui.Dialog().notification("Hlemist.kino", "Video se nezastavilo. Vyber další díl ručně.", time=5000)
+             return
+@@ -482,7 +492,13 @@
+                     xbmcgui.Dialog().notification("Hlemist.kino", "Otevírám výběr zdroje pro další díl…", time=2000)
+                     # The time sample can disappear before playback stops.
+                     if self.owned_key and self.isPlaying() and playback.media_key(self.getPlayingFile()) == self.owned_key:
+-                        self.stop()
++                        self.next_completed_key = (self.session, self.owned_key)
++                        try:
++                            self.stop()
++                        except Exception:
++                            self.next_completed_key = None
++                            self.next_launch = None
++                            raise
+                 return
+             if not sample or not item:
+                 self._dispose_dialog()
