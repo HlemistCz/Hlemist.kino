@@ -2,6 +2,11 @@
 
 Veřejný katalog: **0.4.8.4**. Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.4.9.1 – testovací
+- Odstraněn dotaz při intru. Značky pro kompatibilní skin, rychlý skok pouze na výslovný povel.
+- Experimentální fragment a volitelná klávesová zkratka; bez automatické úpravy skinu.
+- 66 offline testů prošlo; zobrazení a ovladač v živém Kodi neověřeny.
+
 ## 0.4.9 – testovací
 - Ruční nastavení časů intra po řadách a profilech; přeskočení jen po potvrzení.
 - Další epizoda přibližně minutu před koncem, s volbou Ano/Ne a výběrem zdroje.
