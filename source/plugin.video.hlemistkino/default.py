@@ -90,14 +90,22 @@ def add_folder(label, **query):
     xbmcplugin.addDirectoryItem(HANDLE, url_for(**query), li, True)
 
 
+def _page_number(value, minimum=1):
+    """Normalize malformed navigation parameters without breaking the directory."""
+    try:
+        return max(minimum, int(value))
+    except (ValueError, TypeError):
+        return minimum
+
+
 def add_pagination_navigation(params, page, more, label="Další strana »"):
     """Navigation works from every paged view; keep all active filters."""
-    page = max(1, int(page))
+    page = _page_number(page)
     if page > 1:
         add_folder("« Předchozí strana", **dict(params, page=page - 1))
     if more:
         add_folder(label, **dict(params, page=page + 1))
-    add_folder("⌂ Hlavní menu", action="home")
+    add_folder("⌂ Návrat do menu", action="home")
 
 
 def add_info(label, message):
@@ -1320,7 +1328,7 @@ def show_language_news(section, lang, refresh=False):
     # Offer actual recent catalogue independently of the local audio discovery cache;
     # never claim a candidate is dubbed before an audio track is confirmed.
     add_folder("Procházet novinky (dabing neověřen)", action="catalog_notice", section=section, period="month", page="1")
-    add_folder("⌂ Hlavní menu", action="home")
+    add_folder("⌂ Návrat do menu", action="home")
     for row in sorted(rows, key=lambda r: r["first"], reverse=True):
         params = dict(row["params"])
         label = params.get("q") or params.get("name") or params.get("title") or "Video"
@@ -1847,11 +1855,13 @@ def show_series_search(params):
     query = (params.get("q") or "").strip()
     if not query:
         add_info("Zadej název seriálu", "Vyhledávání zobrazí seriály, jejich řady a následně jednotlivé díly.")
+        add_folder("⌂ Návrat do menu", action="home")
         return True
     if params.get("hist") == "1":
         add_history(query, "series", query)
+    page = _page_number(params.get("page", "1"))
     try:
-        items, more = search_tv_shows(query, tmdb_key(), int(params.get("page", "1") or 1))
+        items, more = search_tv_shows(query, tmdb_key(), page)
     except Exception as exc:
         xbmcgui.Dialog().ok("Hlemist.kino", "Seriály se nepodařilo vyhledat: %s" % safe_error(exc))
         return False
@@ -1876,7 +1886,6 @@ def show_series_search(params):
             url_for(action="tv_seasons", tmdb_id=item["tmdb_id"], name=item["name"],
                     search_name=item.get("original_name") or item["name"], year=item.get("year", "")),
             li, True)
-    page = max(1, int(params.get("page", "1") or 1))
     add_pagination_navigation({"action": "series_search", "q": query}, page, more)
     xbmcplugin.setContent(HANDLE, "tvshows")
     return True
@@ -2140,7 +2149,7 @@ def show_catalog(params):
     section = params.get("section", "movies")
     period = params.get("period", "")
     genre = params.get("genre", "")
-    page = int(params.get("page", "1") or 1)
+    page = _page_number(params.get("page", "1"))
     try:
         if params.get("featured"):
             items, more = get_featured_catalog(params.get("featured"), page, tmdb_key(), load_watched(), params.get("era", ""))
@@ -2279,22 +2288,24 @@ def sport_numbers(params):
     if kind not in ("ufc", "oktagon"):
         kind = "ufc"
     prefix, maximum, minimum = ("UFC", 320, 1) if kind == "ufc" else ("OKTAGON", 80, 1)
-    try:
-        page = max(0, int(params.get("page", "0")))
-    except (ValueError, TypeError):
-        page = 0
+    page = _page_number(params.get("page", "0"), 0)
     size = 30
     first = maximum - page * size
     if first < minimum:
         add_info("Konec seznamu", "Další čísla nejsou v této testovací nabídce.")
+        add_folder("« Předchozí strana", action="sport_numbers", kind=kind, page=str((maximum - minimum) // size))
+        add_folder("⌂ Návrat do menu", action="home")
         return
     last = max(minimum, first - size + 1)
     for number in range(first, last - 1, -1):
         query = "%s %s" % (prefix, number)
         add_folder(query, action="search", q=query, section="movies", sport_kind=kind, sport_number=str(number))
+    if page > 0:
+        add_folder("« Předchozí strana", action="sport_numbers", kind=kind, page=str(page - 1))
     if last > minimum:
         add_folder("Dalších 30 turnajů", action="sport_numbers", kind=kind, page=str(page + 1))
     add_folder("Vyhledat jiný název nebo číslo", action="sport_prompt", kind=kind)
+    add_folder("⌂ Návrat do menu", action="home")
 
 
 def sport_prompt(kind):
