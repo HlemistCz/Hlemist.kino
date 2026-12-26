@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<addons><addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.6" provider-name="Hlemist">
+<addons><addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.6.1" provider-name="Hlemist">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
