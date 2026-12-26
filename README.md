@@ -11,7 +11,7 @@ Hlemist.kino (HK) je komunitní doplněk pro procházení filmů a seriálů. Na
 ## Aktuální stav
 
 - **Veřejná verze:** 0.4.8.4 (automatická aktualizace z repozitáře). Dětské kino je beta funkce.
-- **Testovací verze:** 0.4.9 (ruční ZIP od autora). [Návod: přeskočení intra a další epizoda](./docs-dev/NAVOD-prehravani-049.md).
+- **Testovací verze:** 0.4.9.1 (ruční ZIP od autora; značení intra vyžaduje kompatibilní skin). [Návod: přeskočení intra a další epizoda](./docs-dev/NAVOD-prehravani-049.md).
 - [Přehled změn](./CHANGELOG.md) · [Plán vývoje](./ROADMAP.md) · [Podrobný návod k profilům a dětskému kinu](./docs-dev/NAVOD-rodinne-profily.md)
 
 Rodinné profily a jejich správa jsou nově dostupné ve veřejné verzi. Dětské kino je beta funkce. Pokud máte verzi 0.4.7, aktualizujte. Máte-li již testovací 0.4.8.4, stejné číslo verze se znovu automaticky nenabídne; pro aktualizovanou dokumentaci lze nainstalovat veřejný ZIP.
