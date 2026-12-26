@@ -64,6 +64,7 @@ class Intro(unittest.TestCase):
             closed=False
             accepted=False
             shown=False
+            def __init__(self, *args): pass
             def show(self): self.shown=True
             def cancel(self): self.closed=True;self.accepted=False
         module=types.ModuleType("resources.lib.intro_dialog")
@@ -76,10 +77,12 @@ class Intro(unittest.TestCase):
         p=types.SimpleNamespace(intro_marker={"start":25,"end":75}, resume_target=0,
           _video_sample=lambda:sample, viewer_current=lambda:True, viewer_is_child=lambda:child,
           viewer=profiles.MAIN, owned_key="stream-hash", seekTime=lambda pos:calls.append(pos),
-          intro_dialog=None,intro_shown=False,intro_session=None,session=1,next_dialog=None,next_launch=None)
+          intro_dialog=None,intro_shown=False,intro_session=None,session=1,next_dialog=None,next_launch=None,
+          series_skip=True, credits_shown=False, skip_kind=None, next_item=None, intro_attempts=0, credits_attempts=0)
         ns=dict(intro_osd=osd,xbmcgui=types.SimpleNamespace(Window=lambda _:window),
                 ADDON=types.SimpleNamespace(getSetting=lambda k:popup if k=="intro_small_dialog" else setting),
-                xbmc=types.SimpleNamespace(getCondVisibility=lambda c: fullscreen if c=="Window.IsActive(fullscreenvideo)" else False))
+                xbmc=types.SimpleNamespace(getCondVisibility=lambda c: fullscreen if c=="Window.IsActive(fullscreenvideo)" else False,
+                                          log=lambda *a:None, LOGWARNING=1))
         exec(compile(ast.Module(body=nodes,type_ignores=[]),"service.py","exec"),ns)
         p._close_intro_dialog=lambda:ns["_close_intro_dialog"](p)
         p._dispose_intro=lambda:ns["_dispose_intro"](p)

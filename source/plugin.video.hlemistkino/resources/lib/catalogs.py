@@ -298,6 +298,40 @@ def search_tv_shows(query, key, page=1):
         })
     return items, page < int(data.get('total_pages', 1))
 
+def search_movies(query, key, page=1):
+    """Find movie metadata by title; optional trailing year disambiguates remakes."""
+    import re
+    query = str(query or "").strip()
+    if not query:
+        return [], False
+    if not key:
+        raise CatalogError("Vyhledávání filmů potřebuje TMDb klíč.")
+    # A trailing number can be part of a real title (e.g. "Film 1984").
+    # Only an explicitly parenthesized year is a filter on the first request.
+    match = re.fullmatch(r"(.+?)\s+\((18\d{2}|19\d{2}|20\d{2})\)", query)
+    params = {"query": match.group(1).strip() if match else query,
+              "page": max(1, int(page or 1)), "include_adult": "false"}
+    if match:
+        params["year"] = match.group(2)
+    data = _tmdb("search/movie", key, params)
+    rows, seen = [], set()
+    for row in data.get("results") or []:
+        if not isinstance(row, dict):
+            continue
+        ident = row.get("id")
+        if not ident or str(ident) in seen or row.get("adult") or not row.get("title"):
+            continue
+        if match and str(row.get("release_date") or "")[:4] != match.group(2):
+            continue
+        seen.add(str(ident))
+        rows.append(row)
+    try:
+        more = params["page"] < int(data.get("total_pages") or 1)
+    except (ValueError, TypeError):
+        more = False
+    return _normalize_featured(rows), more
+
+
 def get_imdb_id(kind, tmdb_id, key):
     """Return the numeric IMDb identifier for OpenSubtitles, when TMDb exposes it."""
     if not key or not tmdb_id:
@@ -479,11 +513,18 @@ def get_featured_catalog(mode, page, key, watched=None, era=''):
         rows, seen = [], set()
         max_pages = 5 if kind == 'tv' else 2
         for p in range(1, max_pages + 1):
-            data = _tmdb('discover/' + kind, key, dict(params, page=p))
+            try:
+                data = _tmdb('discover/' + kind, key, dict(params, page=p))
+            except Exception:
+                if rows:
+                    break
+                raise
             results = data.get('results') or []
             for row in results:
-                ident = row.get('id')
-                if ident is None or ident in seen or row.get('adult') or not (row.get('title') or row.get('name')):
+                if not isinstance(row, dict):
+                    continue
+                ident = str(row.get('id') or '')
+                if not ident or ident in seen or row.get('adult') or not (row.get('title') or row.get('name')):
                     continue
                 if excluded and any(g in excluded for g in (row.get('genre_ids') or [])):
                     continue
@@ -491,7 +532,11 @@ def get_featured_catalog(mode, page, key, watched=None, era=''):
                 rows.append(row)
                 if len(rows) == 30:
                     return _normalize_featured(rows), False
-            if not results or p >= (data.get('total_pages') or max_pages):
+            try:
+                last_page = int(data.get('total_pages') or max_pages)
+            except (TypeError, ValueError):
+                last_page = max_pages
+            if not results or p >= last_page:
                 break
         return _normalize_featured(rows), False
 

@@ -14,7 +14,7 @@ import xbmcgui
 import xbmcplugin
 import xbmcaddon
 from resources.lib.providers import search_all, estimated_bitrate, fmt_size, fmt_duration, duration_seconds, is_playable, webshare_login, webshare_resolve, fastshare_login, fastshare_cookie_suffix, fastshare_top, fastshare_search, hellspy_resolve
-from resources.lib.catalogs import get_catalog, get_music_catalog, get_featured_catalog, get_tv_show, get_tv_season, get_movie_search_titles, search_tv_shows, get_imdb_id, CatalogError
+from resources.lib.catalogs import search_movies, get_catalog, get_music_catalog, get_featured_catalog, get_tv_show, get_tv_season, get_movie_search_titles, search_tv_shows, get_imdb_id, CatalogError
 from resources.lib import probe as probe_mod
 from resources.lib import ratings as ratings_mod
 from resources.lib import qr as qr_mod
@@ -120,7 +120,8 @@ def search_prompt(section):
     keyboard = xbmc.Keyboard("", title)
     keyboard.doModal()
     if keyboard.isConfirmed() and keyboard.getText().strip():
-        xbmc.executebuiltin("Container.Update(%s)" % url_for(action="search", q=keyboard.getText().strip(), section=section, hist="1"))
+        action = "movie_search" if section == "movies" else "search"
+        xbmc.executebuiltin("Container.Update(%s)" % url_for(action=action, q=keyboard.getText().strip(), section=section, hist="1"))
 
 
 def _profile_root():
@@ -849,7 +850,8 @@ def search_menu(section):
 def show_history(section):
     for i in load_history():
         if i.get("section") == section or (section == "all" and i.get("section") in ("movies", "series")):
-            add_folder(i.get("name") or i["q"], action="search", q=i["q"], section=i["section"], hist="1")
+            action = "movie_search" if i["section"] == "movies" else "search"
+            add_folder(i.get("name") or i["q"], action=action, q=i["q"], section=i["section"], hist="1")
 
 
 def filter_prompt(section):
@@ -1085,8 +1087,8 @@ def check_addon_update():
     current = ADDON.getAddonInfo("version")
     try:
         latest, newer = check_version(current)
-        message = "Nainstalováno: %s\nNejnovější balíček na GitHubu: %s\n" % (current, latest)
-        message += ("Nová verze je dostupná. Aktualizaci proveďte přes repozitář Kodi." if newer else "Novější balíček nebyl nalezen.")
+        message = "Nainstalováno: %s\nNejnovější verze v repozitáři Kodi: %s\n" % (current, latest)
+        message += ("Nová verze je dostupná. Kodi ji nainstaluje podle nastavení aktualizací." if newer else "Novější balíček nebyl nalezen.")
     except Exception:
         message = "Kontrola aktualizací se nezdařila. Zkuste to později."
     xbmcgui.Dialog().ok("Hlemist.kino – aktualizace", message)
@@ -1850,6 +1852,42 @@ def _season_episode_file_counts(show_name, season_number, tmdb_id=""):
     return counts
 
 
+def show_movie_search(params):
+    """Movie metadata first; selection preserves the catalogue identity."""
+    query = (params.get("q") or "").strip()
+    if not query:
+        add_info("Zadej název filmu", "Vyhledávání zobrazuje jednotlivé filmy.")
+        add_folder("⌂ Návrat do menu", action="home")
+        return True
+    if params.get("hist") == "1":
+        add_history(query, "movies", query)
+    page = _page_number(params.get("page"))
+    try:
+        items, more = search_movies(query, tmdb_key(), page)
+    except Exception as exc:
+        xbmcgui.Dialog().ok("Hlemist.kino", "Filmy se nepodařilo vyhledat: %s" % safe_error(exc))
+        return False
+    if not items:
+        add_info("Film nenalezen", "Zkus český či originální název, případně rok vydání v závorce.")
+    for item in items:
+        title = item["name"]
+        year = item.get("year", "")
+        label = title + (" (%s)" % year if year else "")
+        li = xbmcgui.ListItem(label=label)
+        if item.get("poster"):
+            li.setArt({"poster": item["poster"], "thumb": item["poster"]})
+        set_info(li, {"title": title, "plot": item.get("plot", ""), "mediatype": "movie",
+                      "year": year})
+        xbmcplugin.addDirectoryItem(HANDLE, url_for(
+            action="search", q=title + (" " + year if year else ""), section="movies",
+            name=label, strict="1", title=title, original_title=item.get("original_name", ""),
+            tmdb_id=item["tmdb_id"], year=year, poster=item.get("poster", ""),
+            plot=item.get("plot", "")), li, True)
+    add_pagination_navigation({"action": "movie_search", "q": query, "section": "movies"}, page, more)
+    xbmcplugin.setContent(HANDLE, "movies")
+    return True
+
+
 def show_series_search(params):
     """Show matching TV series first; the next screen is seasons, then episodes."""
     query = (params.get("q") or "").strip()
@@ -2164,7 +2202,8 @@ def show_catalog(params):
         xbmc.log("Hlemist.kino katalog: %s" % safe_error(exc), xbmc.LOGWARNING)
         xbmcgui.Dialog().ok("Hlemist.kino", "Katalog se nepodařilo načíst: %s" % safe_error(exc))
         return False
-    if section in ("movies", "series") and (ADDON.getSetting("show_ratings") != "false" or params.get("sort_csfd") == "1") and items:
+    fast_chart = params.get("featured") in ("weekly_movies", "weekly_series", "monthly_movies", "monthly_series")
+    if section in ("movies", "series") and (ADDON.getSetting("show_ratings") != "false" or params.get("sort_csfd") == "1") and items and (not fast_chart or params.get("sort_csfd") == "1"):
         try:
             items = ratings_mod.enrich(items, section, tmdb_key(), ADDON.getSetting("omdb_api_key"),
                                        (ADDON.getSetting("show_csfd") != "false" or params.get("sort_csfd") == "1"),
@@ -2195,10 +2234,17 @@ def show_catalog(params):
         xbmcgui.Dialog().notification("Pro tebe", "Momentálně nejsou dostupné žádné tipy. Zkus to později.", xbmcgui.NOTIFICATION_INFO, 5000)
     if params.get("featured") in ("reality_cz", "reality_other") and not items and not more:
         add_info("Žádné další reality show", "V této kategorii už nejsou další pořady.")
+    if fast_chart and not items:
+        add_info("Žebříček je nyní prázdný", "Katalog nevrátil odpovídající tituly. Zkus později.")
     states = viewing_index(load_completed(), load_progress())
     for item in items:
         label = item["name"] + (" (%s)" % item["year"] if item["year"] else "")
         rtext = ratings_mod.label_text(item) if section in ("movies", "series") else ""
+        if fast_chart and not rtext and ADDON.getSetting("show_ratings") != "false" and item.get("tmdb"):
+            try:
+                rtext = "TMDb %.1f" % float(item["tmdb"])
+            except (TypeError, ValueError):
+                pass
         if rtext:
             label += "  [" + rtext + "]"
         if section == "movies":
@@ -2740,11 +2786,13 @@ def main():
         return
     elif action == "search":
         if params.get("section") == "series" and params.get("files") != "1" and not params.get("season") and not params.get("episode") and not params.get("show_tmdb_id"):
-            show_series_search(params)
+            ok = show_series_search(params) is not False
         else:
             show_search(params)
+    elif action == "movie_search":
+        ok = show_movie_search(params) is not False
     elif action == "series_search":
-        show_series_search(params)
+        ok = show_series_search(params) is not False
     elif action == "tv_seasons":
         ok = show_tv_seasons(params) is not False
     elif action == "tv_episodes":

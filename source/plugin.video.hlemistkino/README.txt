@@ -1,4 +1,4 @@
-HLEMIST.KINO 0.5.0
+HLEMIST.KINO 0.5.1
 Při rozpoznaném CZ/SK zvuku HK nezapíná titulky. Kontrola MP4 čte až 4,75 MiB.
 Úprava filtru názvů a širokoúhlých rozlišení.
 
@@ -6,9 +6,9 @@ Přednost další epizody a sledovanost
 Při dostupném dalším dílu má nabídka další epizody přednost. Obecný skok na konec se v takovém případě nenabízí. Bez značky intra se nabízí pouze výslovně označený posun o 60 s. Skutečné hranice titulků se automaticky nerozpoznávají.
 Ve výběru řad je procento dokončených dílů a souhrn seriálu bez speciálních řad. Zhlédnuté řady jsou žluté. Staré záznamy odstraněné předchozími verzemi nelze obnovit.
 
-HLEMIST.KINO 0.5.0
+HLEMIST.KINO 0.5.1
 
-HLEMIST.KINO – RYCHLÝ NÁVOD (0.5.0; intro beta)
+HLEMIST.KINO – RYCHLÝ NÁVOD (0.5.1; intro beta)
 
 0. Instalace a aktualizace
 Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Samostatný ZIP nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před testem zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.

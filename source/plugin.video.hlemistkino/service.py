@@ -117,6 +117,8 @@ class Player(xbmc.Player):
         self.intro_dialog = None
         self.intro_shown = False
         self.credits_shown = False
+        self.intro_attempts = 0
+        self.credits_attempts = 0
         self.series_skip = False
         self.skip_kind = None
         self.intro_session = None
@@ -142,6 +144,8 @@ class Player(xbmc.Player):
         self.intro_marker = None
         self.intro_shown = False
         self.credits_shown = False
+        self.intro_attempts = 0
+        self.credits_attempts = 0
         self.series_skip = False
         self.skip_kind = None
         self.next_launch = None
@@ -515,6 +519,10 @@ class Player(xbmc.Player):
                 not xbmc.getCondVisibility("Window.IsActive(fullscreenvideo)") or
                 xbmc.getCondVisibility("Window.IsVisible(videoosd)")):
             return
+        attempts = "credits_attempts" if kind == "credits" else "intro_attempts"
+        if getattr(self, attempts, 0) >= 3:
+            return
+        setattr(self, attempts, getattr(self, attempts, 0) + 1)
         try:
             from resources.lib.intro_dialog import IntroDialog
             self.intro_dialog = IntroDialog({"intro": "Přeskočit intro  »", "manual": "Posunout o 60 s  »", "credits": "Na konec videa  »"}[kind])
@@ -634,6 +642,8 @@ class Player(xbmc.Player):
 def run():
     player = Player()
     monitor = xbmc.Monitor()
+    from resources.lib.startup_update import StartupUpdate
+    updater = StartupUpdate(xbmc)
     import threading
     import news_service
     news_thread = threading.Thread(target=news_service.run, name="HlemistNews", daemon=True)
@@ -644,7 +654,8 @@ def run():
             if player.isPlaying() and not player.owned_key:
                 player.attach_current()
             for name, tick in (("next", player.tick_next_episode),
-                               ("intro", player.tick_intro), ("rating", player.tick_rating)):
+                               ("intro", player.tick_intro), ("rating", player.tick_rating),
+                               ("update", updater.tick)):
                 try:
                     tick()
                 except Exception as exc:

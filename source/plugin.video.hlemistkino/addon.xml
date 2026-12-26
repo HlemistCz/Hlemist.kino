@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.5.0" provider-name="Hlemist">
+<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.5.1" provider-name="Hlemist">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
@@ -22,6 +22,6 @@
     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
     <website>https://github.com/HlemistCz/Hlemist.kino</website>
     <source>https://github.com/HlemistCz/Hlemist.kino</source>
-    <news>Opravy vyhledávání filmů, širokoúhlého rozlišení, titulků a kontroly stop HellSpy a MP4. Přehled zhlédnutých řad, zálohy profilů a QR vyhledávání na ČSFD.</news>
+    <news>Stabilizace: kontrola repozitáře při neaktivním přehrávání, vyhledávání filmů podle katalogu, odolnější žebříčky TOP 30 a navigace mezi stránkami.</news>
   </extension>
 </addon>

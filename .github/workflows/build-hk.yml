@@ -55,6 +55,22 @@ jobs:
             zip -q -X -r "$output" plugin.video.hlemistkino
           )
           git add packages/plugin.video.hlemistkino-0.4.4.52.zip
+      - name: Verify current HK source
+        if: hashFiles('source/plugin.video.hlemistkino/addon.xml') != ''
+        run: |
+          set -euo pipefail
+          root="$PWD/source/plugin.video.hlemistkino"
+          for test in test_051_stabilization.py test_051_navigation.py test_backup_rating_0494.py test_language_news.py test_parental.py test_profile_admin.py test_profile_ui_release.py test_profiles.py test_intro_small_dialog.py test_legacy_audit.py test_stability_0494.py; do
+            PYTHONDONTWRITEBYTECODE=1 python3 "tests/$test" "$root"
+          done
+          python3 - "$root" <<'PYCODE'
+          import ast, pathlib, sys, xml.etree.ElementTree as ET
+          root = pathlib.Path(sys.argv[1])
+          for p in root.rglob('*.py'):
+              ast.parse(p.read_bytes(), str(p))
+          for p in root.rglob('*.xml'):
+              ET.parse(p)
+          PYCODE
       - name: Build HK package from versioned source (when present)
         run: |
           set -euo pipefail

@@ -1,9 +1,11 @@
 """Read-only release check; no installation or credential transmission."""
-import json
+import hashlib
+import xml.etree.ElementTree as ET
 import re
 from urllib.request import urlopen, Request
 
-URL = 'https://api.github.com/repos/HlemistCz/Hlemist.kino/contents/packages?ref=main'
+BASE_URL = 'https://hlemistcz.github.io/Hlemist.kino/'
+URL = BASE_URL + 'addons.xml'
 PATTERN = re.compile(r'plugin\.video\.hlemistkino-(\d+(?:\.\d+){1,3})\.zip\Z')
 
 def version_key(value):
@@ -22,14 +24,24 @@ def latest_version(entries):
         raise ValueError('No packages')
     return max(versions, key=version_key)
 
-def check_version(current):
-    request = Request(URL, headers={'User-Agent':'HlemistKino-update-check', 'Accept':'application/vnd.github+json'})
+def _read(url, limit):
+    request = Request(url, headers={"User-Agent": "HlemistKino-update-check",
+                                    "Cache-Control": "no-cache"})
     with urlopen(request, timeout=8) as response:
-        raw = response.read(2000001)
-    if len(raw) > 2000000:
-        raise ValueError('Response too large')
-    entries = json.loads(raw)
-    if not isinstance(entries, list):
-        raise ValueError('Invalid package listing')
-    latest = latest_version(entries)
+        raw = response.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError("Response too large")
+    return raw
+
+def check_version(current):
+    # Read the same public index as Kodi, not the staging packages directory.
+    raw = _read(URL, 2000000)
+    checksum = _read(BASE_URL + "checksum.txt", 1024).decode("ascii").strip().lower()
+    if not re.fullmatch(r"[a-f0-9]{64}", checksum) or hashlib.sha256(raw).hexdigest() != checksum:
+        raise ValueError("Repository index checksum mismatch")
+    root = ET.fromstring(raw)
+    nodes = root.findall("./addon[@id='plugin.video.hlemistkino']")
+    if len(nodes) != 1:
+        raise ValueError("Invalid repository index")
+    latest = nodes[0].attrib["version"]
     return latest, version_key(latest) > version_key(current)

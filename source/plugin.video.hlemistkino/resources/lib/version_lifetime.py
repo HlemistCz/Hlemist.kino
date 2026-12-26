@@ -1,6 +1,6 @@
 """Offline release lifetime; enforcement disabled until updates are verified."""
 from datetime import date, timedelta
-RELEASE_DATE = date(2026, 12, 26)
+RELEASE_DATE = date(2026, 12, 27)
 VALID_DAYS = 180
 EXPIRY_DATE = RELEASE_DATE + timedelta(days=VALID_DAYS)
 ENFORCE_EXPIRY = False

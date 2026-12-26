@@ -12,7 +12,8 @@ from resources.lib import catalogs, ratings, providers, subtitles, maintenance, 
 def function(name,**ns):
     tree=ast.parse((ROOT/"default.py").read_text())
     node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name==name)
-    exec(compile(ast.Module(body=[node],type_ignores=[]),"default.py","exec"),ns)
+    helper=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=="_page_number" and n.name!=name]
+    exec(compile(ast.Module(body=helper+[node],type_ignores=[]),"default.py","exec"),ns)
     return ns[name]
 
 class Legacy(unittest.TestCase):

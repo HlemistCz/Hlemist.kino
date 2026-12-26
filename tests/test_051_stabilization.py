@@ -1,0 +1,223 @@
+"""Offline release checks for HK 0.5.1; no accounts or network."""
+import ast
+import json
+import pathlib
+import sys
+import types
+import unittest
+from unittest.mock import Mock, patch
+
+ROOT = pathlib.Path(sys.argv.pop(1) if len(sys.argv)>1 else "source/plugin.video.hlemistkino").resolve()
+sys.path.insert(0, str(ROOT))
+from resources.lib import catalogs
+from resources.lib.startup_update import StartupUpdate
+
+TREE = ast.parse((ROOT / "default.py").read_text())
+SERVICE = ast.parse((ROOT / "service.py").read_text())
+
+def fn(name, ns, tree=TREE):
+    node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == name)
+    exec(compile(ast.Module(body=[node],type_ignores=[]), "<fixture>", "exec"), ns)
+    return ns[name]
+
+class Kodi:
+    LOGWARNING=2
+    LOGINFO=1
+    def __init__(self, mode=0):
+        self.mode=mode
+        self.playing=False
+        self.calls=[]
+    def Player(self): return self
+    def isPlaying(self): return self.playing
+    def executeJSONRPC(self, raw):
+        request=json.loads(raw)
+        assert request["method"]=="Settings.GetSettingValue"
+        assert request["params"]["setting"]=="general.addonupdates"
+        return json.dumps({"result":{"value":self.mode}})
+    def executebuiltin(self, command): self.calls.append(command)
+    def log(self,*args): pass
+
+class StartupTests(unittest.TestCase):
+    def test_wait_playback_and_once(self):
+        kodi=Kodi()
+        now=[0]
+        update=StartupUpdate(kodi,clock=lambda:now[0])
+        self.assertFalse(update.tick())
+        now[0]=20
+        kodi.playing=True
+        self.assertFalse(update.tick())
+        kodi.playing=False
+        self.assertTrue(update.tick())
+        self.assertFalse(update.tick())
+        self.assertEqual(kodi.calls,["UpdateAddonRepos"])
+
+    def test_notify_mode_is_preserved(self):
+        kodi=Kodi(1)
+        self.assertTrue(StartupUpdate(kodi,delay=0).tick())
+        self.assertEqual(kodi.calls,["UpdateAddonRepos"])
+
+    def test_never_and_invalid_settings_never_override(self):
+        for mode in (2,None,False,"0",9):
+            with self.subTest(mode=mode):
+                kodi=Kodi(mode)
+                update=StartupUpdate(kodi,delay=0)
+                self.assertFalse(update.tick())
+                self.assertTrue(update.done)
+                self.assertFalse(kodi.calls)
+
+    def test_failure_does_not_repeat(self):
+        kodi=Kodi()
+        kodi.executebuiltin=Mock(side_effect=RuntimeError("offline"))
+        update=StartupUpdate(kodi,delay=0)
+        self.assertFalse(update.tick())
+        self.assertFalse(update.tick())
+        kodi.executebuiltin.assert_called_once()
+
+    def test_invalid_rpc_fails_closed(self):
+        kodi=Kodi()
+        kodi.executeJSONRPC=lambda raw:"invalid"
+        update=StartupUpdate(kodi,delay=0)
+        self.assertFalse(update.tick())
+        self.assertTrue(update.done)
+        self.assertFalse(kodi.calls)
+
+    def test_real_service_run_wires_update_independently(self):
+        monitor=Mock()
+        monitor.abortRequested.return_value=False
+        monitor.waitForAbort.return_value=True
+        player=Mock()
+        player.isPlaying.return_value=False
+        updater=Mock()
+        kodi=Mock(Monitor=lambda:monitor)
+        news=types.ModuleType("news_service")
+        news.run=lambda:None
+        ns={"Player":lambda:player,"xbmc":kodi}
+        with patch.dict(sys.modules,{"news_service":news}), patch("resources.lib.startup_update.StartupUpdate",return_value=updater):
+            fn("run",ns,SERVICE)()
+        updater.tick.assert_called_once()
+        player.tick_next_episode.assert_called_once()
+        player.tick_intro.assert_called_once()
+        player.tick_rating.assert_called_once()
+        player.retry_pending.assert_called_once()
+
+class PublicIndexTests(unittest.TestCase):
+    def test_check_reads_published_index_and_rejects_mismatch(self):
+        import hashlib
+        from resources.lib import updates
+        raw=b'<addons><addon id="plugin.video.hlemistkino" version="0.5.1"/></addons>'
+        with patch.object(updates,"_read",side_effect=[raw,hashlib.sha256(raw).hexdigest().encode()]):
+            self.assertEqual(updates.check_version("0.5.0"),("0.5.1",True))
+        with patch.object(updates,"_read",side_effect=[raw,b"0"*64]):
+            with self.assertRaises(ValueError):
+                updates.check_version("0.5.0")
+
+
+class IntroStabilityTests(unittest.TestCase):
+    def test_dialog_constructor_failure_is_bounded_and_never_seeks(self):
+        node=next(n for n in ast.walk(SERVICE) if isinstance(n,ast.FunctionDef) and n.name=="tick_intro")
+        player=types.SimpleNamespace(series_skip=True,resume_target=0,viewer_current=lambda:True,
+            viewer_is_child=lambda:False,_video_sample=lambda:(30,1800),intro_marker={"start":25,"end":75},
+            viewer="main",owned_key="fixture",next_item=None,intro_dialog=None,intro_shown=False,
+            credits_shown=False,intro_attempts=0,credits_attempts=0,next_dialog=None,next_launch=None,
+            _close_intro_dialog=Mock(),seekTime=Mock())
+        intro_osd=Mock()
+        intro_osd.data.return_value={"available":True}
+        ns={"ADDON":Mock(getSetting=lambda k:"true"),"intro_osd":intro_osd,
+            "xbmcgui":Mock(),"xbmc":Mock(getCondVisibility=lambda k:k=="Window.IsActive(fullscreenvideo)")}
+        exec(compile(ast.Module(body=[node],type_ignores=[]),"<fixture>","exec"),ns)
+        mod=types.ModuleType("resources.lib.intro_dialog")
+        mod.IntroDialog=Mock(side_effect=RuntimeError("fixture"))
+        with patch.dict(sys.modules,{"resources.lib.intro_dialog":mod}):
+            for _ in range(7):
+                ns["tick_intro"](player)
+        self.assertEqual(mod.IntroDialog.call_count,3)
+        player.seekTime.assert_not_called()
+
+
+class CatalogTests(unittest.TestCase):
+    def test_movie_search_metadata_year_and_deduplication(self):
+        row={"id":1,"title":"Příklad","release_date":"1999-02-01"}
+        data={"results":[row,dict(row),dict(row,id=2,release_date="2000-02-01"),
+                         dict(row,id=3,adult=True),{}],"total_pages":"2"}
+        with patch.object(catalogs,"_tmdb",return_value=data) as api:
+            items,more=catalogs.search_movies("Příklad (1999)","fixture")
+        self.assertEqual([x["tmdb_id"] for x in items],[1])
+        self.assertTrue(more)
+        self.assertEqual(api.call_args.args[0],"search/movie")
+        self.assertEqual(api.call_args.args[2]["query"],"Příklad")
+        self.assertEqual(api.call_args.args[2]["year"],"1999")
+
+    def test_title_ending_in_number_is_not_a_year_filter(self):
+        with patch.object(catalogs,"_tmdb",return_value={"results":[]}) as api:
+            catalogs.search_movies("Příklad 1984","fixture")
+        self.assertEqual(api.call_args.args[2]["query"],"Příklad 1984")
+        self.assertNotIn("year",api.call_args.args[2])
+
+    def test_movie_search_no_key(self):
+        with self.assertRaises(catalogs.CatalogError):
+            catalogs.search_movies("Příklad","")
+        self.assertEqual(catalogs.search_movies("",""),([],False))
+
+    def test_movie_search_is_metadata_first(self):
+        opened=[]; nav=[]
+        item={"name":"Příklad","year":"1999","tmdb_id":51,"original_name":"Example","poster":"fixture"}
+        li=Mock()
+        ns={"add_info":Mock(),"add_folder":Mock(),"add_history":Mock(),"tmdb_key":lambda:"fixture",
+            "search_movies":lambda *a:([item],True),"xbmcgui":types.SimpleNamespace(ListItem=lambda **kw:li),
+            "xbmcplugin":types.SimpleNamespace(addDirectoryItem=lambda h,route,*a:opened.append(route),setContent=Mock()),
+            "HANDLE":1,"url_for":lambda **q:q,"set_info":Mock(),
+            "add_pagination_navigation":lambda *a:nav.append(a)}
+        fn("_page_number",ns)
+        self.assertTrue(fn("show_movie_search",ns)({"q":"Příklad","hist":"1"}))
+        self.assertEqual(opened[0]["tmdb_id"],51)
+        self.assertEqual(opened[0]["strict"],"1")
+        self.assertEqual(nav[0][0]["action"],"movie_search")
+        ns["add_history"].assert_called_once()
+
+    def test_monthly_tv_filters_backfill_and_deduplicate(self):
+        def api(path,key,params):
+            p=params["page"]
+            return {"results":[{"id":"1000","name":"Talk","genre_ids":[10767]},
+                {"id":"2000","name":"Reality","genre_ids":[10764]},
+                {"id":"1","name":"Repeated","genre_ids":[18]}]+[
+                {"id":p*100+i,"name":str(p*100+i),"genre_ids":[18]} for i in range(12)],
+                   "total_pages":"5"}
+        with patch.object(catalogs,"_tmdb",side_effect=api) as get:
+            rows,more=catalogs.get_featured_catalog("monthly_series",1,"fixture")
+        self.assertEqual(len(rows),30)
+        self.assertEqual(len(set(str(x["tmdb_id"]) for x in rows)),30)
+        self.assertFalse(more)
+        self.assertFalse(any(x["name"] in ("Talk","Reality") for x in rows))
+        self.assertEqual(get.call_count,3)
+
+    def test_later_chart_page_failure_keeps_first_page(self):
+        data={"results":[{"title":"Test","id":9}],"total_pages":2}
+        with patch.object(catalogs,"_tmdb",side_effect=[data,OSError("offline")]):
+            rows,more=catalogs.get_featured_catalog("monthly_movies",1,"fixture")
+        self.assertEqual(rows[0]["tmdb_id"],9)
+        self.assertFalse(more)
+        with patch.object(catalogs,"_tmdb",side_effect=OSError("offline")):
+            with self.assertRaises(OSError):
+                catalogs.get_featured_catalog("monthly_movies",1,"fixture")
+
+    def test_top30_directory_does_not_wait_for_external_ratings(self):
+        row={"name":"Příklad","year":"2020","tmdb_id":3,"tmdb":8.0}
+        ratings=Mock()
+        ratings.label_text.return_value=""
+        ratings.detail_text.return_value=""
+        li=Mock()
+        kodi_plugin=Mock()
+        ns={"get_featured_catalog":lambda *a:([row],False),"tmdb_key":lambda:"fixture",
+            "load_watched":lambda:[],"load_completed":lambda:[],"load_progress":lambda:[],
+            "viewing_index":lambda *a:{},"viewing_label":lambda label,state:label,
+            "viewing_key":lambda *a:None,"ADDON":Mock(getSetting=lambda k:"true"),
+            "ratings_mod":ratings,"xbmcgui":Mock(ListItem=lambda **kw:li),"xbmcplugin":kodi_plugin,
+            "HANDLE":1,"set_info":Mock(),"url_for":lambda **q:q,"add_info":Mock(),
+            "add_pagination_navigation":Mock()}
+        fn("_page_number",ns)
+        self.assertTrue(fn("show_catalog",ns)({"section":"series","featured":"monthly_series"}))
+        ratings.enrich.assert_not_called()
+        kodi_plugin.addDirectoryItem.assert_called_once()
+
+if __name__=="__main__":
+    unittest.main(verbosity=2)

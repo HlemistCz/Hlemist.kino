@@ -1,6 +1,18 @@
 # Hlemist.kino – přehled změn
 
-Veřejný katalog: **0.4.9.2**. [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
+Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
+
+## 0.5.1 – stabilizační vydání (27. 12. 2026)
+- Kodi požádá o standardní kontrolu repozitářů po 20 s od startu služby; při přehrávání odloží kontrolu, při vypnutých aktualizacích ji neprovádí. Žádné přímé stahování ani změna nastavení Kodi.
+- Diagnostika porovnává skutečný veřejný katalog Kodi s jeho SHA-256, nikoliv seznam pracovních balíčků.
+- Ruční hledání filmu otevře katalog titulů; výběr zachovává identitu, název a rok. Rok filtru lze zadat v závorce.
+- TOP 10 / TOP 30 nezdržují externí hodnocení po jednotlivých položkách. Zachováno pořadí podle TMDb, filtrování seriálů a částečný výsledek při chybě další stránky.
+- Opravené stránkování, bezpečné ukončení pokusů o zobrazení intra a zachování priorit dialogů.
+- Offline regresní testy jsou součástí sestavování. Android TV, reálné přehrávání a přechod mezi skutečně vydanými verzemi zbývá ověřit na zařízení.
+- První přechod z 0.5.0 může vyžadovat ruční kontrolu aktualizace; nový spouštěcí mechanismus se aktivuje až po instalaci 0.5.1.
+
+## 0.5.0 – veřejné vydání (26. 12. 2026)
+- Úpravy vyhledávání, širokoúhlého rozlišení, jazykových stop, titulků a QR hodnocení.
 
 ## 0.4.9.2 – veřejné vydání (intro beta, 26. 12. 2026)
 - Malé tlačítko Přeskočit intro vpravo dole, jednorázově během označeného úseku; potvrzení OK/dotykem, Zpět zavře bez skoku.

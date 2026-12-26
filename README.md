@@ -10,8 +10,8 @@ Hlemist.kino (HK) je komunitní doplněk pro procházení filmů a seriálů. Na
 
 ## Aktuální stav
 
-- **Veřejná verze 0.5.0** · [Stáhnout ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.0.zip) · [Návod k přehrávání](./docs-dev/NAVOD-prehravani-049.md)
-- Vylepšené porovnávání názvů filmů, rozpoznávání širokoúhlého videa, volba titulků při dabingu a čtení jazykových stop MP4.
+- **Verze 0.5.1 (ověřte dostupnost v katalogu výše)** · [Stáhnout ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.1.zip) · [Návod k přehrávání](./docs-dev/NAVOD-prehravani-049.md)
+- Stabilizační vydání: nativní kontrola aktualizací po startu, hledání filmů přes katalog, TOP 30 bez čekání na externí hodnocení a stabilnější navigace. Na skutečné TV je nutné funkce ověřit.
 - [Přehled změn](./CHANGELOG.md) · [Audit všech verzí a regresí](./docs-dev/AUDIT-2026-12-26.md) · [Plán vývoje](./ROADMAP.md) · [Podrobný návod k profilům a dětskému kinu](./docs-dev/NAVOD-rodinne-profily.md)
 
 Aktualizaci získáte přes repozitář Hlemist.kino v Kodi. Dětské kino a přeskočení intra zůstávají v beta režimu. Pro OpenSubtitles podle potřeby zadejte vlastní API klíč.
