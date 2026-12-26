@@ -11,7 +11,7 @@ Hlemist.kino (HK) je komunitní doplněk pro procházení filmů a seriálů. Na
 ## Aktuální stav
 
 - **Veřejná verze:** 0.4.9.2 (automatická aktualizace z repozitáře; dětské kino a přeskočení intra jsou beta funkce). Malé tlačítko Přeskočit intro; značky vyžadují kompatibilní skin. [Návod: přeskočení intra a další epizoda](./docs-dev/NAVOD-prehravani-049.md).
-- [Přehled změn](./CHANGELOG.md) · [Plán vývoje](./ROADMAP.md) · [Podrobný návod k profilům a dětskému kinu](./docs-dev/NAVOD-rodinne-profily.md)
+- [Přehled změn](./CHANGELOG.md) · [Audit všech verzí a regresí](./docs-dev/AUDIT-2026-12-26.md) · [Plán vývoje](./ROADMAP.md) · [Podrobný návod k profilům a dětskému kinu](./docs-dev/NAVOD-rodinne-profily.md)
 
 Rodinné profily zůstávají dostupné. Z verze 0.4.8.4 lze aktualizovat na 0.4.9.2. Máte-li již ruční testovací ZIP 0.4.9.2, stejné číslo verze se znovu automaticky nenabídne. V novém veřejném balíčku nejsou předvyplněné žádné přihlašovací údaje ani API klíče; pro OpenSubtitles podle potřeby zadejte vlastní API klíč. Vizuální chování malé nabídky intra na skutečném zařízení zatím nebylo ověřeno.
 
