@@ -8,6 +8,14 @@ Hlemist.kino (HK) je komunitní doplněk pro procházení filmů a seriálů. Na
 
 [Instalační soubory](https://hlemistcz.github.io/Hlemist.kino/) · [Aktuální verze v katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml) · [Nahlásit chybu](https://github.com/HlemistCz/Hlemist.kino/issues)
 
+## Aktuální stav
+
+- **Veřejná verze:** 0.4.7 (automatická aktualizace z repozitáře).
+- **Testovací verze:** 0.4.8.4 (ruční ZIP od autora, zatím není v automatickém katalogu).
+- [Přehled změn](./CHANGELOG.md) · [Plán vývoje](./ROADMAP.md) · [Podrobný návod k profilům a dětskému kinu](./docs-dev/NAVOD-rodinne-profily.md)
+
+Rodinné profily, dětské kino a jejich správa patří do testovací řady 0.4.8. Pokud máte veřejnou verzi 0.4.7, tyto položky ještě neuvidíte.
+
 ## Instalace přímo v Kodi
 
 ### 1. Přidejte zdroj
@@ -52,6 +60,14 @@ Na zařízení s prohlížečem otevřete [seznam aktuálních ZIPů](https://hl
 4. Vyberte **Filmy** nebo **Seriály**, otevřete titul a u seriálu zvolte řadu a epizodu. Vyberte zdroj, ke kterému máte oprávněný přístup.
 
 Hlemist.kino neposkytuje účty ani videosoubory. Dostupnost přehrávání závisí na zvolené službě a vašem účtu.
+
+## Rodinné profily a dětské kino (testovací řada 0.4.8)
+
+V hlavním menu otevřete **Profil: Hlavní**, případně Nastavení a diagnostika → Rodinné profily. Správa je i v nastavení doplňku a v průvodci. Každý profil má vlastní historii, rozkoukané pořady, zhlédnuté, Můj seznam a doporučení. Účty a technické nastavení jsou společné. Lze přejmenovat profil, archivovat jej bez smazání dat a obnovit jej.
+
+Dětský profil zobrazuje pouze konkrétní soubory WebShare nebo HellSpy, které rodič osobně zkontroloval a schválil. Návrat do dospělého profilu vyžaduje šestimístný PIN. Při pěti chybných pokusech se přístup na pět minut uzamkne. FastShare ani automatické věkové hodnocení zatím nejsou v dětském režimu podporovány. Jde o omezení uvnitř HK, nikoli ochranu celého Kodi.
+
+[Jak založit profil, schválit soubor, změnit PIN a řešit problémy](./docs-dev/NAVOD-rodinne-profily.md).
 
 ## 🔄 Aktualizace a 180denní platnost verze
 
