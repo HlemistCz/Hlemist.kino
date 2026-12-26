@@ -12,7 +12,7 @@
      <website>https://github.com/HlemistCz/Hlemist.kino</website>
      <source>https://github.com/HlemistCz/Hlemist.kino</source>
 -    <news>ČSFD: rozšířené rozpoznávání odkazů a kratší cache neúspěšných výsledků.</news>
-+    <news>Testovací sestavení: odolnější aktualizace jazykových novinek a přesný výchozí jazykový filtr.</news>
++    <news>Odolnější aktualizace jazykových novinek, přesný výchozí jazykový filtr a oprava nastavení WebShare.</news>
    </extension>
  </addon>
 \ No newline at end of file
