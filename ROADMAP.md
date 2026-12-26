@@ -36,11 +36,11 @@ Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. 
 - [ ] Ověřit, že údaje z jiného profilu neprosakují do dětského profilu a že přímé otevření položky neobchází filtr. Ochrana platí uvnitř HK, nikoli pro celé Kodi.
 
 ## 0.4.9 – testovací etapa
-- [x] Ruční čas intra po řadách a profilech; potvrzovaný skok, žádná automatická detekce.
+- [x] Ruční čas intra po řadách a profilech; od 0.4.9.1 bez dialogu; explicitní rychlý skok, žádná automatická detekce.
 - [x] Nabídka další epizody přibližně minutu před koncem s potvrzením výběru zdroje.
 - [x] Volby Přehrávání v nastavení, blokování v dětském režimu.
 - [x] Aktualizace README, nápovědy, přehledu změn a [návodu k přehrávání](docs-dev/NAVOD-prehravani-049.md).
-- [ ] Reálný test přehrávání a ovládání dialogu na Kodi.
+- [ ] Integrace značek pro konkrétní skin a reálný test časové osy, rychlého skoku a ovladače na Kodi.
 - [ ] Automatické rozpoznání intra bez ručních časů (budoucí rozšíření; zatím není podporované).
 
 ## Povinná dokumentace každé verze
