@@ -1,6 +1,6 @@
 # Hlemist.kino – plán vývoje
 
-Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. Každá verze nejprve projde testem, až poté aktualizací veřejného repozitáře Kodi.
+Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. Každá verze nejprve projde automatickými testy, až poté aktualizací veřejného repozitáře Kodi. Reálné testy na zařízení jsou vedeny samostatně.
 
 | Verze | Cíl |
 |---|---|
@@ -20,7 +20,7 @@ Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. 
 - [ ] Audit citlivých údajů: do veřejného ZIP nesmí přijít uživatelská data, tokeny, hesla ani privátní API klíče.
 - [ ] Experimentální integrace kra.sk zůstává oddělená do ověření dokumentovaného a povoleného přístupu.
 
-## 0.4.8 – testovací řada (0.4.8.4)
+## 0.4.8 – veřejně vydáno jako 0.4.8.4 (dětské kino beta)
 - [x] Výběr a přepínání profilů (lokálně v Kodi).
 - [x] Oddělit historii, rozkoukané tituly, zhlédnuté, oblíbené a doporučení.
 - [ ] Oddělit budoucí vlastní osobní hodnocení; externí katalogová hodnocení jsou společná.
