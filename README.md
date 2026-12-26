@@ -10,11 +10,10 @@ Hlemist.kino (HK) je komunitní doplněk pro procházení filmů a seriálů. Na
 
 ## Aktuální stav
 
-- **Veřejná verze:** 0.4.7 (automatická aktualizace z repozitáře).
-- **Testovací verze:** 0.4.8.4 (ruční ZIP od autora, zatím není v automatickém katalogu).
+- **Veřejná verze:** 0.4.8.4 (automatická aktualizace z repozitáře). Dětské kino je beta funkce.
 - [Přehled změn](./CHANGELOG.md) · [Plán vývoje](./ROADMAP.md) · [Podrobný návod k profilům a dětskému kinu](./docs-dev/NAVOD-rodinne-profily.md)
 
-Rodinné profily, dětské kino a jejich správa patří do testovací řady 0.4.8. Pokud máte veřejnou verzi 0.4.7, tyto položky ještě neuvidíte.
+Rodinné profily a jejich správa jsou nově dostupné ve veřejné verzi. Dětské kino je beta funkce. Pokud máte verzi 0.4.7, aktualizujte. Máte-li již testovací 0.4.8.4, stejné číslo verze se znovu automaticky nenabídne; pro aktualizovanou dokumentaci lze nainstalovat veřejný ZIP.
 
 ## Instalace přímo v Kodi
 
@@ -61,7 +60,7 @@ Na zařízení s prohlížečem otevřete [seznam aktuálních ZIPů](https://hl
 
 Hlemist.kino neposkytuje účty ani videosoubory. Dostupnost přehrávání závisí na zvolené službě a vašem účtu.
 
-## Rodinné profily a dětské kino (testovací řada 0.4.8)
+## Rodinné profily a dětské kino (od 0.4.8.4; dětský režim beta)
 
 V hlavním menu otevřete **Profil: Hlavní**, případně Nastavení a diagnostika → Rodinné profily. Správa je i v nastavení doplňku a v průvodci. Každý profil má vlastní historii, rozkoukané pořady, zhlédnuté, Můj seznam a doporučení. Účty a technické nastavení jsou společné. Lze přejmenovat profil, archivovat jej bez smazání dat a obnovit jej.
 
