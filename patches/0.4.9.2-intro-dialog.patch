@@ -1,0 +1,320 @@
+--- a/plugin.video.hlemistkino/README.txt
++++ b/plugin.video.hlemistkino/README.txt
+@@ -25,10 +25,10 @@
+ V Rodinných profilech zvolte Přidat dětský profil a vytvořte šestimístný rodičovský PIN. Zůstanete v dospělém profilu, abyste mohli připravit nabídku. Ve výsledcích vyhledávání otevřete kontextové menu (např. dlouhý stisk OK) konkrétního souboru WebShare nebo HellSpy, který jste osobně zkontrolovali, a zvolte Schválit soubor pro dětské kino. Vyberte dítě a zadejte PIN. V nabídce Rodinné profily → Správa schválených souborů lze schválení odebrat. Poté přepněte na dětský profil. Dítě uvidí pouze schválené položky a může pokračovat ve sledování. K návratu do běžného profilu je potřeba PIN; po pěti chybných pokusech je přístup na pět minut uzamčen. PIN nelze obnovit uvnitř této beta funkce. Nejsou dostupné volné vyhledávání, jiné zdroje, externí titulky ani automatická další epizoda. FastShare zatím nelze schvalovat. Rodič musí zkontrolovat skutečný obsah; automatické věkové hodnocení není součástí této beta funkce. Režim chrání pouze nabídku HK, nikoli celý Kodi, jeho historii, jiná rozšíření nebo zařízení.
+ 
+ 6. Značky intra a další epizoda
+-V nastavení doplňku otevřete Přehrávání a podle potřeby povolte Zobrazovat značky intra (kompatibilní skin) nebo Nabídnout další epizodu.
+-V běžném profilu otevřete seriál, seznam řad a kontextové menu konkrétní řady (např. dlouhý stisk OK). Zvolte Nastavit přeskočení intra. Zadejte ručně začátek i konec ve formátu MM:SS nebo v sekundách (např. 00:25 a 01:15). Časy se ukládají do aktuálního profilu pro jednu řadu; mohou se lišit mezi epizodami či verzemi souborů. Doplněk sám intro nerozpoznává. Během přehrávání se neotevírá žádný dialog k intru. Pro kompatibilní skin poskytuje doplněk žlutě označitelný úsek časové osy; rychlý skok na jeho konec proběhne výhradně na povel uživatele uvnitř intra.
+-Důležité: běžný skin Kodi bez úprav značky HK nezobrazí. V resources/skin-integration/ je experimentální fragment pro vlastní skin odvozený z Estuary a volitelná klávesová zkratka F8; podrobný postup je v README-CS.txt. Doplněk sám skin ani klávesy nemění. Zkratku na TV je nutno přiřadit podle ovladače.
+-Další epizoda: přibližně minutu před koncem (u kratších epizod později) se při dostupných metadatech zobrazí Ano/Ne. Ano ukončí aktuální video a otevře výběr zdroje dalšího dílu; doplněk nepouští zdroj automaticky. Ne ponechá aktuální video. Značky intra i nabídka další epizody jsou v dětském kině vypnuté. Vizuální integrace a ovládání vyžadují reálné ověření na Kodi.
++V nastavení doplňku otevřete Přehrávání a podle potřeby povolte Přeskočení intra a značky, Zobrazit malé tlačítko Přeskočit intro nebo Nabídnout další epizodu.
++V běžném profilu otevřete seriál, seznam řad a kontextové menu konkrétní řady (např. dlouhý stisk OK). Zvolte Nastavit přeskočení intra. Zadejte ručně začátek i konec ve formátu MM:SS nebo v sekundách (např. 00:25 a 01:15). Časy se ukládají do aktuálního profilu pro jednu řadu; mohou se lišit mezi epizodami či verzemi souborů. Doplněk sám intro nerozpoznává. Během označeného intra se při zapnuté volbě zobrazí malé tlačítko Přeskočit intro vpravo dole. Přehrávání pokračuje, dokud nestisknete OK nebo tlačítko na dotykové obrazovce. Zpět nabídku zavře bez skoku. Pokud nic nestisknete, tlačítko samo zmizí na konci intra. Podruhé se při stejném přehrávání neotevře. Pro kompatibilní skin zůstává dostupný žlutě označitelný úsek časové osy.
++Důležité: malé tlačítko nevyžaduje úpravu skinu. Běžný skin Kodi bez úprav značky HK nezobrazí. V resources/skin-integration/ je experimentální fragment pro vlastní skin odvozený z Estuary a volitelná klávesová zkratka F8; podrobný postup je v README-CS.txt. Doplněk sám skin ani klávesy nemění. Zkratku na TV je nutno přiřadit podle ovladače.
++Další epizoda: přibližně minutu před koncem (u kratších epizod později) se při dostupných metadatech zobrazí Ano/Ne. Ano ukončí aktuální video a otevře výběr zdroje dalšího dílu; doplněk nepouští zdroj automaticky. Ne ponechá aktuální video. Značky, tlačítko intra i nabídka další epizody jsou v dětském kině vypnuté. Vzhled malého tlačítka a funkčnost ovladače i vizuální integrace značek vyžadují reálné ověření na Kodi.
+ 
+ 7. Titulky
+ V nastavení povolte nabídku externích titulků. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT.
+@@ -54,6 +54,7 @@
+ 
+ --- HISTORIE VÝVOJE ---
+ 
++0.4.9.2 – Malé tlačítko Přeskočit intro, samostatné nastavení, zachováno značení.
+ 0.4.9.1 – Intro bez dialogu, značky pro kompatibilní skin, rychlý skok na výslovný povel.
+ 0.4.9 – Ručně nastavené intro po řadách a profilech; další epizoda přibližně minutu před koncem.
+ 
+--- a/plugin.video.hlemistkino/addon.xml
++++ b/plugin.video.hlemistkino/addon.xml
+@@ -1,5 +1,5 @@
+ <?xml version='1.0' encoding='utf-8'?>
+-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.9.1" provider-name="Hlemist">
++<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.9.2" provider-name="Hlemist">
+   <requires>
+     <import addon="xbmc.python" version="3.0.0" />
+   </requires>
+@@ -22,6 +22,6 @@
+     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
+     <website>https://github.com/HlemistCz/Hlemist.kino</website>
+     <source>https://github.com/HlemistCz/Hlemist.kino</source>
+-    <news>Testovací verze: intro bez vyskakovacího dialogu, značky pro kompatibilní časovou osu a ruční rychlý skok.</news>
++    <news>Testovací verze: malé tlačítko Přeskočit intro, značky pro kompatibilní časovou osu.</news>
+   </extension>
+ </addon>
+\ No newline at end of file
+--- a/plugin.video.hlemistkino/default.py
++++ b/plugin.video.hlemistkino/default.py
+@@ -1916,7 +1916,7 @@
+                 values.append(intro_markers.seconds(keyboard.getText()))
+             start, end = values
+             intro_markers.validate(start, end)
+-            if not dlg.yesno("Intro této řady", "Použít ručně zadaný čas %s – %s pro tuto řadu? Různé epizody či verze mohou mít intro jinde. Přeskočení je pouze na výslovný povel z kompatibilní lišty nebo klávesové zkratky." %
++            if not dlg.yesno("Intro této řady", "Použít ručně zadaný čas %s – %s pro tuto řadu? Různé epizody či verze mohou mít intro jinde. Přeskočení je pouze na výslovný povel tlačítkem, z kompatibilní lišty nebo klávesovou zkratkou." %
+                             (intro_markers.format_time(start), intro_markers.format_time(end))):
+                 return
+         elif choice != 1 or not current:
+--- a/plugin.video.hlemistkino/resources/help_cs.txt
++++ b/plugin.video.hlemistkino/resources/help_cs.txt
+@@ -23,10 +23,10 @@
+ V Rodinných profilech zvolte Přidat dětský profil a vytvořte šestimístný rodičovský PIN. Zůstanete v dospělém profilu, abyste mohli připravit nabídku. Ve výsledcích vyhledávání otevřete kontextové menu (např. dlouhý stisk OK) konkrétního souboru WebShare nebo HellSpy, který jste osobně zkontrolovali, a zvolte Schválit soubor pro dětské kino. Vyberte dítě a zadejte PIN. V nabídce Rodinné profily → Správa schválených souborů lze schválení odebrat. Poté přepněte na dětský profil. Dítě uvidí pouze schválené položky a může pokračovat ve sledování. K návratu do běžného profilu je potřeba PIN; po pěti chybných pokusech je přístup na pět minut uzamčen. PIN nelze obnovit uvnitř této beta funkce. Nejsou dostupné volné vyhledávání, jiné zdroje, externí titulky ani automatická další epizoda. FastShare zatím nelze schvalovat. Rodič musí zkontrolovat skutečný obsah; automatické věkové hodnocení není součástí této beta funkce. Režim chrání pouze nabídku HK, nikoli celý Kodi, jeho historii, jiná rozšíření nebo zařízení.
+ 
+ 6. Značky intra a další epizoda
+-V nastavení doplňku otevřete Přehrávání a podle potřeby povolte Zobrazovat značky intra (kompatibilní skin) nebo Nabídnout další epizodu.
+-V běžném profilu otevřete seriál, seznam řad a kontextové menu konkrétní řady (např. dlouhý stisk OK). Zvolte Nastavit přeskočení intra. Zadejte ručně začátek i konec ve formátu MM:SS nebo v sekundách (např. 00:25 a 01:15). Časy se ukládají do aktuálního profilu pro jednu řadu; mohou se lišit mezi epizodami či verzemi souborů. Doplněk sám intro nerozpoznává. Během přehrávání se neotevírá žádný dialog k intru. Pro kompatibilní skin poskytuje doplněk žlutě označitelný úsek časové osy; rychlý skok na jeho konec proběhne výhradně na povel uživatele uvnitř intra.
+-Důležité: běžný skin Kodi bez úprav značky HK nezobrazí. V resources/skin-integration/ je experimentální fragment pro vlastní skin odvozený z Estuary a volitelná klávesová zkratka F8; podrobný postup je v README-CS.txt. Doplněk sám skin ani klávesy nemění. Zkratku na TV je nutno přiřadit podle ovladače.
+-Další epizoda: přibližně minutu před koncem (u kratších epizod později) se při dostupných metadatech zobrazí Ano/Ne. Ano ukončí aktuální video a otevře výběr zdroje dalšího dílu; doplněk nepouští zdroj automaticky. Ne ponechá aktuální video. Značky intra i nabídka další epizody jsou v dětském kině vypnuté. Vizuální integrace a ovládání vyžadují reálné ověření na Kodi.
++V nastavení doplňku otevřete Přehrávání a podle potřeby povolte Přeskočení intra a značky, Zobrazit malé tlačítko Přeskočit intro nebo Nabídnout další epizodu.
++V běžném profilu otevřete seriál, seznam řad a kontextové menu konkrétní řady (např. dlouhý stisk OK). Zvolte Nastavit přeskočení intra. Zadejte ručně začátek i konec ve formátu MM:SS nebo v sekundách (např. 00:25 a 01:15). Časy se ukládají do aktuálního profilu pro jednu řadu; mohou se lišit mezi epizodami či verzemi souborů. Doplněk sám intro nerozpoznává. Během označeného intra se při zapnuté volbě zobrazí malé tlačítko Přeskočit intro vpravo dole. Přehrávání pokračuje, dokud nestisknete OK nebo tlačítko na dotykové obrazovce. Zpět nabídku zavře bez skoku. Pokud nic nestisknete, tlačítko samo zmizí na konci intra. Podruhé se při stejném přehrávání neotevře. Pro kompatibilní skin zůstává dostupný žlutě označitelný úsek časové osy.
++Důležité: malé tlačítko nevyžaduje úpravu skinu. Běžný skin Kodi bez úprav značky HK nezobrazí. V resources/skin-integration/ je experimentální fragment pro vlastní skin odvozený z Estuary a volitelná klávesová zkratka F8; podrobný postup je v README-CS.txt. Doplněk sám skin ani klávesy nemění. Zkratku na TV je nutno přiřadit podle ovladače.
++Další epizoda: přibližně minutu před koncem (u kratších epizod později) se při dostupných metadatech zobrazí Ano/Ne. Ano ukončí aktuální video a otevře výběr zdroje dalšího dílu; doplněk nepouští zdroj automaticky. Ne ponechá aktuální video. Značky, tlačítko intra i nabídka další epizody jsou v dětském kině vypnuté. Vzhled malého tlačítka a funkčnost ovladače i vizuální integrace značek vyžadují reálné ověření na Kodi.
+ 
+ 7. Titulky
+ V nastavení povolte nabídku externích titulků. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT.
+--- a/plugin.video.hlemistkino/resources/language/resource.language.cs_cz/strings.po
++++ b/plugin.video.hlemistkino/resources/language/resource.language.cs_cz/strings.po
+@@ -246,12 +246,12 @@
+ msgstr "Přehrávání"
+ 
+ msgctxt "#30060"
+-msgid "Show intro marks (compatible skin)"
+-msgstr "Zobrazovat značky intra (kompatibilní skin)"
++msgid "Enable intro skipping and markers"
++msgstr "Přeskočení intra a značky"
+ 
+ msgctxt "#30061"
+-msgid "Manual season interval; no popup. Requires a compatible skin or shortcut."
+-msgstr "Ručně nastavený úsek řady, bez dialogu. Vyžaduje kompatibilní skin nebo zkratku."
++msgid "Manual season interval. Timeline marks require a compatible skin."
++msgstr "Ručně nastavený úsek řady. Značky vyžadují kompatibilní skin."
+ 
+ msgctxt "#30062"
+ msgid "Offer next episode"
+@@ -260,3 +260,11 @@
+ msgctxt "#30063"
+ msgid "Approximately one minute before the end, with confirmation and source selection."
+ msgstr "Přibližně minutu před koncem, s potvrzením a výběrem zdroje."
++
++msgctxt "#30064"
++msgid "Show small Skip intro button"
++msgstr "Zobrazit malé tlačítko Přeskočit intro"
++
++msgctxt "#30065"
++msgid "Shown once during the marked intro. Playback continues until you choose Skip."
++msgstr "Zobrazí se jednou během označeného intra. Bez potvrzení přehrávání pokračuje."
+--- a/plugin.video.hlemistkino/resources/language/resource.language.en_gb/strings.po
++++ b/plugin.video.hlemistkino/resources/language/resource.language.en_gb/strings.po
+@@ -246,12 +246,12 @@
+ msgstr "Playback"
+ 
+ msgctxt "#30060"
+-msgid "Show intro marks (compatible skin)"
+-msgstr "Show intro marks (compatible skin)"
++msgid "Enable intro skipping and markers"
++msgstr "Enable intro skipping and markers"
+ 
+ msgctxt "#30061"
+-msgid "Manual season interval; no popup. Requires a compatible skin or shortcut."
+-msgstr "Manual season interval; no popup. Requires a compatible skin or shortcut."
++msgid "Manual season interval. Timeline marks require a compatible skin."
++msgstr "Manual season interval. Timeline marks require a compatible skin."
+ 
+ msgctxt "#30062"
+ msgid "Offer next episode"
+@@ -260,3 +260,11 @@
+ msgctxt "#30063"
+ msgid "Approximately one minute before the end, with confirmation and source selection."
+ msgstr "Approximately one minute before the end, with confirmation and source selection."
++
++msgctxt "#30064"
++msgid "Show small Skip intro button"
++msgstr "Show small Skip intro button"
++
++msgctxt "#30065"
++msgid "Shown once during the marked intro. Playback continues until you choose Skip."
++msgstr "Shown once during the marked intro. Playback continues until you choose Skip."
+--- /dev/null
++++ b/plugin.video.hlemistkino/resources/lib/intro_dialog.py
+@@ -0,0 +1,59 @@
++# -*- coding: utf-8 -*-
++"""Small, non-blocking intro action above Kodi's playback controls."""
++import os
++import xbmc
++import xbmcaddon
++import xbmcgui
++
++
++class IntroDialog(xbmcgui.WindowDialog):
++    def __init__(self):
++        super().__init__()
++        self.accepted = False
++        self._closed = False
++        # 1280x720 Kodi Python coordinates; avoid the bottom seek bar.
++        x, y, w, h = 947, 503, 309, 64
++        panel = os.path.join(xbmcaddon.Addon("plugin.video.hlemistkino").getAddonInfo("path"),
++                             "resources", "media", "dialog_panel.png")
++        self.addControl(xbmcgui.ControlImage(x, y, w, h, panel))
++        self.skip = xbmcgui.ControlButton(x+5, y+5, w-10, h-10,
++                                          "Přeskočit intro  »",
++                                          textColor="FFFFD54A",
++                                          focusedColor="FFFFD54A")
++        self.addControl(self.skip)
++        self.skip_id = self.skip.getId()
++        self.setFocus(self.skip)
++
++    @property
++    def closed(self):
++        return self._closed
++
++    def _choose(self, accepted):
++        if self._closed:
++            return
++        self.accepted = bool(accepted)
++        self._closed = True
++        self.close()
++
++    def cancel(self):
++        self._choose(False)
++
++    def onClick(self, control_id):
++        if control_id == self.skip_id:
++            self._choose(True)
++
++    def onControl(self, control):
++        self.onClick(control.getId())
++
++    def onAction(self, action):
++        action_id = action.getId()
++        if action_id == 7 and self.getFocusId() == self.skip_id:
++            self._choose(True)
++        elif action_id == 13:
++            self._choose(False)
++            xbmc.Player().stop()
++        elif action_id in (9, 10, 92):
++            # Back closes the offer; does not seek.
++            self._choose(False)
++        elif action_id == 12:
++            xbmc.Player().pause()
+--- a/plugin.video.hlemistkino/resources/settings.xml
++++ b/plugin.video.hlemistkino/resources/settings.xml
+@@ -134,6 +134,9 @@
+         <setting id="skip_intro_prompt" type="boolean" label="30060" help="30061">
+           <level>0</level><default>true</default><control type="toggle"/>
+         </setting>
++        <setting id="intro_small_dialog" type="boolean" label="30064" help="30065">
++          <level>0</level><default>true</default><control type="toggle"/>
++        </setting>
+         <setting id="next_episode_prompt" type="boolean" label="30062" help="30063">
+           <level>0</level><default>true</default><control type="toggle"/>
+         </setting>
+--- a/plugin.video.hlemistkino/resources/skin-integration/README-CS.txt
++++ b/plugin.video.hlemistkino/resources/skin-integration/README-CS.txt
+@@ -20,4 +20,5 @@
+ 
+ Fragment zatím nebyl odzkoušen v živém Kodi. Neupravujte vestavěný skin.
+ Standardní Estuary bez integrace žlutou značku nezobrazí. Doplněk sám
+-nepřeskakuje a neotevírá během intra žádná okna.
++nepřeskakuje automaticky. V nastavení lze povolit nebo vypnout malé
++tlačítko Přeskočit intro nezávisle na značkách.
+--- a/plugin.video.hlemistkino/service.py
++++ b/plugin.video.hlemistkino/service.py
+@@ -107,7 +107,9 @@
+         self.next_dialog_session = None
+         self.next_launch = None
+         self.intro_marker = None
+-        # No popup or focus takeover; the skin or shortcut reads marker data.
++        self.intro_dialog = None
++        self.intro_shown = False
++        self.intro_session = None
+ 
+     def onAVStarted(self):
+         self.attach_current(new_av=True)
+@@ -127,6 +129,7 @@
+         self._dispose_dialog()
+         self.session += 1
+         self.intro_marker = None
++        self.intro_shown = False
+         self.next_launch = None
+         self.next_item = None
+         self.next_prompt_shown = False
+@@ -374,14 +377,25 @@
+             dialog.cancel()
+         return dialog
+ 
++    def _close_intro_dialog(self):
++        dialog, self.intro_dialog = self.intro_dialog, None
++        self.intro_session = None
++        if dialog and not dialog.closed:
++            dialog.cancel()
++        return dialog
++
+     def _dispose_intro(self):
+         try:
++            self._close_intro_dialog()
++        except Exception:
++            pass
++        try:
+             intro_osd.clear(xbmcgui.Window(intro_osd.WINDOW))
+         except Exception:
+             pass
+ 
+     def tick_intro(self):
+-        """Publish the marked range only. Never open a popup or seek on a tick."""
++        """Publish timeline marks and offer one small explicit skip per playback."""
+         if (not self.intro_marker or self.resume_target or
+                 ADDON.getSetting("skip_intro_prompt") == "false" or
+                 not self.viewer_current() or self.viewer_is_child()):
+@@ -393,6 +407,37 @@
+             return
+         record = intro_osd.data(self.intro_marker, sample[0], sample[1], self.viewer, self.owned_key)
+         intro_osd.publish(xbmcgui.Window(intro_osd.WINDOW), record)
++        if ADDON.getSetting("intro_small_dialog") == "false":
++            self._close_intro_dialog()
++            return
++        eligible = bool(record and record["available"])
++        if self.intro_dialog:
++            if self.intro_session != self.session or not eligible:
++                self._close_intro_dialog()
++                return
++            if self.intro_dialog.closed:
++                dialog = self._close_intro_dialog()
++                if dialog.accepted and self.viewer_current() and not self.viewer_is_child():
++                    fresh = self._video_sample()
++                    if fresh:
++                        target = intro_osd.target(record, self.viewer, self.owned_key, *fresh)
++                        if target is not None:
++                            self.seekTime(target)
++                return
++            return
++        if (self.intro_shown or not eligible or self.next_dialog or self.next_launch or
++                not xbmc.getCondVisibility("Window.IsActive(fullscreenvideo)") or
++                xbmc.getCondVisibility("Window.IsVisible(videoosd)")):
++            return
++        self.intro_shown = True
++        try:
++            from resources.lib.intro_dialog import IntroDialog
++            self.intro_dialog = IntroDialog()
++            self.intro_session = self.session
++            self.intro_dialog.show()
++        except Exception as exc:
++            self._close_intro_dialog()
++            xbmc.log("Hlemist.kino intro dialog: %s" % type(exc).__name__, xbmc.LOGWARNING)
+ 
+     def tick_next_episode(self):
+         """One short service tick, independent of progress and end callbacks."""
+@@ -421,6 +466,8 @@
+                 xbmc.log("Hlemist.kino: next episode navigation timed out", xbmc.LOGWARNING)
+                 xbmcgui.Dialog().notification("Hlemist.kino", "Video se nezastavilo. Vyber další díl ručně.", time=5000)
+             return
++        if self.intro_dialog:
++            return
+         item = self.next_item
+         sample = self._video_sample() if item or self.next_dialog else None
+         if self.next_dialog:
+@@ -501,7 +548,7 @@
+             if player.isPlaying():
+                 player.capture()
+             player.retry_pending()
+-            if monitor.waitForAbort(0.2 if player.next_dialog or player.next_launch else 1):
++            if monitor.waitForAbort(0.2 if player.next_dialog or player.next_launch or player.intro_dialog else 1):
+                 break
+     finally:
+         player._dispose_intro()
