@@ -239,6 +239,21 @@ jobs:
               assert not any(n.endswith(('.log','.db','.sqlite','.pyc','.json')) for n in z.namelist())
           PY
           git add packages/plugin.video.hlemistkino-0.4.9.2.zip
+      - name: Build and verify HK 0.5.0
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          unzip -q packages/plugin.video.hlemistkino-0.4.9.2.zip -d "$tmp"
+          cd "$tmp"
+          git apply "$root/patches/0.5.0-release.patch"
+          digest=$(find plugin.video.hlemistkino -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          test "$digest" = aa2341a374bc370495cc2aee0c0aa31d6b4ec43c3e6fe0a88de9675072736c68
+          output="$root/packages/plugin.video.hlemistkino-0.5.0.zip"
+          zip -q -X -r "$output" plugin.video.hlemistkino
+          unzip -tq "$output"
       - name: Build Kodi repository index
         run: |
           python3 - <<'PY'
