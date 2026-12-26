@@ -113,6 +113,45 @@ jobs:
           with zipfile.ZipFile(dst) as z:
               assert z.testzip() is None
           PY
+      - name: Build and verify HK 0.4.7
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          src=packages/plugin.video.hlemistkino-0.4.6.1.zip
+          if [ ! -f "$src" ]; then
+            src=docs/plugin.video.hlemistkino/plugin.video.hlemistkino-0.4.6.1.zip
+          fi
+          unzip -q "$src" -d "$tmp"
+          patchfile="$PWD/patches/0.4.7-language-news.patch"
+          output="$PWD/packages/plugin.video.hlemistkino-0.4.7.zip"
+          (
+            cd "$tmp"
+            digest=$(find plugin.video.hlemistkino -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+            test "$digest" = 068040c1ab57ef3a3911f2873a2d2ecb7dd9a9ae25c6a1160ed8b997f1a970bc
+            git apply "$patchfile"
+            digest=$(find plugin.video.hlemistkino -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+            test "$digest" = 7004af4f644ebae7ee4bd48f0fe19e711beb78c5562b2addd18872687339fb8a
+            zip -q -X -r "$output" plugin.video.hlemistkino
+          )
+          python3 tests/test_language_news.py "$tmp/plugin.video.hlemistkino"
+          python3 - "$tmp/plugin.video.hlemistkino" "$output" <<'PY'
+          import ast, pathlib, sys, zipfile, xml.etree.ElementTree as ET
+          root = pathlib.Path(sys.argv[1])
+          for p in root.rglob('*.py'):
+              ast.parse(p.read_bytes(), str(p))
+          for p in root.rglob('*.xml'):
+              ET.parse(p)
+          for s in ET.parse(root/'resources/settings.xml').iter('setting'):
+              key = s.attrib.get('id', '').lower()
+              if any(x in key for x in ('user', 'pass', 'token')):
+                  assert not (s.findtext('default') or '').strip(), key
+          with zipfile.ZipFile(sys.argv[2]) as z:
+              assert z.testzip() is None
+              assert ET.fromstring(z.read('plugin.video.hlemistkino/addon.xml')).attrib['version'] == '0.4.7'
+          PY
+          git add packages/plugin.video.hlemistkino-0.4.7.zip
       - name: Build Kodi repository index
         run: |
           python3 - <<'PY'
