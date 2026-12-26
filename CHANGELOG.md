@@ -1,6 +1,6 @@
 # Hlemist.kino – přehled změn
 
-Veřejný katalog: **0.4.8.4**. Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
+Veřejný katalog: **0.4.9.2**. [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
 ## 0.4.9.2 – veřejné vydání (intro beta, 26. 12. 2026)
 - Malé tlačítko Přeskočit intro vpravo dole, jednorázově během označeného úseku; potvrzení OK/dotykem, Zpět zavře bez skoku.
@@ -47,7 +47,15 @@ Veřejný katalog: **0.4.8.4**. Předchozí sestavení 0.4.8 až 0.4.8.3 byla te
 - Odolnější aktualizace jazykových novinek při výpadku zdroje, přesnější jazykový filtr a oprava nastavení WebShare.
 - Automatické sestavení a publikace katalogu Kodi prošly.
 
+## 0.4.6.2 – experiment (nevydáno veřejně)
+- Experimentální kra.sk pro vlastní soubory; živé API neověřeno. Nepřeneseno do 0.4.7.
+
 ## 0.4.6.1 – předchozí veřejné vydání
+- Navigace předchozí/další/hlavní menu, procházení kandidátů jazykových novinek bez falešného potvrzení dabingu.
+- Zachován parser ČSFD z 0.4.6.
+
+## 0.4.6 – veřejné vydání
 - Rozšířené rozpoznávání odkazů ČSFD a kratší cache neúspěšných výsledků.
+- Základ byl 0.4.5.6; testovací změny 0.4.5.7–0.4.5.10 nebyly přeneseny. Viz úplný audit.
 
 [Instalace](README.md) · [Návod k profilům](docs-dev/NAVOD-rodinne-profily.md) · [Plán vývoje](ROADMAP.md)
