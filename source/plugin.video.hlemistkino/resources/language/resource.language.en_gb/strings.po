@@ -1,0 +1,278 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_GB\n"
+
+msgctxt "#30000"
+msgid "Sources"
+msgstr "Sources"
+
+msgctxt "#30001"
+msgid "FastShare"
+msgstr "FastShare"
+
+msgctxt "#30002"
+msgid "Use FastShare"
+msgstr "Use FastShare"
+
+msgctxt "#30003"
+msgid "FastShare - username"
+msgstr "FastShare - username"
+
+msgctxt "#30004"
+msgid "FastShare - password"
+msgstr "FastShare - password"
+
+msgctxt "#30005"
+msgid "WebShare"
+msgstr "WebShare"
+
+msgctxt "#30006"
+msgid "Use WebShare"
+msgstr "Use WebShare"
+
+msgctxt "#30007"
+msgid "WebShare - username"
+msgstr "WebShare - username"
+
+msgctxt "#30008"
+msgid "WebShare - password"
+msgstr "WebShare - password"
+
+msgctxt "#30009"
+msgid "Other sources"
+msgstr "Other sources"
+
+msgctxt "#30010"
+msgid "Kra.sk (not connected yet)"
+msgstr "Kra.sk (not connected yet)"
+
+msgctxt "#30011"
+msgid "Include FastShare in search. Search works without an account."
+msgstr "Include FastShare in search. Search works without an account."
+
+msgctxt "#30012"
+msgid "Account name for FastShare. Not used by this development version yet."
+msgstr "Account name for FastShare. Not used by this development version yet."
+
+msgctxt "#30013"
+msgid "Account password for FastShare. Not used by this development version yet."
+msgstr "Account password for FastShare. Not used by this development version yet."
+
+msgctxt "#30014"
+msgid "Include WebShare in search. Listing works without an account."
+msgstr "Include WebShare in search. Listing works without an account."
+
+msgctxt "#30015"
+msgid "Account name for WebShare. Not used by this development version yet."
+msgstr "Account name for WebShare. Not used by this development version yet."
+
+msgctxt "#30016"
+msgid "Account password for WebShare. Not used by this development version yet."
+msgstr "Account password for WebShare. Not used by this development version yet."
+
+msgctxt "#30017"
+msgid "Placeholder only. Kra.sk is not connected to search yet."
+msgstr "Placeholder only. Kra.sk is not connected to search yet."
+
+msgctxt "#30018"
+msgid "Catalogs"
+msgstr "Catalogs"
+
+msgctxt "#30019"
+msgid "Movie and series database"
+msgstr "Movie and series database"
+
+msgctxt "#30020"
+msgid "TMDB API key"
+msgstr "TMDB API key"
+
+msgctxt "#30021"
+msgid "Optional. A free key from themoviedb.org (Settings > API) gives Czech descriptions and New this week/month. Without it, a public English catalog is used."
+msgstr "Optional. A free key from themoviedb.org (Settings > API) gives Czech descriptions and New this week/month. Without it, a public English catalog is used."
+
+msgctxt "#30022"
+msgid "Search results"
+msgstr "Search results"
+
+msgctxt "#30023"
+msgid "CZ/SK files first"
+msgstr "CZ/SK files first"
+
+msgctxt "#30024"
+msgid "Shows files whose name suggests Czech or Slovak dubbing or subtitles first. It is a guess from the file name, not checked in the file."
+msgstr "Shows files whose name suggests Czech or Slovak dubbing or subtitles first. It is a guess from the file name, not checked in the file."
+
+msgctxt "#30025"
+msgid "Show IMDb and CSFD ratings"
+msgstr "Show IMDb and CSFD ratings"
+
+msgctxt "#30026"
+msgid "Shows ratings next to titles in movie and series lists. The first load of a list is slower; results are remembered for 7 days."
+msgstr "Shows ratings next to titles in movie and series lists. The first load of a list is slower; results are remembered for 7 days."
+
+msgctxt "#30027"
+msgid "Include CSFD rating"
+msgstr "Include CSFD rating"
+
+msgctxt "#30028"
+msgid "CSFD has no public API, so the rating is read from its web page. It may stop working if the page changes."
+msgstr "CSFD has no public API, so the rating is read from its web page. It may stop working if the page changes."
+
+msgctxt "#30029"
+msgid "OMDb API key (IMDb rating counts)"
+msgstr "OMDb API key (IMDb rating counts)"
+
+msgctxt "#30030"
+msgid "Optional. A free key from omdbapi.com adds the number of IMDb ratings. Without it only the IMDb value is shown."
+msgstr "Optional. A free key from omdbapi.com adds the number of IMDb ratings. Without it only the IMDb value is shown."
+
+msgctxt "#30031"
+msgid "Advanced"
+msgstr "Advanced"
+
+msgctxt "#30032"
+msgid "Check sources"
+msgstr "Check sources"
+
+msgctxt "#30033"
+msgid "Tests FastShare, WebShare, ratings, music and the API keys you entered, and shows what works."
+msgstr "Tests FastShare, WebShare, ratings, music and the API keys you entered, and shows what works."
+
+msgctxt "#30034"
+msgid "Show results that cannot be played"
+msgstr "Show results that cannot be played"
+
+msgctxt "#30035"
+msgid "Results without a direct link (for example WebShare, which is not connected yet) are hidden by default."
+msgstr "Results without a direct link (for example WebShare, which is not connected yet) are hidden by default."
+
+msgctxt "#30036"
+msgid "TMDb API key (your own, optional)"
+msgstr "TMDb API key (your own, optional)"
+
+msgctxt "#30037"
+msgid "Empty = the add-on's fallback key is used."
+msgstr "Empty = the add-on's fallback key is used. You can get a free key at themoviedb.org."
+
+msgctxt "#30038"
+msgid "Automatically select Czech/Slovak embedded subtitles"
+msgstr "Automatically select Czech/Slovak embedded subtitles"
+
+msgctxt "#30039"
+msgid "When playback starts, the add-on selects a Czech or Slovak subtitle track if one is present. You can change it in Kodi's player menu."
+msgstr "When playback starts, the add-on selects a Czech or Slovak subtitle track if one is present. You can change it in Kodi's player menu."
+
+msgctxt "#30040"
+msgid "OpenSubtitles API key"
+msgstr "OpenSubtitles API key"
+
+msgctxt "#30041"
+msgid "Required for subtitle search. Create an application key in your OpenSubtitles.com account."
+msgstr "Required for subtitle search. Create an application key in your OpenSubtitles.com account."
+
+msgctxt "#30042"
+msgid "OpenSubtitles username (optional)"
+msgstr "OpenSubtitles username (optional)"
+
+msgctxt "#30043"
+msgid "Optional account login may increase the daily download allowance."
+msgstr "Optional account login may increase the daily download allowance."
+
+msgctxt "#30044"
+msgid "OpenSubtitles password (optional)"
+msgstr "OpenSubtitles password (optional)"
+
+msgctxt "#30045"
+msgid "Stored locally in Kodi settings; do not share it in chat."
+msgstr "Stored locally in Kodi settings; do not share it in chat."
+
+msgctxt "#30046"
+msgid "HellSpy"
+msgstr "HellSpy"
+
+msgctxt "#30047"
+msgid "Use HellSpy"
+msgstr "Use HellSpy"
+
+msgctxt "#30048"
+msgid "Public HellSpy search without an account. The video link is resolved only when playback starts."
+msgstr "Public HellSpy search without an account. The video link is resolved only when playback starts."
+
+msgctxt "#30049"
+msgid "Offer external Czech/Slovak subtitles in file context menu"
+msgstr "Offer external Czech/Slovak subtitles in file context menu"
+
+msgctxt "#30050"
+msgid "Use Play with external subtitles in the file context menu. Normal playback does not search for external subtitles."
+msgstr "Use Play with external subtitles in the file context menu. Normal playback does not search for external subtitles."
+
+msgctxt "#30051"
+msgid "Automatically select Czech/Slovak audio"
+msgstr "Automatically select Czech/Slovak audio"
+
+msgctxt "#30052"
+msgid "When playback starts, prefer Czech audio, then Slovak audio. You can change the track in Kodi's player menu."
+msgstr "When playback starts, prefer Czech audio, then Slovak audio. You can change the track in Kodi's player menu."
+
+msgctxt "#30053"
+msgid "Background language catalogue updates"
+msgstr "Background language catalogue updates"
+
+msgctxt "#30054"
+msgid "Check every six hours when idle"
+msgstr "Check every six hours when idle"
+
+
+msgctxt "#30055"
+msgid "Family profiles"
+msgstr "Family profiles"
+
+msgctxt "#30056"
+msgid "Separate viewing history and favourites for each viewer."
+msgstr "Separate viewing history and favourites for each viewer."
+
+msgctxt "#30057"
+msgid "Select or create a profile"
+msgstr "Select or create a profile"
+
+msgctxt "#30058"
+msgid "Switch or create local viewer profiles, including child cinema."
+msgstr "Switch or create local viewer profiles, including child cinema."
+
+
+msgctxt "#30059"
+msgid "Playback"
+msgstr "Playback"
+
+msgctxt "#30060"
+msgid "Enable intro skipping and markers"
+msgstr "Enable intro skipping and markers"
+
+msgctxt "#30061"
+msgid "Manual season interval. Timeline marks require a compatible skin."
+msgstr "Manual season interval. Timeline marks require a compatible skin."
+
+msgctxt "#30062"
+msgid "Offer next episode"
+msgstr "Offer next episode"
+
+msgctxt "#30063"
+msgid "Approximately one minute before the end, with confirmation and source selection."
+msgstr "Approximately one minute before the end, with confirmation and source selection."
+
+msgctxt "#30064"
+msgid "Show small Skip intro button"
+msgstr "Show small Skip intro button"
+
+msgctxt "#30065"
+msgid "Shown once during the marked intro. Playback continues until you choose Skip."
+msgstr "Shown once during the marked intro. Playback continues until you choose Skip."
+
+msgctxt "#30066"
+msgid "Offer ČSFD rating after watching"
+msgstr "Offer ČSFD rating after watching"
+
+msgctxt "#30067"
+msgid "Offers a QR code to search for the title after playback. Never posts to your account."
+msgstr "Offers a QR code to search for the title after playback. Never posts to your account."

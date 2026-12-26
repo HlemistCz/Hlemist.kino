@@ -1,0 +1,768 @@
+# -*- coding: utf-8 -*-
+"""Independent provider adapters for Hlemist.kino (Kodi Python 3)."""
+import json
+from resources.lib.privacy import safe_error, FastShareLoginError
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import time
+import unicodedata
+import re
+import urllib.parse
+import urllib.request
+import urllib.error
+import xml.etree.ElementTree as ET
+
+UA = "HlemistKino/0.4.4.52 Kodi"
+
+
+def _request(url, data=None, headers=None, timeout=18):
+    h = {"User-Agent": UA}
+    if headers:
+        h.update(headers)
+    req = urllib.request.Request(url, data=data, headers=h)
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        return response.read()
+
+
+def _clean(name):
+    return re.sub(r"\s+", " ", str(name or "")).strip()
+
+
+_LANG = r"(cz|cze|czech|cesky|sk|slo|slovak|slovensky)"
+_LMAP = {"cz": "CZ", "cze": "CZ", "czech": "CZ", "cesky": "CZ", "sk": "SK", "slo": "SK", "slovak": "SK", "slovensky": "SK"}
+_SUB = r"(tit|titulky|titulek|sub|subs|subtitles)"
+_DUB = r"(dab|dabing|dabovano|dub|audio)"
+
+
+def language_tags(name):
+    """Guess audio/subtitle languages from a file name (heuristic, not verified from the file)."""
+    s = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode("ascii").lower()
+    s = re.sub(r"[._\-+\[\]()]+", " ", s)
+    tags = []
+
+    def take(pattern, label_fn):
+        nonlocal s
+        for m in re.finditer(pattern, s):
+            label = label_fn(m)
+            if label not in tags:
+                tags.append(label)
+        s = re.sub(pattern, " ", s)
+
+    take(r"\b%s\s*%s\b" % (_LANG, _SUB), lambda m: _LMAP[m.group(1)] + " tit.")
+    take(r"\b%s\s*%s\b" % (_SUB, _LANG), lambda m: _LMAP[m.group(2)] + " tit.")
+    take(r"\b%s\s*%s\b" % (_LANG, _DUB), lambda m: _LMAP[m.group(1)] + " dabing")
+    take(r"\b(dab|dabing|dabovano|dub)\s*%s\b" % _LANG, lambda m: _LMAP[m.group(2)] + " dabing")
+    take(r"\b(dabing|dabovano)\b", lambda m: "dabing")
+    take(r"\b(titulky|titulek)\b", lambda m: "tit.")
+    take(r"\b%s\b" % _LANG, lambda m: _LMAP[m.group(1)])
+    if re.search(r"\b(dual|multi)\b", s):
+        tags.append("multi")
+    return tags
+
+
+def fastshare_account(username, password):
+    """Return session and account information from the supported Kodi API."""
+    username = (username or "").strip()
+    if not username or not password:
+        raise FastShareLoginError("missing")
+    login_params = urllib.parse.urlencode({
+        "process": "login", "login": username, "password": password,
+    })
+    for attempt in range(2):
+        try:
+            raw = _request("https://fastshare.cz/api/api_kodi.php?" + login_params, timeout=10)
+            login_data = json.loads(raw.decode("utf-8-sig"))
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code in (401, 403):
+                raise FastShareLoginError("session") from None
+            if exc.code == 429:
+                raise FastShareLoginError("limited") from None
+            if attempt or exc.code not in (502, 503, 504):
+                raise FastShareLoginError("network") from None
+        except (TimeoutError, ConnectionError, urllib.error.URLError):
+            if attempt:
+                raise FastShareLoginError("network") from None
+        except (ValueError, TypeError, AttributeError):
+            raise FastShareLoginError("response") from None
+        time.sleep(0.5)
+    if not isinstance(login_data, dict):
+        raise FastShareLoginError("response")
+    user = login_data.get("user")
+    auth_hash = user.get("hash") if isinstance(user, dict) else None
+    if not isinstance(auth_hash, str) or not auth_hash.strip():
+        raise FastShareLoginError("session")
+    data = user.get("data")
+    try:
+        credit = int(data.get("value")) if isinstance(data, dict) else None
+        if credit is not None and credit < 0:
+            credit = None
+    except (ValueError, TypeError):
+        credit = None
+    return {"hash": auth_hash, "credit_mb": credit,
+            "unlimited": str(user.get("unlimited", "")).lower() in ("true", "1")}
+
+
+def fastshare_login(username, password):
+    return fastshare_account(username, password)["hash"]
+
+
+def fastshare_top(username, password):
+    """Return FastShare's official top/currently-downloading listing."""
+    auth_hash = fastshare_login(username, password)
+    raw = _request(
+        "https://fastshare.cz/api/api_kodi.php?process=top&kodi=1",
+        headers={"Accept": "application/json"},
+    )
+    payload = json.loads(raw.decode("utf-8-sig"))
+    files = (payload.get("search") or {}).get("file", [])
+    if isinstance(files, dict):
+        files = [files]
+    results = []
+    for item in files or []:
+        if not isinstance(item, dict):
+            continue
+        name = _clean(item.get("filename"))
+        direct = str(item.get("download_url") or "").strip()
+        if not name or not direct:
+            continue
+        data = item.get("data") or {}
+        duration = item.get("duration") or {}
+        size = data.get("value", "") if isinstance(data, dict) else data
+        seconds = duration.get("value", "") if isinstance(duration, dict) else duration
+        results.append({
+            "name": name,
+            "source": "FastShare",
+            "url": direct + fastshare_cookie_suffix(auth_hash),
+            "size": size,
+            "duration": seconds,
+            "resolution": item.get("resolution", ""),
+            "uploaded_date": item.get("uploaded_date", ""),
+            "thumbnail": item.get("thumbnail", ""),
+            "position": item.get("position", ""),
+        })
+    return results
+
+
+def fastshare_cookie_suffix(auth_hash):
+    """Kodi URL header suffix used to play a FastShare link with the account session."""
+    return "|Cookie=" + urllib.parse.quote_plus("FASTSHARE=" + str(auth_hash))
+
+
+def _fastshare_classic(term, username, password, auth_hash=None):
+    """Use the same authenticated API flow as the official FastShare Kodi addon."""
+    auth_hash = auth_hash or fastshare_login(username, password)
+    search_params = urllib.parse.urlencode({
+        "process": "search",
+        "pagination": 200,
+        "term": term,
+        "adult": "false",
+    })
+    raw = _request("https://fastshare.cz/api/api_kodi.php?" + search_params)
+    data = json.loads(raw.decode("utf-8-sig"))
+    files = (data.get("search") or {}).get("file", [])
+    if isinstance(files, dict):
+        files = [files]
+    results = []
+    for item in files or []:
+        if not isinstance(item, dict):
+            continue
+        name = _clean(item.get("filename"))
+        direct = item.get("download_url") or ""
+        metadata_size = item.get("data") or {}
+        metadata_duration = item.get("duration") or {}
+        size = metadata_size.get("value", "") if isinstance(metadata_size, dict) else metadata_size
+        duration = metadata_duration.get("value", "") if isinstance(metadata_duration, dict) else metadata_duration
+        if name and direct:
+            # The official addon passes the account session as a Kodi URL header.
+            stream = direct + fastshare_cookie_suffix(auth_hash)
+            results.append({
+                "name": name, "source": "FastShare", "url": stream,
+                "size": size,
+                "duration": duration,
+                "resolution": item.get("resolution", ""),
+            })
+        elif name:
+            # Do not advertise a /free/ page as a playable stream.
+            results.append({
+                "name": name, "source": "FastShare", "url": "",
+                "size": size,
+                "duration": duration,
+                "resolution": item.get("resolution", ""),
+            })
+    return results
+
+
+def _fastshare_json2(term, page=1):
+    """Search FastShare through its current JSON search endpoint.
+
+    The public endpoint returns identifiers for free-account results; direct
+    download URLs may only be present for eligible premium accounts.
+    """
+    params = urllib.parse.urlencode({
+        "process": "search",
+        "term": term,
+        "page": max(1, int(page or 1)),
+    })
+    raw = _request(
+        "https://fastshare.cz/api/api_json2.php?" + params,
+        headers={"Accept": "application/json"},
+    )
+    data = json.loads(raw.decode("utf-8-sig"))
+
+    # API responses have appeared with slightly different envelopes.
+    files = data
+    if isinstance(data, dict):
+        for key in ("search", "files", "data", "result"):
+            if key in data:
+                files = data[key]
+                break
+    if isinstance(files, dict):
+        for key in ("file", "files", "items", "results"):
+            if key in files:
+                files = files[key]
+                break
+        else:
+            files = [files]
+    if not isinstance(files, list):
+        files = []
+
+    results = []
+    for item in files:
+        if not isinstance(item, dict):
+            continue
+        name = _clean(item.get("filename") or item.get("name") or item.get("title"))
+        ident = str(item.get("ident") or item.get("id") or item.get("file_id") or "")
+        link = item.get("download_url") or item.get("url") or ""
+        if not link and ident:
+            link = "https://fastshare.cz/free/?lang=cs&u=" + urllib.parse.quote(ident)
+        size = item.get("size", "")
+        duration = item.get("duration", "")
+        if isinstance(size, dict):
+            size = size.get("value", "")
+        if isinstance(duration, dict):
+            duration = duration.get("value", "")
+        results.append({
+            "name": name,
+            "source": "FastShare",
+            "url": link,
+            "ident": ident,
+            "size": size,
+            "duration": duration,
+            "resolution": item.get("resolution", ""),
+        }) if name else None
+    return results
+
+
+def fastshare_search(term, username="", password=""):
+    """Authenticated FastShare search, following the official Kodi addon's API flow."""
+    return _fastshare_classic(term, username, password)
+
+
+
+def _md5crypt(password, salt):
+    """Portable implementation of the traditional $1$ MD5-crypt used by Webshare."""
+    magic = b"$1$"
+    pw = password.encode("utf-8") if isinstance(password, str) else password
+    salt_b = salt.encode("utf-8") if isinstance(salt, str) else salt
+    salt_b = salt_b.split(b"$", 1)[0][:8]
+    ctx = hashlib.md5()
+    ctx.update(pw + magic + salt_b)
+    alt = hashlib.md5(pw + salt_b + pw).digest()
+    remaining = len(pw)
+    while remaining > 0:
+        ctx.update(alt[:min(16, remaining)])
+        remaining -= 16
+    i = len(pw)
+    while i:
+        if i & 1:
+            ctx.update(b"\x00")
+        else:
+            ctx.update(pw[:1])
+        i >>= 1
+    digest = ctx.digest()
+    for _ in range(1000):
+        c = hashlib.md5()
+        c.update(pw if _ & 1 else digest)
+        if _ % 3:
+            c.update(salt_b)
+        if _ % 7:
+            c.update(pw)
+        c.update(digest if _ & 1 else pw)
+        digest = c.digest()
+    # crypt's custom base64 permutation
+    itoa64 = b"./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+    def b64(b2, b1, b0, n):
+        v = (b2 << 16) | (b1 << 8) | b0
+        out = bytearray()
+        for _i in range(n):
+            out.append(itoa64[v & 0x3f])
+            v >>= 6
+        return bytes(out)
+    result = (b64(digest[0], digest[6], digest[12], 4) +
+              b64(digest[1], digest[7], digest[13], 4) +
+              b64(digest[2], digest[8], digest[14], 4) +
+              b64(digest[3], digest[9], digest[15], 4) +
+              b64(digest[4], digest[10], digest[5], 4) +
+              b64(0, 0, digest[11], 2))
+    return (magic + salt_b + b"$" + result).decode("ascii")
+
+
+def _webshare_post(method, params):
+    payload = urllib.parse.urlencode(params).encode("utf-8")
+    raw = _request("https://webshare.cz/api/%s/" % method, payload, {
+        "Accept": "text/xml; charset=UTF-8",
+        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+        "X-Requested-With": "XMLHttpRequest",
+        "Referer": "https://webshare.cz/",
+    })
+    root = ET.fromstring(raw)
+    if root.findtext("status") != "OK":
+        msg = root.findtext("message") or root.findtext("code") or ("Webshare API: " + method)
+        raise RuntimeError(msg)
+    return root
+
+
+def webshare_login(username, password):
+    """Authenticate locally against Webshare and return its WST session token."""
+    if not username or not password:
+        raise RuntimeError("Doplň uživatelské jméno a heslo Webshare v Nastavení zdrojů.")
+    salt_root = _webshare_post("salt", {"username_or_email": username})
+    salt = salt_root.findtext("salt")
+    if not salt:
+        raise RuntimeError("Webshare nevrátil přihlašovací sůl.")
+    crypted = _md5crypt(password, salt)
+    password_hash = hashlib.sha1(crypted.encode("utf-8")).hexdigest()
+    digest = hashlib.md5((username + ":Webshare:" + password).encode("utf-8")).hexdigest()
+    login_root = _webshare_post("login", {
+        "username_or_email": username,
+        "password": password_hash,
+        "digest": digest,
+        "keep_logged_in": "1",
+    })
+    token = login_root.findtext("token")
+    if not token:
+        raise RuntimeError("Webshare nepředal přihlašovací token.")
+    return token
+
+
+WEBSHARE_PAGE = 50
+
+
+def webshare_search(term, token, offset=0):
+    """Search Webshare and return files identified by their stable file identifier."""
+    root = _webshare_post("search", {
+        "what": term, "limit": str(WEBSHARE_PAGE), "offset": str(int(offset)),
+        "category": "video", "sort": "", "wst": token,
+    })
+    results = []
+    for node in root.findall("file"):
+        name = _clean(node.findtext("name"))
+        ident = node.findtext("ident") or ""
+        if name and ident:
+            results.append({
+                "name": name, "source": "WebShare",
+                "url": "webshare://" + ident, "ident": ident,
+                "size": node.findtext("size") or "",
+                "votes": node.findtext("positive_votes") or "",
+                "resolution": "",
+            })
+    return results
+
+
+def webshare_resolve(ident, token):
+    """Resolve a Webshare file identifier to a direct video stream URL."""
+    root = _webshare_post("file_link", {
+        "ident": ident,
+        "wst": token,
+        "download_type": "video_stream",
+        "force_https": "1",
+    })
+    link = root.findtext("link")
+    if not link:
+        raise RuntimeError("Webshare nevrátil přímý odkaz na video.")
+    return link
+
+
+
+# HellSpy public API. Search results keep a stable ID/hash; the signed CDN URL
+# is requested only when the user starts playback.
+HELLSPY_API = "https://api.hellspy.to/gw/"
+HELLSPY_UA = "Mozilla/5.0 (compatible; HlemistKino/0.4.4.52)"
+
+class _HellspyNoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _safe_nonnegative_int(value):
+    """Treat malformed optional provider metadata as unknown, not a search failure."""
+    try:
+        return max(0, int(value or 0))
+    except (ValueError, TypeError, OverflowError):
+        return 0
+
+
+def hellspy_search(term, limit=40, offset=0):
+    params = urllib.parse.urlencode({"query": term, "limit": int(limit), "offset": int(offset)})
+    req = urllib.request.Request(HELLSPY_API + "search?" + params, headers={
+        "Accept": "application/json", "User-Agent": HELLSPY_UA,
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 429:
+            raise RuntimeError("HellSpy dočasně omezuje počet dotazů. Zkus to za několik minut.")
+        raise RuntimeError("HellSpy: HTTP %s" % exc.code)
+    except Exception as exc:
+        raise RuntimeError("HellSpy: %s" % safe_error(exc)[:120])
+
+    results = []
+    items = payload.get("items") if isinstance(payload, dict) else []
+    if not isinstance(items, list):
+        items = []
+    for item in items:
+        if not isinstance(item, dict) or item.get("objectType") != "GWSearchVideo":
+            continue
+        file_id = str(item.get("id") or "")
+        file_hash = str(item.get("fileHash") or "")
+        name = _clean(item.get("title") or "")
+        if not (file_id.isdigit() and re.fullmatch(r"[0-9A-Za-z]+", file_hash) and name):
+            continue
+        size = _safe_nonnegative_int(item.get("size"))
+        duration = _safe_nonnegative_int(item.get("duration"))
+        thumbs = item.get("thumbs") or []
+        thumb = next((x for x in thumbs if isinstance(x, str) and x.startswith("https://")), "")
+        results.append({
+            "name": name, "source": "HellSpy",
+            "url": "hellspy://%s/%s" % (file_id, file_hash),
+            "ident": file_id, "file_hash": file_hash,
+            "size": size, "duration": duration, "thumbnail": thumb,
+        })
+    return results
+
+
+def hellspy_resolve(stable_url):
+    match = re.fullmatch(r"hellspy://(\d+)/([0-9A-Za-z]+)", str(stable_url or ""))
+    if not match:
+        raise RuntimeError("Neplatný identifikátor souboru HellSpy.")
+    url = HELLSPY_API + "video/%s/%s/download" % (match.group(1), match.group(2))
+    req = urllib.request.Request(url, headers={"User-Agent": HELLSPY_UA})
+    opener = urllib.request.build_opener(_HellspyNoRedirect)
+    link = ""
+    # Retry only temporary gateway failures; never retry authorization or rate limits.
+    for attempt in range(2):
+        try:
+            with opener.open(req, timeout=20) as response:
+                link = response.headers.get("Location", "")
+            break
+        except urllib.error.HTTPError as exc:
+            link = exc.headers.get("Location", "") if exc.code in (301, 302, 303, 307, 308) else ""
+            if link:
+                break
+            if exc.code in (502, 503, 504) and attempt == 0:
+                continue
+            raise RuntimeError("HellSpy nevrátil odkaz na video (HTTP %s)." % exc.code)
+        except Exception as exc:
+            raise RuntimeError("HellSpy: odkaz se nepodařilo získat: %s" % safe_error(exc)[:100])
+    if not link or not link.startswith("https://"):
+        raise RuntimeError("HellSpy nevrátil platný zabezpečený odkaz na video.")
+    return link
+
+def fmt_size(value):
+    """Bytes (or an already formatted string) -> '1.4 GB'."""
+    s = str(value or "").strip()
+    if not s:
+        return ""
+    if s.isdigit():
+        n = int(s)
+        if n >= 1 << 30:
+            return "%.1f GB" % (n / (1 << 30))
+        if n >= 1 << 20:
+            return "%d MB" % round(n / (1 << 20))
+        return "%d kB" % max(1, round(n / 1024))
+    return s
+
+
+def duration_seconds(value):
+    s = str(value or "").strip()
+    if s.isdigit():
+        return int(s)
+    m = re.fullmatch(r"(?:(\d+):)?(\d{1,2}):(\d{2})", s)
+    if m:
+        return int(m.group(1) or 0) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
+    return 0
+
+
+def fmt_duration(value):
+    sec = duration_seconds(value)
+    if not sec:
+        return ""
+    return "%d:%02d:%02d" % (sec // 3600, sec % 3600 // 60, sec % 60)
+
+
+def size_bytes(value):
+    """Convert provider size (bytes or formatted text) to an integer byte count."""
+    s = str(value or "").strip().lower().replace(",", ".")
+    if not s:
+        return 0
+    m = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)\s*(b|bytes?|kb|kib|mb|mib|gb|gib|tb|tib)?", s)
+    if not m:
+        return 0
+    number = float(m.group(1))
+    unit = m.group(2) or "b"
+    factor = {"b": 1, "byte": 1, "bytes": 1, "kb": 1000, "kib": 1024,
+              "mb": 1000**2, "mib": 1024**2, "gb": 1000**3, "gib": 1024**3,
+              "tb": 1000**4, "tib": 1024**4}.get(unit, 1)
+    return int(number * factor)
+
+
+def estimated_bitrate(size, duration):
+    """Average total file bitrate, not video-only; no network requests."""
+    try:
+        n, seconds = size_bytes(size), duration_seconds(duration)
+        if n <= 0 or seconds <= 0:
+            return ""
+        rate = n * 8 / seconds / 1_000_000
+        return "%.2f Mb/s" % rate if rate >= 0.01 else ""
+    except (ValueError, OverflowError, TypeError):
+        return ""
+
+def is_playable(item):
+    return bool(item.get("url")) and "/free/" not in item["url"]
+
+
+_QUALITY_RANK = {"4K": 4, "1080p": 3, "720p": 2, "SD": 1}
+
+
+def quality_of(item):
+    """Guess 4K / 1080p / 720p / SD from the API resolution field or the file name."""
+    res = str(item.get("resolution") or "")
+    nums = [int(n) for n in re.findall(r"\d{3,4}", res)]
+    if nums:
+        if len(nums) >= 2:
+            w, h = nums[:2]
+            return "4K" if w >= 3800 or h >= 2000 else "1080p" if w >= 1900 or h >= 1000 else "720p" if w >= 1250 or h >= 700 else "SD"
+        h = nums[0]
+        return "4K" if h >= 2000 else "1080p" if h >= 1000 else "720p" if h >= 700 else "SD"
+    s = str(item.get("name") or "").lower()
+    if re.search(r"2160p?|\b4k\b|\buhd\b", s):
+        return "4K"
+    if re.search(r"1080[pi]?|full ?hd", s):
+        return "1080p"
+    if re.search(r"720p?", s):
+        return "720p"
+    if re.search(r"480p?|dvdrip|\bdvd\b|\bsd\b|webrip 360", s):
+        return "SD"
+    return ""
+
+
+
+def release_metadata(name):
+    """Infer release tags from filename; these are not verified stream properties."""
+    s = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode("ascii").lower()
+    # Keep '+' so HDR10+ and DD+ remain distinguishable.
+    s = re.sub(r"[._\-\[\](){}]", " ", s)
+    out = {}
+    groups = [
+        ("video_codec", [(r"\b(hevc|h[ ._-]?265|x265)\b", "HEVC / H.265"),
+                         (r"\b(avc|h[ ._-]?264|x264)\b", "AVC / H.264"),
+                         (r"\bav1\b", "AV1"), (r"\b(xvid|divx)\b", "XviD / DivX")]),
+        ("hdr", [(r"\b(dolby[ ._-]?vision|dovi)\b", "Dolby Vision"),
+                  (r"\bhdr10\s*\+", "HDR10+"), (r"\bhdr10plus\b", "HDR10+"),
+                  (r"\bhdr10\b", "HDR10"), (r"\bhdr\b", "HDR")]),
+        ("source_type", [(r"\bremux\b", "REMUX"),
+                         (r"\b(uhd[ ._-]?blu[ ._-]?ray|blu[ ._-]?ray|bluray|bdrip|brrip)\b", "Blu-ray"),
+                         (r"\b(web[ ._-]?dl|webdl)\b", "WEB-DL"),
+                         (r"\b(web[ ._-]?rip|webrip)\b", "WEBRip"),
+                         (r"\bhdtv\b", "HDTV"), (r"\b(dvdrip|dvd)\b", "DVD")]),
+        ("audio_codec", [(r"\b(true[ ._-]?hd)\b", "Dolby TrueHD"),
+                         (r"\b(dts[ ._-]?hd[ ._-]?ma)\b", "DTS-HD MA"),
+                         (r"\b(dts[ ._-]?hd)\b", "DTS-HD"), (r"\bdts\b", "DTS"),
+                         (r"\b(e[ ._-]?ac[ ._-]?3|ddp(?:\s*[257]\s*1)?|dd\s*\+)\b", "E-AC-3"),
+                         (r"\b(ac[ ._-]?3|dd)\b", "AC-3"), (r"\baac\b", "AAC"),
+                         (r"\bflac\b", "FLAC"), (r"\bmp3\b", "MP3")]),
+    ]
+    for key, patterns in groups:
+        for pattern, label in patterns:
+            if re.search(pattern, s):
+                out[key] = label
+                break
+    if re.search(r"\batmos\b", s):
+        out["audio_feature"] = "Dolby Atmos"
+    channels = re.search(r"\b(7[ ._-]?1|5[ ._-]?1|2[ ._-]?0)\b", s)
+    if channels:
+        out["audio_channels"] = re.sub(r"[ _-]", ".", channels.group(1))
+    return out
+
+
+def split_year(term):
+    """'Pět švestek 2026' -> ('Pět švestek', '2026'). A lone number or a future year is part of the title."""
+    tokens = term.split()
+    if len(tokens) >= 2 and re.fullmatch(r"(19|20)\d{2}", tokens[-1]) and int(tokens[-1]) <= time.localtime().tm_year + 1:
+        return " ".join(tokens[:-1]), tokens[-1]
+    return term, ""
+
+
+def _webshare_paged(q, token, pages):
+    out = []
+    for p in range(max(1, pages)):
+        part = webshare_search(q, token, offset=p * WEBSHARE_PAGE)
+        out.extend(part)
+        if len(part) < WEBSHARE_PAGE:
+            break
+    return out
+
+
+def _webshare_search_authenticated(q, settings, pages=1):
+    """Reuse a saved WST token and reauthenticate once only when it is rejected."""
+    token = str(settings.get("webshare_token", "") or "").strip()
+    username = settings.get("webshare_user", "")
+    password = settings.get("webshare_pass", "")
+    if not token:
+        if not username or not password:
+            raise RuntimeError("WebShare: chybí přihlašovací token i údaje účtu.")
+        token = webshare_login(username, password)
+        settings["webshare_token"] = token
+    try:
+        return _webshare_paged(q, token, pages)
+    except Exception as first_error:
+        if not username or not password:
+            raise
+        # A stale/revoked token is refreshed once. Do not log or expose the token.
+        try:
+            token = webshare_login(username, password)
+            settings["webshare_token"] = token
+            return _webshare_paged(q, token, pages)
+        except Exception:
+            raise first_error
+
+
+def _title_key(value):
+    """Normalize a title for strict, accent-insensitive matching in provider filenames."""
+    value = unicodedata.normalize("NFKD", str(value or ""))
+    value = "".join(ch for ch in value if not unicodedata.combining(ch)).lower()
+    value = re.sub(r"[^a-z0-9]+", " ", value)
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def _matches_catalog_title(filename, titles, year=""):
+    """Match a catalogue title at the meaningful end of a provider filename.
+
+    Keep explicitly labelled recorded theatre performances, but reject incidental
+    mentions such as "Hospoda (Zaskok)" or "Zaskok pro Sissi".
+    """
+    raw = str(filename or "")
+    name = _title_key(raw)
+    if not name:
+        return False
+
+    # Obvious episodic identifiers are never a movie match. Theatre recordings
+    # without episode identifiers remain eligible below.
+    if re.search(r"(?<![a-z0-9])s\d{1,2}\s*e\d{1,3}(?![a-z0-9])", name):
+        return False
+    if re.search(r"(?<![a-z0-9])\d{1,2}\s*x\s*\d{1,3}(?![a-z0-9])", name):
+        return False
+    if re.search(r"(?<![a-z0-9])e\d{1,3}(?![a-z0-9])", name):
+        return False
+
+    # Remove technical/release suffixes and a year before comparing the title.
+    # Remove a release group only after an explicit closing codec tag, never
+    # after a plain hyphen in a film title (which may describe a sequel).
+    stem = re.sub(r"\.(mkv|mp4|avi|mov|wmv|ts|m2ts|mpg|mpeg)$", "", raw, flags=re.I)
+    stem = re.sub(r"(?i)([. _](?:x26[45]|h[. ]?26[45]|hevc|avc|av1))-[a-z0-9][a-z0-9_]{1,24}$", r"\1", stem)
+    core = _title_key(stem)
+    # Match the title first. Preserve words and sequel numbers inside it.
+    theatre = re.search(r"\b(divadlo|j cimrman|jary cimrman|cimrman|divadelni|predstaveni)\b", core)
+    for title in titles or ():
+        key = _title_key(title)
+        if not key:
+            continue
+        found = re.search(r"\b" + re.escape(key) + r"\b", core)
+        if not found or (found.start() and not (theatre and theatre.end() <= found.start())):
+            continue
+        suffix = core[found.end():].strip()
+        years = set(re.findall(r"\b(?:19|20)\d{2}\b", suffix))
+        if years and (len(years) > 1 or (year and years != {str(year)})):
+            continue
+        suffix = re.sub(r"\b(?:19|20)\d{2}\b", " ", suffix)
+        suffix = re.sub(r"\b(?:web dl|blu ray|full hd|h 26[45]|[57] 1|10 bit|dts hd ma|ddp[57] 1)\b", " ", suffix)
+        if all(token in _RELEASE_TAGS for token in suffix.split()):
+            return True
+    return False
+
+
+_RELEASE_TAGS = frozenset("""
+480p 576p 720p 1080p 1080i 2160p 4k uhd fhd fullhd hd hdr hdr10 dv
+webdl webrip hdtv dvdrip brrip bdrip bluray remux x264 x265 hevc h264 h265 avc av1 10bit
+cz cze cs sk en eng dab czdab skdab dabing tit titulky aac dts ac3 mh atmos ddp truehd eac3
+""".split())
+
+
+def search_all(term, settings, pages=1, strict_titles=None, strict_year=""):
+    """Return (results, errors, note). note is a short Czech message about year filtering or ''.
+    pages > 1 lets WebShare return more than one page (used for counting a whole season).
+    strict_titles enables exact catalog-title matching for TMDb-selected movies; ordinary
+    text searches and series episode searches keep their existing behavior."""
+    query, year = split_year(term)
+    results, errors = [], []
+    providers = []
+    if settings.get("fastshare_enabled", "true") == "true":
+        providers.append(("FastShare", lambda q: fastshare_search(q, settings.get("fastshare_user", ""), settings.get("fastshare_pass", ""))))
+    if settings.get("webshare_enabled", "true") == "true":
+        providers.append(("WebShare", lambda q: _webshare_search_authenticated(q, settings, pages)))
+    if settings.get("hellspy_enabled", "true") == "true":
+        providers.append(("HellSpy", lambda q: hellspy_search(q, limit=40, offset=0)))
+    # Independent providers run concurrently; collect in original order for stable results.
+    if providers:
+        with ThreadPoolExecutor(max_workers=min(3, len(providers))) as executor:
+            pending = [(name, executor.submit(fn, query)) for name, fn in providers]
+            for name, future in pending:
+                try:
+                    results.extend(future.result())
+                except Exception as exc:
+                    errors.append("%s: %s" % (name, safe_error(exc)))
+    note = ""
+    if strict_titles:
+        before = len(results)
+        results = [r for r in results if _matches_catalog_title(r.get("name", ""), strict_titles, strict_year or year)]
+        removed = before - len(results)
+        if removed:
+            note = "Vyřazeno %d nesouvisejících výsledků podle názvu a roku." % removed
+    elif year:
+        matched = [r for r in results if re.search(r"(?<!\d)%s(?!\d)" % year, r["name"])]
+        if matched:
+            results = matched
+        elif results:
+            note = "Žádný soubor nemá v názvu rok %s, zobrazuji všechny." % year
+    # Deduplicate before expensive filename parsing; selection uses only raw fields.
+    results = _unique_results(results)
+    for item in results:
+        item["tags"] = language_tags(item["name"])
+        item["quality"] = quality_of(item)
+        item["release_meta"] = release_metadata(item["name"])
+    return results, errors, note
+
+
+def _unique_results(results):
+    """Deduplicate stable provider identities, retaining independent alternatives."""
+    groups = {}
+    for index, item in enumerate(results):
+        source = str(item.get("source") or "")
+        ident = str(item.get("ident") or "").strip()
+        url = str(item.get("url") or "").strip()
+        if source and ident:
+            key = (source, "id", ident)
+        elif source and url:
+            key = (source, "url", url)
+        else:
+            key = ("unknown", index)
+        groups.setdefault(key, []).append(item)
+    unique = []
+    for group in groups.values():
+        best = dict(max(group, key=lambda g: (is_playable(g), bool(g.get("url")), bool(g.get("size")))))
+        best["count"] = len(group)
+        best["sources"] = sorted({g.get("source", "") for g in group if g.get("source")})
+        unique.append(best)
+    return unique

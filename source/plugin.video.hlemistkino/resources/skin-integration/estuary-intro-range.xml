@@ -1,0 +1,15 @@
+<!-- Optional fragment for a compatible custom Estuary-derived skin.
+Insert in the same VOD group as slider 401, immediately after the slider.
+The base Kodi skin is not modified by Hlemist.kino. -->
+<control type="ranges">
+    <left>0</left>
+    <top>65</top>
+    <width>100%</width>
+    <height>5</height>
+    <texturebg colordiffuse="00FFFFFF">colors/white.png</texturebg>
+    <lefttexture colordiffuse="FFFFD54A">colors/white.png</lefttexture>
+    <midtexture colordiffuse="FFFFD54A">colors/white.png</midtexture>
+    <righttexture colordiffuse="FFFFD54A">colors/white.png</righttexture>
+    <info>Window(Home).Property(HlemistKino.IntroRange)</info>
+    <visible>Player.SeekEnabled + !String.IsEmpty(Window(Home).Property(HlemistKino.IntroRange))</visible>
+</control>

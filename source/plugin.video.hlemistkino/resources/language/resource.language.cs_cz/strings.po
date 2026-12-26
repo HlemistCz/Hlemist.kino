@@ -1,0 +1,278 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: cs_CZ\n"
+
+msgctxt "#30000"
+msgid "Sources"
+msgstr "Zdroje"
+
+msgctxt "#30001"
+msgid "FastShare"
+msgstr "FastShare"
+
+msgctxt "#30002"
+msgid "Use FastShare"
+msgstr "Používat FastShare"
+
+msgctxt "#30003"
+msgid "FastShare - username"
+msgstr "FastShare – uživatelské jméno"
+
+msgctxt "#30004"
+msgid "FastShare - password"
+msgstr "FastShare – heslo"
+
+msgctxt "#30005"
+msgid "WebShare"
+msgstr "WebShare"
+
+msgctxt "#30006"
+msgid "Use WebShare"
+msgstr "Používat WebShare"
+
+msgctxt "#30007"
+msgid "WebShare - username"
+msgstr "WebShare – uživatelské jméno"
+
+msgctxt "#30008"
+msgid "WebShare - password"
+msgstr "WebShare – heslo"
+
+msgctxt "#30009"
+msgid "Other sources"
+msgstr "Další zdroje"
+
+msgctxt "#30010"
+msgid "Kra.sk (not connected yet)"
+msgstr "Kra.sk (zatím nepřipojeno)"
+
+msgctxt "#30011"
+msgid "Include FastShare in search. Search works without an account."
+msgstr "Zahrne FastShare do vyhledávání. Hledání funguje i bez účtu."
+
+msgctxt "#30012"
+msgid "Account name for FastShare. Not used by this development version yet."
+msgstr "Jméno účtu na FastShare. Tato vývojová verze ho zatím nepoužívá."
+
+msgctxt "#30013"
+msgid "Account password for FastShare. Not used by this development version yet."
+msgstr "Heslo k účtu na FastShare. Tato vývojová verze ho zatím nepoužívá."
+
+msgctxt "#30014"
+msgid "Include WebShare in search. Listing works without an account."
+msgstr "Zahrne WebShare do vyhledávání. Výpis výsledků funguje i bez účtu."
+
+msgctxt "#30015"
+msgid "Account name for WebShare. Not used by this development version yet."
+msgstr "Jméno účtu na WebShare. Tato vývojová verze ho zatím nepoužívá."
+
+msgctxt "#30016"
+msgid "Account password for WebShare. Not used by this development version yet."
+msgstr "Heslo k účtu na WebShare. Tato vývojová verze ho zatím nepoužívá."
+
+msgctxt "#30017"
+msgid "Placeholder only. Kra.sk is not connected to search yet."
+msgstr "Jen zástupné pole. Kra.sk zatím není připojeno do vyhledávání."
+
+msgctxt "#30018"
+msgid "Catalogs"
+msgstr "Katalogy"
+
+msgctxt "#30019"
+msgid "Movie and series database"
+msgstr "Databáze filmů a seriálů"
+
+msgctxt "#30020"
+msgid "TMDB API key"
+msgstr "TMDB API klíč"
+
+msgctxt "#30021"
+msgid "Optional. A free key from themoviedb.org (Settings > API) gives Czech descriptions and New this week/month. Without it, a public English catalog is used."
+msgstr "Nepovinné. Zdarma klíč z themoviedb.org (Nastavení → API) dá české popisy a Novinky za týden a měsíc. Bez klíče se použije veřejný anglický katalog."
+
+msgctxt "#30022"
+msgid "Search results"
+msgstr "Výsledky hledání"
+
+msgctxt "#30023"
+msgid "CZ/SK files first"
+msgstr "Nejdřív CZ/SK soubory"
+
+msgctxt "#30024"
+msgid "Shows files whose name suggests Czech or Slovak dubbing or subtitles first. It is a guess from the file name, not checked in the file."
+msgstr "Soubory, jejichž název naznačuje český či slovenský dabing nebo titulky, se zobrazí první. Je to odhad z názvu souboru, ne ověření v souboru."
+
+msgctxt "#30025"
+msgid "Show IMDb and CSFD ratings"
+msgstr "Zobrazit hodnocení IMDb a ČSFD"
+
+msgctxt "#30026"
+msgid "Shows ratings next to titles in movie and series lists. The first load of a list is slower; results are remembered for 7 days."
+msgstr "Ukáže hodnocení u titulů ve Filmech a Seriálech. První načtení seznamu je pomalejší, výsledky se pamatují 7 dní."
+
+msgctxt "#30027"
+msgid "Include CSFD rating"
+msgstr "Zahrnout hodnocení ČSFD"
+
+msgctxt "#30028"
+msgid "CSFD has no public API, so the rating is read from its web page. It may stop working if the page changes."
+msgstr "ČSFD nemá veřejné API, hodnocení se čte z jeho webu. Může přestat fungovat, když se stránka změní."
+
+msgctxt "#30029"
+msgid "OMDb API key (IMDb rating counts)"
+msgstr "OMDb API klíč (počet hodnocení IMDb)"
+
+msgctxt "#30030"
+msgid "Optional. A free key from omdbapi.com adds the number of IMDb ratings. Without it only the IMDb value is shown."
+msgstr "Nepovinné. Zdarma klíč z omdbapi.com přidá počet hodnocení na IMDb. Bez něj se ukáže jen hodnota IMDb."
+
+msgctxt "#30031"
+msgid "Advanced"
+msgstr "Pokročilé"
+
+msgctxt "#30032"
+msgid "Check sources"
+msgstr "Ověřit zdroje"
+
+msgctxt "#30033"
+msgid "Tests FastShare, WebShare, ratings, music and the API keys you entered, and shows what works."
+msgstr "Otestuje FastShare, WebShare, hodnocení, hudbu a zadané API klíče a ukáže, co funguje."
+
+msgctxt "#30034"
+msgid "Show results that cannot be played"
+msgstr "Zobrazit i výsledky, které nejdou přehrát"
+
+msgctxt "#30035"
+msgid "Results without a direct link (for example WebShare, which is not connected yet) are hidden by default."
+msgstr "Výsledky bez přímého odkazu (třeba WebShare, které zatím není zapojeno) jsou ve výchozím stavu skryté."
+
+msgctxt "#30036"
+msgid "TMDb API key (your own, optional)"
+msgstr "TMDb API klíč (vlastní, nepovinné)"
+
+msgctxt "#30037"
+msgid "Empty = the add-on's fallback key is used."
+msgstr "Prázdné = použije se záložní klíč doplňku. Vlastní klíč zdarma získáš na themoviedb.org."
+
+msgctxt "#30038"
+msgid "Automatically select Czech/Slovak embedded subtitles"
+msgstr "Automaticky vybírat české/slovenské titulky v souboru"
+
+msgctxt "#30039"
+msgid "When playback starts, the add-on selects a Czech or Slovak subtitle track if one is present. You can change it in Kodi's player menu."
+msgstr "Při spuštění přehrávání doplněk vybere českou nebo slovenskou titulkovou stopu, pokud je v souboru. Výběr lze změnit v nabídce přehrávače Kodi."
+
+msgctxt "#30040"
+msgid "OpenSubtitles API key"
+msgstr "OpenSubtitles API klíč"
+
+msgctxt "#30041"
+msgid "Required for subtitle search. Create an application key in your OpenSubtitles.com account."
+msgstr "Je nutný pro vyhledávání titulků. Vytvoř aplikační klíč ve svém účtu OpenSubtitles.com."
+
+msgctxt "#30042"
+msgid "OpenSubtitles username (optional)"
+msgstr "Uživatelské jméno OpenSubtitles (volitelné)"
+
+msgctxt "#30043"
+msgid "Optional account login may increase the daily download allowance."
+msgstr "Volitelné přihlášení k účtu může zvýšit denní limit stahování."
+
+msgctxt "#30044"
+msgid "OpenSubtitles password (optional)"
+msgstr "Heslo OpenSubtitles (volitelné)"
+
+msgctxt "#30045"
+msgid "Stored locally in Kodi settings; do not share it in chat."
+msgstr "Ukládá se lokálně v nastavení Kodi; neposílej ho do chatu."
+
+msgctxt "#30046"
+msgid "HellSpy"
+msgstr "HellSpy"
+
+msgctxt "#30047"
+msgid "Používat HellSpy"
+msgstr "Používat HellSpy"
+
+msgctxt "#30048"
+msgid "Veřejné vyhledávání HellSpy bez účtu. Odkaz na video se získá až při spuštění přehrávání."
+msgstr "Veřejné vyhledávání HellSpy bez účtu. Odkaz na video se získá až při spuštění přehrávání."
+
+msgctxt "#30049"
+msgid "Offer external Czech/Slovak subtitles in file context menu"
+msgstr "Nabídnout externí české/slovenské titulky v kontextovém menu souboru"
+
+msgctxt "#30050"
+msgid "Use Play with external subtitles in the file context menu. Normal playback does not search for external subtitles."
+msgstr "Použijte Přehrát s externími titulky v kontextovém menu souboru. Běžné přehrání nevyhledává externí titulky."
+
+msgctxt "#30051"
+msgid "Automatically select Czech/Slovak audio"
+msgstr "Automaticky vybírat český/slovenský zvuk"
+
+msgctxt "#30052"
+msgid "When playback starts, prefer Czech audio, then Slovak audio. You can change the track in Kodi's player menu."
+msgstr "Při spuštění přehrávání se přednostně vybere česká zvuková stopa, potom slovenská. Stopu lze kdykoliv změnit v nabídce přehrávače Kodi."
+
+msgctxt "#30053"
+msgid "Background language catalogue updates"
+msgstr "Aktualizovat jazykové katalogy na pozadí"
+
+msgctxt "#30054"
+msgid "Check every six hours when idle"
+msgstr "Kontrola každých šest hodin mimo přehrávání"
+
+
+msgctxt "#30055"
+msgid "Family profiles"
+msgstr "Rodinné profily"
+
+msgctxt "#30056"
+msgid "Separate viewing history and favourites for each viewer."
+msgstr "Samostatná historie, rozkoukané a oblíbené pro každého člena rodiny."
+
+msgctxt "#30057"
+msgid "Select or create a profile"
+msgstr "Vybrat nebo přidat profil"
+
+msgctxt "#30058"
+msgid "Switch or create local viewer profiles, including child cinema."
+msgstr "Přepínání a vytvoření běžného či dětského profilu."
+
+
+msgctxt "#30059"
+msgid "Playback"
+msgstr "Přehrávání"
+
+msgctxt "#30060"
+msgid "Enable intro skipping and markers"
+msgstr "Přeskočení intra a značky"
+
+msgctxt "#30061"
+msgid "Manual season interval. Timeline marks require a compatible skin."
+msgstr "Ručně nastavený úsek řady. Značky vyžadují kompatibilní skin."
+
+msgctxt "#30062"
+msgid "Offer next episode"
+msgstr "Nabídnout další epizodu"
+
+msgctxt "#30063"
+msgid "Approximately one minute before the end, with confirmation and source selection."
+msgstr "Přibližně minutu před koncem, s potvrzením a výběrem zdroje."
+
+msgctxt "#30064"
+msgid "Show small Skip intro button"
+msgstr "Zobrazit malé tlačítko Přeskočit intro"
+
+msgctxt "#30065"
+msgid "Shown once during the marked intro. Playback continues until you choose Skip."
+msgstr "Zobrazí se jednou během označeného intra. Bez potvrzení přehrávání pokračuje."
+
+msgctxt "#30066"
+msgid "Offer ČSFD rating after watching"
+msgstr "Nabídnout hodnocení na ČSFD po zhlédnutí"
+
+msgctxt "#30067"
+msgid "Offers a QR code to search for the title after playback. Never posts to your account."
+msgstr "Po přehrání nabídne QR kód pro vyhledání titulu. Hodnocení se do účtu nezapisuje automaticky."

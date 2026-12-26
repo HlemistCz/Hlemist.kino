@@ -1,0 +1,12 @@
+<keymap>
+    <FullscreenVideo>
+        <keyboard>
+            <f8>RunPlugin(plugin://plugin.video.hlemistkino/?action=intro_skip)</f8>
+        </keyboard>
+    </FullscreenVideo>
+    <VideoOSD>
+        <keyboard>
+            <f8>RunPlugin(plugin://plugin.video.hlemistkino/?action=intro_skip)</f8>
+        </keyboard>
+    </VideoOSD>
+</keymap>

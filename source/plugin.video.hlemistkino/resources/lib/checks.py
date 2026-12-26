@@ -1,0 +1,122 @@
+# -*- coding: utf-8 -*-
+"""'Ověřit zdroje': quick health check of every source and key the addon uses."""
+import json
+from concurrent.futures import ThreadPoolExecutor
+
+from resources.lib import providers
+from resources.lib.catalogs import _get, _tmdb
+
+
+def _fastshare(user, password):
+    if not user or not password:
+        return None  # bez přihlašovacích údajů nejde ověřit
+    account = providers.fastshare_account(user, password)
+    if account["unlimited"]:
+        credit = "neomezený účet"
+    elif account["credit_mb"] is None:
+        credit = "kredit nezjištěn"
+    else:
+        credit = "kredit %.2f GiB (%d MiB)" % (account["credit_mb"] / 1024, account["credit_mb"])
+    # Reuse the authenticated session for the search; no second login.
+    res = providers._fastshare_classic("matrix", user, password, auth_hash=account["hash"])
+    return "přihlášení OK, %s; %d výsledků" % (credit, len(res))
+
+
+def _webshare(user, password):
+    if not user or not password:
+        return None
+    token = providers.webshare_login(user, password)
+    res = providers.webshare_search("matrix", token)
+    if not res:
+        raise RuntimeError("hledání nic nevrátilo")
+    return "přihlášení OK, %d výsledků" % len(res)
+
+
+
+def _hellspy():
+    res = providers.hellspy_search("matrix", limit=1, offset=0)
+    return "%d výsledků" % len(res)
+
+
+def _tmdb_key(key):
+    _tmdb("configuration", key, {})
+    return "klíč je platný"
+
+
+def _omdb(key):
+    import urllib.parse
+    data = _get("https://www.omdbapi.com/?i=tt0133093&apikey=" + urllib.parse.quote(key))
+    if data.get("Response") != "True":
+        raise RuntimeError(data.get("Error") or "klíč nebyl přijat")
+    return "klíč je platný, IMDb %s" % data.get("imdbRating")
+
+
+def _cinemeta():
+    meta = _get("https://v3-cinemeta.strem.io/meta/movie/tt0133093.json").get("meta") or {}
+    if not meta.get("imdbRating"):
+        raise RuntimeError("odpověď bez hodnocení")
+    return "IMDb %s" % meta["imdbRating"]
+
+
+def _csfd():
+    from resources.lib.ratings import csfd_info
+    percent, votes, url = csfd_info({"name": "Matrix", "year": "1999"})
+    return "%d %%%s" % (percent, (", %d hodnocení" % votes) if votes else "")
+
+
+def _deezer():
+    data = _get("https://api.deezer.com/chart/0/albums?limit=1")
+    if not data.get("data"):
+        raise RuntimeError("prázdná odpověď")
+    return "v pořádku"
+
+
+def _opensubtitles():
+    from resources.lib import subtitles
+    return subtitles.check_access()
+
+
+def run_checks(settings):
+    jobs = []
+    if settings.get("fastshare_enabled") != "false":
+        jobs.append(("FastShare", lambda: _fastshare(settings.get("fastshare_user", ""), settings.get("fastshare_pass", ""))))
+    if settings.get("webshare_enabled") != "false":
+        jobs.append(("WebShare", lambda: _webshare(settings.get("webshare_user", ""), settings.get("webshare_pass", ""))))
+    if settings.get("hellspy_enabled") != "false":
+        jobs.append(("HellSpy", _hellspy))
+    jobs.append(("Cinemeta (IMDb)", _cinemeta))
+    jobs.append(("Deezer (hudba)", _deezer))
+    jobs.append(("OpenSubtitles.com", _opensubtitles if settings.get("opensubtitles_api_key", "").strip()
+                 else (lambda: None)))
+    if settings.get("show_csfd") != "false":
+        jobs.append(("ČSFD", _csfd))
+    if settings.get("tmdb_api_key", "").strip():
+        key = settings["tmdb_api_key"].strip()
+        jobs.append(("TMDB klíč", lambda: _tmdb_key(key)))
+    else:
+        jobs.append(("TMDB klíč", lambda: None))
+    if settings.get("omdb_api_key", "").strip():
+        key = settings["omdb_api_key"].strip()
+        jobs.append(("OMDb klíč", lambda: _omdb(key)))
+
+    def run(job):
+        name, fn = job
+        try:
+            detail = fn()
+            return name, (None if detail is None else True), detail or "není zadáno (nepovinné nebo chybí přihlášení v Nastavení)"
+        except Exception as exc:
+            from resources.lib.ratings import CsfdError
+            if name == "ČSFD" and isinstance(exc, CsfdError):
+                return name, False, str(exc)
+            return name, False, "ověření selhalo (%s)" % type(exc).__name__
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        return list(pool.map(run, jobs))
+
+
+def format_report(results):
+    lines = []
+    for name, ok, detail in results:
+        mark = {True: "[COLOR FF3CB371]OK[/COLOR]", False: "[COLOR FFD9232D]CHYBA[/COLOR]", None: "[COLOR FF9E9E9E]-[/COLOR]"}[ok]
+        lines.append("%s  %s: %s" % (mark, name, detail))
+    return "\n".join(lines)

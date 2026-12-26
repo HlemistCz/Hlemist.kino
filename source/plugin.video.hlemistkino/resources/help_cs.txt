@@ -1,0 +1,65 @@
+HLEMIST.KINO 0.5.0
+Při rozpoznaném CZ/SK zvuku HK nezapíná titulky. Kontrola MP4 čte až 4,75 MiB.
+Úprava filtru názvů a širokoúhlých rozlišení.
+
+Přednost další epizody a sledovanost
+Při dostupném dalším dílu má nabídka další epizody přednost. Obecný skok na konec se v takovém případě nenabízí. Bez značky intra se nabízí pouze výslovně označený posun o 60 s. Skutečné hranice titulků se automaticky nerozpoznávají.
+Ve výběru řad je procento dokončených dílů a souhrn seriálu bez speciálních řad. Zhlédnuté řady jsou žluté. Staré záznamy odstraněné předchozími verzemi nelze obnovit.
+
+HLEMIST.KINO – RYCHLÝ NÁVOD (0.5.0; intro beta)
+
+0. Instalace a aktualizace
+Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Samostatný ZIP nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před testem zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.
+
+1. První spuštění
+Nastavení a diagnostika → Průvodce nastavením. Zapněte požadované zdroje, vyplňte vlastní účty, nastavte jazyk, ověřte dostupnost služeb a vyberte nebo vytvořte rodinný profil. Používejte pouze obsah, ke kterému máte oprávnění.
+
+2. Filmy a seriály
+Vyberte Filmy → Hledat film nebo Seriály → Hledat seriál. Vyberte titul, u seriálu řadu a epizodu, poté dostupný zdroj. Katalog není zárukou dostupnosti souboru. Ve Filmech → České a slovenské filmy jsou společný katalog, české a slovenské filmy a výběr podle ČSFD. Vánoční filmy mají společnou, CZ/SK a zahraniční nabídku, všechny podle období. Pořadí ČSFD platí pro ověřené kandidáty na konkrétní stránce; při prázdné stránce lze pokračovat dál.
+
+3. Kvalita a jazyk
+V nastavení výsledků lze upřednostnit CZ/SK zvuk a automatický výběr zvuku a titulků. Údaje z názvu souboru nejsou ověřené stopy. Bitrate vypočtený z velikosti a délky je odhad celkového datového toku.
+
+4. Moje kino
+Pokračovat ve sledování obnovuje uloženou pozici. V kontextovém menu rozkoukané položky zvolte Vyhledat jiný zdroj; pozice se přenese při shodě ID filmu nebo přesného čísla řady a epizody. Jiný střih může mít odlišnou časovou osu; použijte Přehrát od začátku, pokud pozice nesedí. Bez katalogového ID se pozice přenáší jen u stejného souboru. Můj seznam uchovává vybrané tituly včetně ID a roku u nově přidaných katalogových položek. Seriál otevře své řady, film přesnější výběr zdroje. Staré položky zůstávají dostupné přes hledání; nepřiřazují se automaticky k neověřenému titulu. Nedávno spuštěné a Nedávno hledané zobrazují historii. Zhlédnuté filmy a epizody mají vlastní sekce.
+
+5. Rodinné profily
+V hlavní nabídce otevřete Profil: Hlavní (nebo jméno aktivního profilu), případně Nastavení a diagnostika → Rodinné profily. Stejná možnost je v Nastavení doplňku → Rodinné profily → Vybrat nebo přidat profil a v Průvodci nastavením.
+Pro vytvoření zvolte Přidat profil, zadejte jedinečné jméno do 24 znaků a potvrďte. Nový profil se aktivuje. Pro přepnutí zvolte jméno jiného profilu. Nejdříve ukončete přehrávání. Hlavní profil zachová dosavadní historii a data. Každý profil má vlastní historii, rozkoukané, zhlédnuté, Můj seznam a doporučení. Účty poskytovatelů a technické nastavení jsou společné. K dispozici je až osm profilů včetně Hlavního. Běžné profily nejsou chráněny PINem. V Rodinných profilech → Správa profilů a PINu lze přejmenovat profil, archivovat neaktivní profil bez smazání dat a obnovit archivovaný profil. Hlavní a aktivní profil nelze archivovat. Při nastaveném rodičovském PINu je správa profilů chráněná tímto PINem. Zde lze také změnit PIN po zadání původního. Archiv pojme až 32 profilů. Obnovení je možné, pokud je volné místo mezi osmi aktivními profily. Název musí být jedinečný i v archivu.
+
+Dětské kino (beta)
+V Rodinných profilech zvolte Přidat dětský profil a vytvořte šestimístný rodičovský PIN. Zůstanete v dospělém profilu, abyste mohli připravit nabídku. Ve výsledcích vyhledávání otevřete kontextové menu (např. dlouhý stisk OK) konkrétního souboru WebShare nebo HellSpy, který jste osobně zkontrolovali, a zvolte Schválit soubor pro dětské kino. Vyberte dítě a zadejte PIN. V nabídce Rodinné profily → Správa schválených souborů lze schválení odebrat. Poté přepněte na dětský profil. Dítě uvidí pouze schválené položky a může pokračovat ve sledování. K návratu do běžného profilu je potřeba PIN; po pěti chybných pokusech je přístup na pět minut uzamčen. PIN nelze obnovit uvnitř této beta funkce. Nejsou dostupné volné vyhledávání, jiné zdroje, externí titulky ani automatická další epizoda. FastShare zatím nelze schvalovat. Rodič musí zkontrolovat skutečný obsah; automatické věkové hodnocení není součástí této beta funkce. Režim chrání pouze nabídku HK, nikoli celý Kodi, jeho historii, jiná rozšíření nebo zařízení.
+
+Záloha profilů (lokální, soukromá)
+V Rodinných profilech → Správa profilů a PINu → Vytvořit soukromou zálohu profilů. Stejnou cestu otevřete z nastavení doplňku nebo průvodce přes výběr rodinných profilů. Ukončete přehrávání a případně zadejte rodičovský PIN. ZIP je v userdata/addon_data/plugin.video.hlemistkino/profile-backups. Před změnou verze se vytvoří automatická záloha (poslední tři automatické se uchovávají). Ruční zálohy doplněk nemaže. ZIP obsahuje aktivní i archivované profily, jejich historii, rozkoukané, zhlédnuté, Můj seznam, intro a schválené dětské soubory. Neobsahuje settings.xml ani uložená hesla poskytovatelů jako samostatné nastavení; záznamy historie a ověřovací údaje rodičovského PINu jsou soukromé, ZIP není šifrovaný. Nesdílejte jej.
+Obnova je ruční, při zcela ukončeném Kodi. Nejdříve zkopírujte celý současný addon_data/plugin.video.hlemistkino na bezpečné místo. ZIP rozbalte do samostatné složky a zkontrolujte snapshot-manifest.json: obsahuje seznam souborů a SHA-256, také chybějící spravované soubory. Obnovte do původního addon_data pouze vyjmenované soubory se stejnou relativní cestou; soubory uvedené v absent nejprve přesuňte mimo pracovní adresář (nevracejte staré schválené dětské položky). Manifest do addon_data nekopírujte. Nevstupujte do zálohy cizí osoby; převzetí starší zálohy vrací i tehdejší rodičovský PIN a schválení. Po spuštění zkontrolujte všechny profily a dětská schválení. Automatická obnova záměrně není k dispozici. Pro úplnou zálohu účtů a nastavení zálohujte celý addon_data zvlášť, bezpečně.
+
+6. Značky intra a další epizoda
+V nastavení doplňku otevřete Přehrávání a podle potřeby povolte Přeskočení intra a značky, Zobrazit malé tlačítko Přeskočit intro nebo Nabídnout další epizodu.
+V běžném profilu otevřete seriál, seznam řad a kontextové menu konkrétní řady (např. dlouhý stisk OK). Zvolte Nastavit přeskočení intra. Zadejte ručně začátek i konec ve formátu MM:SS nebo v sekundách (např. 00:25 a 01:15). Časy se ukládají do aktuálního profilu pro jednu řadu; mohou se lišit mezi epizodami či verzemi souborů. Doplněk sám intro nerozpoznává. Během označeného intra se při zapnuté volbě zobrazí malé tlačítko Přeskočit intro vpravo dole. Přehrávání pokračuje, dokud nestisknete OK nebo tlačítko na dotykové obrazovce. Zpět nabídku zavře bez skoku. Pokud nic nestisknete, tlačítko samo zmizí na konci intra. Podruhé se při stejném přehrávání neotevře. Pro kompatibilní skin zůstává dostupný žlutě označitelný úsek časové osy.
+Důležité: malé tlačítko nevyžaduje úpravu skinu. Běžný skin Kodi bez úprav značky HK nezobrazí. V resources/skin-integration/ je experimentální fragment pro vlastní skin odvozený z Estuary a volitelná klávesová zkratka F8; podrobný postup je v README-CS.txt. Doplněk sám skin ani klávesy nemění. Zkratku na TV je nutno přiřadit podle ovladače.
+Další epizoda: přibližně minutu před koncem (u kratších epizod později) se při dostupných metadatech zobrazí Ano/Ne. Ano ukončí aktuální video, označí je jako zhlédnuté (pouze při potvrzeném vlastním přehrávání) a otevře výběr zdroje dalšího dílu; doplněk nepouští zdroj automaticky. Ne ponechá aktuální video. Značky, tlačítko intra i nabídka další epizody jsou v dětském kině vypnuté. Vzhled malého tlačítka a funkčnost ovladače i vizuální integrace značek vyžadují reálné ověření na Kodi.
+
+Hodnocení po zhlédnutí na ČSFD: Nastavení → Přehrávání → Nabídnout hodnocení na ČSFD po zhlédnutí (lze vypnout). Po skončení filmu nebo dílu, pokud je znám bezpečný název pro hledání, může Kodi nabídnout QR kód. Naskenujte jej telefonem, vyberte správný titul a ohodnoťte jej na webu ČSFD ve vlastním účtu. HK nepřihlašuje uživatele a žádné hodnocení automaticky nezapisuje. U seriálu odkaz hledá seriál, epizodu lze vybrat na webu. Při potvrzení další epizody se nabídka hodnocení neotevírá; je dostupná později v Moje kino → Zhlédnuté filmy / epizody → kontextová nabídka Ohodnotit na ČSFD (QR). V dětském kině je tato funkce vypnutá.
+
+7. Titulky
+V nastavení povolte externí titulky. U filmu s rozpoznaným cizím zvukem otevřete kontextové menu souboru (dlouhý stisk OK) → Přehrát s externími titulky. Běžné přehrání nevyhledává externí titulky a nečeká na dialog. Zrušení přípravy titulků nic nespouští; soubor lze spustit běžným způsobem. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT. Tato změna neprokazuje, že Kodi nemůže zamrznout z jiného důvodu.
+
+8. Když přehrávání nefunguje
+Ověřte zdroje a kredit v diagnostice. Zkontrolujte připojení, platnost účtu a zkuste jiný oprávněně dostupný zdroj. Pokud nefunguje pokračování, zkuste znovu vyhledat stejný titul. Neodstraňujte data doplňku bez zálohy.
+Nevidíte profily? Ověřte nainstalovanou verzi 0.4.8 nebo novější vydání a znovu otevřete hlavní menu.
+Prázdné dětské kino? Zkontrolujte v dospělém profilu, zda má dítě schválené soubory.
+PIN nefunguje? Po uzamčení vyčkejte pět minut; PIN nelze obnovit v této beta funkci. Nemažte data ani nepřecházejte na starší verzi bez zálohy.
+Při hlášení chyby uveďte zařízení, verzi Kodi, verzi HK, popis postupu a anonymizovaný log. Nesdílejte PIN, hesla ani přehrávací odkazy.
+
+9. Aktualizace
+Po přechodu na novější verzi se při otevření Hlemist.kino jednou zobrazí potvrzení s QR kódem pro dobrovolnou podporu. Okno zavřete tlačítkem Pokračovat do kina nebo Zpět. Platnost 180 dní se počítá od vydání verze. Přeinstalace stejné verze ji neprodlouží.
+Nastavení a diagnostika → Zkontrolovat aktualizace. Kontrola porovnává ZIP balíčky na GitHubu, nezaručuje dostupnost aktualizace v Kodi a sama nic neinstaluje.
+
+10. Soukromí
+Historie a nastavení se ukládají do profilu Kodi. Hesla nejsou tímto doplňkem dodatečně šifrována. Při vyhledávání a přehrávání komunikujete s vybranými externími službami. Před sdílením logu odstraňte osobní údaje, tokeny a odkazy.
+
+Dobrovolná podpora autora: https://ko-fi.com/hlemist
+V Nastavení a diagnostika lze zobrazit QR kód. Všechny funkce jsou zdarma.
+
+Úplná dokumentace a přehled verzí: https://github.com/HlemistCz/Hlemist.kino
