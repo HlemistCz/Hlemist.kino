@@ -1,0 +1,537 @@
+--- a/plugin.video.hlemistkino/addon.xml
++++ b/plugin.video.hlemistkino/addon.xml
+@@ -1,5 +1,5 @@
+ <?xml version='1.0' encoding='utf-8'?>
+-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.7" provider-name="Hlemist">
++<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.4.8" provider-name="Hlemist">
+   <requires>
+     <import addon="xbmc.python" version="3.0.0" />
+   </requires>
+@@ -22,6 +22,6 @@
+     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
+     <website>https://github.com/HlemistCz/Hlemist.kino</website>
+     <source>https://github.com/HlemistCz/Hlemist.kino</source>
+-    <news>Odolnější aktualizace jazykových novinek, přesný výchozí jazykový filtr a oprava nastavení WebShare.</news>
++    <news>Vývojová verze: místní rodinné profily s oddělenou historií a pokračováním. Dětský režim není aktivní.</news>
+   </extension>
+ </addon>
+\ No newline at end of file
+--- a/plugin.video.hlemistkino/default.py
++++ b/plugin.video.hlemistkino/default.py
+@@ -19,7 +19,7 @@
+ from resources.lib import ratings as ratings_mod
+ from resources.lib import qr as qr_mod
+ from resources.lib import checks as checks_mod
+-from resources.lib import playback, menu_art
++from resources.lib import playback, menu_art, profiles
+ from resources.lib.cache_io import atomic_json, prune
+ from resources.lib import serialzone as serialzone_mod
+ 
+@@ -42,6 +42,7 @@
+     return many
+ HANDLE = int(sys.argv[1]) if __name__ == "__main__" else -1
+ BASE = sys.argv[0]
++ACTIVE_PROFILE = profiles.MAIN
+ 
+ SECTIONS = {
+     "movies": {"label": "Filmy", "icon": "🎬", "genres": ["Akční", "Komedie", "Drama", "Horor", "Krimi", "Sci-fi", "Romantické", "Thriller", "Dokumentární", "České", "Slovenské", "Kids"]},
+@@ -79,6 +80,7 @@
+ 
+ 
+ def url_for(**query):
++    query["_viewer"] = ACTIVE_PROFILE
+     return BASE + "?" + urllib.parse.urlencode(query)
+ 
+ 
+@@ -113,15 +115,26 @@
+         xbmc.executebuiltin("Container.Update(%s)" % url_for(action="search", q=keyboard.getText().strip(), section=section, hist="1"))
+ 
+ 
++def _profile_root():
++    root = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
++    os.makedirs(root, exist_ok=True)
++    return root
++
++
++def _personal_path(name):
++    return profiles.personal_path(_profile_root(), ACTIVE_PROFILE, name)
++
++
++def _shared_path(name):
++    return os.path.join(_profile_root(), name)
++
++
+ def _hist_path():
+-    d = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
+-    if not os.path.isdir(d):
+-        os.makedirs(d, exist_ok=True)
+-    return os.path.join(d, "history.json")
++    return _personal_path("history.json")
+ 
+ 
+ def _probe_path():
+-    return _hist_path().replace("history.json", "probe.json")
++    return _shared_path("probe.json")
+ 
+ 
+ def load_probe_cache():
+@@ -212,11 +225,11 @@
+ 
+ 
+ def _watch_path():
+-    return _hist_path().replace("history.json", "watched.json")
++    return _personal_path("watched.json")
+ 
+ 
+ def _progress_path():
+-    return _hist_path().replace("history.json", "progress.json")
++    return _personal_path("progress.json")
+ 
+ 
+ def load_progress():
+@@ -588,7 +601,7 @@
+         play_li.setContentLookup(False)
+     except Exception:
+         pass
+-    playback.arm_language_selection(src, entry)
++    playback.arm_language_selection(src, entry, ACTIVE_PROFILE)
+     xbmcplugin.setResolvedUrl(HANDLE, True, play_li)
+ 
+ 
+@@ -675,7 +688,7 @@
+         d = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
+         if not os.path.isdir(d):
+             os.makedirs(d, exist_ok=True)
+-        path = qr_mod.write_png(url, os.path.join(d, "csfd_qr.png"))
++        path = qr_mod.write_png(url, os.path.join(profiles.directory(d, ACTIVE_PROFILE), "csfd_qr.png"))
+     except Exception as exc:
+         xbmcgui.Dialog().ok("Hlemist.kino", "QR kód se nepodařilo vytvořit: %s" % safe_error(exc))
+         return
+@@ -703,7 +716,7 @@
+ 
+ def load_completed():
+     try:
+-        with open(_hist_path().replace("history.json", "completed.json"), encoding="utf-8") as f:
++        with open(_personal_path("completed.json"), encoding="utf-8") as f:
+             data = json.load(f)
+             return data if isinstance(data, list) else []
+     except Exception:
+@@ -789,7 +802,7 @@
+ 
+ 
+ def _mylist_path():
+-    return _hist_path().replace("history.json", "mylist.json")
++    return _personal_path("mylist.json")
+ 
+ 
+ def load_mylist():
+@@ -932,7 +945,7 @@
+ 
+ 
+ def setup_path():
+-    return os.path.join(os.path.dirname(_hist_path()), "setup_state.json")
++    return _shared_path("setup_state.json")
+ 
+ 
+ def setup_seen():
+@@ -1027,7 +1040,7 @@
+ 
+ 
+ def language_news_path():
+-    return _hist_path().replace("history.json", "language_news.json")
++    return _shared_path("language_news.json")
+ 
+ 
+ def load_language_news():
+@@ -1290,7 +1303,7 @@
+ 
+ 
+ def _search_cache_path():
+-    return _hist_path().replace("history.json", "lastsearch.json")
++    return _personal_path("lastsearch.json")
+ 
+ 
+ def result_filter(params):
+@@ -1637,7 +1650,7 @@
+ 
+ 
+ def _episode_file_cache_path():
+-    return _hist_path().replace("history.json", "episode_files.json")
++    return _shared_path("episode_files.json")
+ 
+ 
+ def _episode_file_cache_load():
+@@ -1922,7 +1935,7 @@
+         try:
+             items = ratings_mod.enrich(items, section, tmdb_key(), ADDON.getSetting("omdb_api_key"),
+                                        (ADDON.getSetting("show_csfd") != "false" or params.get("sort_csfd") == "1"),
+-                                       _hist_path().replace("history.json", "ratings.json"))
++                                       _shared_path("ratings.json"))
+             for err in ratings_mod.ERRORS:
+                 xbmc.log("Hlemist.kino hodnocení: " + err, xbmc.LOGWARNING)
+             if ADDON.getSetting("show_csfd") != "false" and items and not any(i.get("csfd") is not None for i in items):
+@@ -2069,11 +2082,68 @@
+                 query = prefix + " " + query
+             xbmc.executebuiltin("Container.Update(%s)" % url_for(action="search", q=query, section="movies"))
+ 
++def show_profiles():
++    state = profiles.load(_profile_root())
++    for row in state["profiles"]:
++        label = ("[COLOR FFFFD54F]" + row["name"] + " ●[/COLOR]"
++                 if row["id"] == ACTIVE_PROFILE else row["name"])
++        add_folder(label, action="profile_switch", viewer=row["id"])
++    if len(state["profiles"]) < profiles.MAX_PROFILES:
++        add_folder("Přidat profil", action="profile_create")
++    add_info("Rodinné profily", "Každý profil má vlastní historii, rozkoukané a oblíbené. "
++             "Dětský režim zatím není aktivní; profily nejsou chráněny PINem.")
++
++
++def change_profile(params, create=False):
++    if xbmc.Player().isPlaying():
++        xbmcgui.Dialog().ok("Profily", "Nejprve ukonči přehrávání.")
++        return
++    root = _profile_root()
++    if create:
++        keyboard = xbmc.Keyboard("", "Název nového profilu (max. 24 znaků)")
++        keyboard.doModal()
++        if not keyboard.isConfirmed():
++            return
++        if xbmc.Player().isPlaying():
++            return
++    try:
++        from resources.lib.news_lock import locked
++        with locked(os.path.join(root, ".profile-change.lock")) as acquired:
++            if not acquired:
++                raise ValueError("Profile change busy")
++            target = profiles.create(root, keyboard.getText(), ACTIVE_PROFILE) if create else params.get("viewer")
++            profiles.switch(root, target, ACTIVE_PROFILE)
++    except (OSError, ValueError):
++        xbmcgui.Dialog().ok("Profily", "Profil nelze změnit. Zkontroluj název nebo obnov nabídku.")
++        return
++    xbmc.executebuiltin("Container.Update(%s,replace)" % (BASE + "?action=home"))
++
++
+ def main():
++    global ACTIVE_PROFILE
+     ok = True
+     params = dict(urllib.parse.parse_qsl(sys.argv[2][1:]))
+     action = params.get("action", "")
+-    if action == "search":
++    try:
++        ACTIVE_PROFILE = profiles.active(_profile_root())
++    except (OSError, ValueError):
++        xbmcgui.Dialog().ok("Profily", "Nastavení profilů nelze načíst. Osobní data nebyla změněna.")
++        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
++        return
++    if not profiles.route_allowed(ACTIVE_PROFILE, params.get("_viewer"), action):
++        if action == "play":
++            xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
++        else:
++            xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
++        xbmcgui.Dialog().notification("Profily", "Nabídka patří jinému profilu. Otevři hlavní menu.")
++        return
++    if action == "profiles":
++        show_profiles()
++    elif action in ("profile_switch", "profile_create"):
++        xbmcplugin.endOfDirectory(HANDLE)
++        change_profile(params, action == "profile_create")
++        return
++    elif action == "search":
+         if params.get("section") == "series" and params.get("files") != "1" and not params.get("season") and not params.get("episode") and not params.get("show_tmdb_id"):
+             show_series_search(params)
+         else:
+@@ -2221,6 +2291,8 @@
+                 xbmc.log("Hlemist.kino: update notice unavailable", xbmc.LOGWARNING)
+         if not action and not setup_seen():
+             add_folder("Začínáme – průvodce nastavením", action="setup_menu")
++        name = next(row["name"] for row in profiles.load(_profile_root())["profiles"] if row["id"] == ACTIVE_PROFILE)
++        add_folder("Profil: " + name, action="profiles")
+         add_folder("Filmy", action="section", section="movies")
+         add_folder("Seriály", action="section", section="series")
+         add_folder("SPORT – UFC, Oktagon, Box", action="sport")
+@@ -2229,7 +2301,7 @@
+         add_folder("Právě se stahuje", action="fastshare_top")
+         add_folder("Moje kino", action="my_cinema")
+         add_folder("Nastavení a diagnostika", action="diagnostics_menu")
+-    xbmcplugin.endOfDirectory(HANDLE, succeeded=ok)
++    xbmcplugin.endOfDirectory(HANDLE, succeeded=ok, cacheToDisc=False)
+ 
+ 
+ if __name__ == "__main__":
+--- a/plugin.video.hlemistkino/resources/lib/playback.py
++++ b/plugin.video.hlemistkino/resources/lib/playback.py
+@@ -30,10 +30,10 @@
+                    "show_tmdb_id", "tmdb_id", "show_name", "search_name")
+ 
+ 
+-def arm_language_selection(url, entry=None):
++def arm_language_selection(url, entry=None, viewer="main"):
+     try:
+         xbmcgui.Window(WINDOW).setProperty(PROPERTY, json.dumps(
+-            {"key": media_key(url), "until": time.time() + TTL_SECONDS,
++            {"key": media_key(url), "until": time.time() + TTL_SECONDS, "viewer": viewer,
+              "episode": {k: entry[k] for k in _EPISODE_FIELDS if k in entry}
+              if isinstance(entry, dict) and entry.get("next_q") and entry.get("section") == "series" else None}))
+     except Exception:
+--- a/plugin.video.hlemistkino/service.py
++++ b/plugin.video.hlemistkino/service.py
+@@ -15,30 +15,30 @@
+ from resources.lib import playback
+ 
+ ADDON = xbmcaddon.Addon("plugin.video.hlemistkino")
++from resources.lib import profiles
+ PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
+-PROGRESS = os.path.join(PROFILE, "progress.json")
+ NEXT_LEAD_SECONDS = 120
+ NEXT_SWITCH_TIMEOUT = 15
+ 
+ 
+-def load_items():
++def load_items(viewer):
+     try:
+-        with open(PROGRESS, encoding="utf-8") as f:
++        with open(profiles.personal_path(PROFILE, viewer, "progress.json"), encoding="utf-8") as f:
+             data = json.load(f)
+         return data if isinstance(data, list) else []
+     except Exception:
+         return []
+ 
+ 
+-def save_items(items):
++def save_items(items, viewer):
+     try:
+-        playback.write_progress(PROGRESS, items)
++        playback.write_progress(profiles.personal_path(PROFILE, viewer, "progress.json"), items)
+     except Exception as exc:
+         xbmc.log("Hlemist.kino progress service: %s" % safe_error(exc), xbmc.LOGWARNING)
+ 
+ 
+-def record_completed(item):
+-    path = os.path.join(PROFILE, "completed.json")
++def record_completed(item, viewer):
++    path = profiles.personal_path(PROFILE, viewer, "completed.json")
+     try:
+         with open(path, encoding="utf-8") as f:
+             entries = json.load(f)
+@@ -94,6 +94,7 @@
+         self.last_save = 0
+         self.last_owned_sample = None
+         self.owned_key = None
++        self.viewer = profiles.MAIN
+         self.retry_at = 0
+         self.retry_item = None
+         self.retry_history = {}
+@@ -132,6 +133,12 @@
+         self.resume_until = 0
+         if not self.owned_key:
+             return
++        try:
++            self.viewer = ticket.get("viewer", profiles.MAIN)
++            profiles.directory(PROFILE, self.viewer)
++        except (OSError, ValueError):
++            self.owned_key = None
++            return
+         entry = ticket.get("episode")
+         if isinstance(entry, dict) and entry.get("section") == "series" and entry.get("next_q"):
+             self.next_item = entry
+@@ -139,7 +146,7 @@
+             xbmc.log("Hlemist.kino: playback claimed without next episode metadata", xbmc.LOGDEBUG)
+         # Kodi may ignore StartOffset for resolved HTTP streams.
+         try:
+-            matches = [i for i in load_items() if i.get("play_key") == self.owned_key]
++            matches = [i for i in load_items(self.viewer) if i.get("play_key") == self.owned_key]
+             if len(matches) == 1:
+                 target = float(matches[0].get("position", 0) or 0)
+                 if target > 5:
+@@ -196,7 +203,7 @@
+         self.next_item = None
+         self.next_launch = None
+         if owned:
+-            matches = [i for i in load_items() if i.get("play_key") == owned]
++            matches = [i for i in load_items(self.viewer) if i.get("play_key") == owned]
+             if len(matches) == 1:
+                 item = matches[0]
+                 src = item.get("src", "")
+@@ -211,10 +218,16 @@
+             else:
+                 xbmcgui.Dialog().notification("Hlemist.kino", "Přehrávání selhalo. Zkus Pokračovat ve sledování.", xbmcgui.NOTIFICATION_WARNING, 5000)
+ 
++    def viewer_current(self):
++        try:
++            return profiles.active(PROFILE) == self.viewer
++        except (OSError, ValueError):
++            return False
++
+     def offer_recovery(self, item):
+-        if item.get("q") and xbmcgui.Dialog().yesno("Hlemist.kino", "Přehrávání selhalo. Vyhledat jiný zdroj stejného titulu?"):
++        if self.viewer_current() and item.get("q") and xbmcgui.Dialog().yesno("Hlemist.kino", "Přehrávání selhalo. Vyhledat jiný zdroj stejného titulu?"):
+             query = {k: item[k] for k in ("q", "section", "name", "tmdb_id", "show_tmdb_id", "show_name", "search_name", "season", "episode", "next_q", "next_name", "next_season", "next_episode") if k in item}
+-            query["action"] = "search"
++            query.update(action="search", _viewer=self.viewer)
+             xbmc.executebuiltin("ActivateWindow(Videos,plugin://plugin.video.hlemistkino/?%s,return)" % urllib.parse.urlencode(query))
+ 
+     def retry_pending(self):
+@@ -222,10 +235,10 @@
+             return
+         item = self.retry_item
+         self.retry_item = None
+-        if self.isPlaying():
++        if self.isPlaying() or not self.viewer_current():
+             return
+         query = {k: item[k] for k in ("src", "name", "section", "q", "tmdb_id", "show_tmdb_id", "show_name", "search_name", "season", "episode", "next_q", "next_name", "next_season", "next_episode") if k in item}
+-        query.update(action="play", resume="1", recovery="1")
++        query.update(action="play", resume="1", recovery="1", _viewer=self.viewer)
+         host = urllib.parse.urlsplit(item["src"]).hostname or ""
+         if "fastshare" in host.lower():
+             query["refresh_fs"] = "1"
+@@ -271,7 +284,7 @@
+             playing, pos, total, _ = sample
+ 
+         playing_norm = _clean_url(playing)
+-        items = load_items()
++        items = load_items(self.viewer)
+         candidates = []
+         active_key = playback.media_key(playing)
+         if active_key != self.owned_key:
+@@ -307,7 +320,7 @@
+         completed = not failed and (ended or (stopped and total > 0 and pos >= total * 0.92))
+         if completed:
+             try:
+-                record_completed(match)
++                record_completed(match, self.viewer)
+             except Exception as exc:
+                 xbmc.log("Hlemist.kino completed history: %s" % safe_error(exc), xbmc.LOGWARNING)
+             items = [i for i in items if i.get("src") != match.get("src")]
+@@ -315,7 +328,7 @@
+             match["position"] = int(pos)
+             match["total"] = int(total)
+             match["updated"] = now
+-        save_items(items)
++        save_items(items, self.viewer)
+ 
+     def _video_sample(self):
+         key = self.owned_key
+@@ -339,6 +352,10 @@
+ 
+     def tick_next_episode(self):
+         """One short service tick, independent of progress and end callbacks."""
++        if not self.viewer_current():
++            self.next_launch = None
++            self._dispose_dialog()
++            return
+         if self.next_launch:
+             generation, deadline, ready, item = self.next_launch
+             now = time.monotonic()
+@@ -404,7 +421,7 @@
+         """Open the existing source-selection directory, never auto-play."""
+         next_name = item.get("next_name") or "Následující epizoda"
+         query = urllib.parse.urlencode({
+-            "action": "search", "q": item.get("next_q", ""),
++            "action": "search", "_viewer": self.viewer, "q": item.get("next_q", ""),
+             "section": "series", "name": next_name,
+             "show_tmdb_id": item.get("show_tmdb_id") or item.get("tmdb_id", ""),
+             "season": item.get("next_season", 0), "episode": item.get("next_episode", 0),
+--- /dev/null
++++ b/plugin.video.hlemistkino/resources/lib/profiles.py
+@@ -0,0 +1,101 @@
++"""Local viewing profiles. Main profile keeps its existing files in place."""
++import json
++import os
++import re
++import uuid
++from .cache_io import atomic_json
++
++MAIN = "main"
++MAX_PROFILES = 8
++ID_PATTERN = re.compile(r"[0-9a-f]{32}\Z")
++PERSONAL = frozenset(("history.json", "watched.json", "progress.json",
++                      "completed.json", "mylist.json", "lastsearch.json"))
++
++
++def default_state():
++    return {"schema": 1, "active": MAIN,
++            "profiles": [{"id": MAIN, "name": "Hlavní"}]}
++
++
++def load(root):
++    try:
++        with open(os.path.join(root, "hk-profiles.json"), encoding="utf-8") as stream:
++            state = json.load(stream)
++    except FileNotFoundError:
++        return default_state()
++    if not isinstance(state, dict) or state.get("schema") != 1:
++        raise ValueError("Invalid profile configuration")
++    rows = state.get("profiles")
++    if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_PROFILES:
++        raise ValueError("Invalid profile list")
++    ids = set()
++    for row in rows:
++        if not isinstance(row, dict):
++            raise ValueError("Invalid profile")
++        identity, name = row.get("id"), row.get("name")
++        if (not isinstance(identity, str) or
++                (identity != MAIN and not ID_PATTERN.fullmatch(identity)) or
++                identity in ids or not isinstance(name, str) or not name.strip() or
++                len(name) > 24 or any(not c.isprintable() or c in "[]" for c in name)):
++            raise ValueError("Invalid profile")
++        ids.add(identity)
++    if MAIN not in ids or state.get("active") not in ids:
++        raise ValueError("Unknown active profile")
++    return state
++
++
++def active(root):
++    return load(root)["active"]
++
++
++def directory(root, identity):
++    if identity not in {p["id"] for p in load(root)["profiles"]}:
++        raise ValueError("Unknown profile")
++    directory = root if identity == MAIN else os.path.join(root, "viewers", identity)
++    os.makedirs(directory, exist_ok=True)
++    return directory
++
++
++def personal_path(root, identity, name):
++    if name not in PERSONAL:
++        raise ValueError("Not a personal file")
++    return os.path.join(directory(root, identity), name)
++
++
++def _save(root, state):
++    os.makedirs(root, exist_ok=True)
++    atomic_json(os.path.join(root, "hk-profiles.json"), state)
++
++
++def create(root, name, expected):
++    state = load(root)
++    if state["active"] != expected:
++        raise ValueError("Profile changed")
++    name = str(name).strip()
++    if (not 1 <= len(name) <= 24 or
++            any(not c.isprintable() or c in "[]" for c in name)):
++        raise ValueError("Invalid profile name")
++    if len(state["profiles"]) >= MAX_PROFILES:
++        raise ValueError("Profile limit")
++    if any(p["name"].casefold() == name.casefold() for p in state["profiles"]):
++        raise ValueError("Duplicate profile name")
++    identity = uuid.uuid4().hex
++    os.makedirs(os.path.join(root, "viewers", identity))
++    state["profiles"].append({"id": identity, "name": name})
++    _save(root, state)
++    return identity
++
++
++def switch(root, identity, expected):
++    state = load(root)
++    if state["active"] != expected or identity not in {p["id"] for p in state["profiles"]}:
++        raise ValueError("Profile changed or unknown")
++    state["active"] = identity
++    _save(root, state)
++
++
++def route_allowed(identity, requested, action):
++    # Old untagged links are compatible only in the original profile.
++    # An untagged home opens the current profile without switching it.
++    return (action in ("", "home") or requested == identity or
++            (identity == MAIN and requested is None))
