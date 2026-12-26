@@ -150,7 +150,7 @@ jobs:
           shutil.copy2(base/'plugin.video.hlemistkino'/direct,base/direct)
           html='<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>Hlemist.kino</title></head>\n<body><h1>Hlemist.kino</h1>\n<pre>\n'
           # Kodi caches the HTTP listing before applying the ZIP filter.
-          for name in (installer,direct,'checksum.txt','addons.xml'):
+          for name in (installer,'checksum.txt','addons.xml'):
               html+=f'<a href="{name}">{name}</a>    {(base/name).stat().st_size} B\n'
           (base/'index.html').write_text(html+'</pre>\n</body></html>\n')
           (base/'.nojekyll').touch()
