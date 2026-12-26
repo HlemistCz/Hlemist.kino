@@ -1,8 +1,11 @@
 # Hlemist.kino – přehled změn
 
-Veřejný katalog: **0.4.7**. Řada 0.4.8 je testovací, neveřejné sestavení pro ruční instalaci.
+Veřejný katalog: **0.4.8.4**. Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
-## 0.4.8.4 – testovací
+## 0.4.8.4 – veřejně vydáno (26. 12. 2026)
+- Rodinné profily, přejmenování, archivace/obnovení, správa rodičovského PINu a oddělené osobní seznamy.
+- Dětské kino je beta funkce; ruční schvalování souborů WebShare a HellSpy, bez automatického věkového hodnocení a FastShare.
+- Úspěšné automatické sestavení a zveřejnění katalogu Kodi.
 - Sjednocený instalační návod, nápověda v doplňku a README; podrobné postupy a řešení obtíží.
 - Dokumentační kontrola před každým budoucím vydáním.
 - Beze změny přehrávacího kódu. 50/50 offline regresních testů prošlo, reálné Kodi zatím neověřeno.
