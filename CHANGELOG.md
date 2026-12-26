@@ -1,0 +1,33 @@
+# Hlemist.kino – přehled změn
+
+Veřejný katalog: **0.4.7**. Řada 0.4.8 je testovací, neveřejné sestavení pro ruční instalaci.
+
+## 0.4.8.4 – testovací
+- Sjednocený instalační návod, nápověda v doplňku a README; podrobné postupy a řešení obtíží.
+- Dokumentační kontrola před každým budoucím vydáním.
+- Beze změny přehrávacího kódu. 50/50 offline regresních testů prošlo, reálné Kodi zatím neověřeno.
+
+## 0.4.8.3 – testovací
+- Přejmenování, vratná archivace a obnovení profilů beze ztráty dat.
+- Změna rodičovského PINu. Správa profilů vyžaduje PIN, pokud existuje.
+
+## 0.4.8.2 – testovací
+- Dětské kino s šestimístným PINem, časovým omezením chybných pokusů a ručním schvalováním souborů WebShare a HellSpy.
+- Volné hledání a přímé cesty k neschváleným souborům jsou v HK blokovány.
+- Omezení: bez automatického věkového hodnocení a bez schvalování FastShare; nechrání celé Kodi.
+
+## 0.4.8.1 – testovací
+- Správa profilů v nastavení, průvodci a nápovědě.
+
+## 0.4.8 – testovací
+- Až osm místních profilů; oddělená historie, rozkoukané pořady, zhlédnuté, oblíbené a doporučení.
+- Hlavní profil zachová původní data.
+
+## 0.4.7 – veřejně vydáno
+- Odolnější aktualizace jazykových novinek při výpadku zdroje, přesnější jazykový filtr a oprava nastavení WebShare.
+- Automatické sestavení a publikace katalogu Kodi prošly.
+
+## 0.4.6.1 – předchozí veřejné vydání
+- Rozšířené rozpoznávání odkazů ČSFD a kratší cache neúspěšných výsledků.
+
+[Instalace](README.md) · [Návod k profilům](docs-dev/NAVOD-rodinne-profily.md) · [Plán vývoje](ROADMAP.md)
