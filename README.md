@@ -4,6 +4,8 @@
 
 # Hlemist.kino pro Kodi
 
+**Testovací větev 0.5.2.20** · [Postup instalace, ověření a návratu](docs-dev/STABILIZACE-05220.md). Veřejná verze zůstává 0.5.2.19.
+
 V nabídce Stažené filmy a seriály / Offline zvol Exportovat do knihovny Kodi. HK vytvoří odkazy STRM a popisy NFO dostupných videí bez kopírování videí. [Postup přidání zdrojů](docs-dev/NAVOD-offline-052.md).
 
 Po ručním exportu a přidání zdrojů můžeš v nabídce Offline zapnout automatické doplňování knihovny Kodi. Výchozí stav je vypnuto pro každý profil HK. HK po skenu ověří přítomnost všech očekávaných odkazů v knihovně Kodi. Pokud některý chybí, sken zopakuje i bez dalšího stažení. Interval mezi pokusy roste od 30 sekund do 30 minut.

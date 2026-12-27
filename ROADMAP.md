@@ -1,5 +1,7 @@
 # Hlemist.kino – plán vývoje
 
+Etapa 1 · [Kritéria stabilizace a testování 0.5.2.20](docs-dev/STABILIZACE-05220.md). SQLite 0.6.0 čeká na dokončení etapy 1. Následují měření výkonu 0.6.1, volitelná synchronizace 0.7.0 a týdenní ověření před 1.0.
+
 0.5.2.19 – Zbývá ověřit na Android TV výsledky poskytovatelů a délku hledání s rokem i bez něj, zámky po ukončení Kodi, stahování při přehrávání a připojení stejného i jiného USB disku po restartu.
 
 0.5.2.18 – Na TV ověřit alternativní název, části filmů a jazykové novinky s účty poskytovatelů.

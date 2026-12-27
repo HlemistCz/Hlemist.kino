@@ -1,4 +1,4 @@
-# Offline sledování v Hlemist.kino 0.5.2.19
+# Offline sledování v Hlemist.kino 0.5.2.20
 
 Fronta upozorní, pokud server neposkytne údaje potřebné k bezpečné obnově. Po přerušení pak HK začne od začátku. Po pěti pokusech bez obnovitelného pokroku se úloha zastaví.
 

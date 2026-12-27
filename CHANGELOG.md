@@ -2,6 +2,10 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.5.2.20 – testovací balíček
+
+Jazykové novinky rozpoznají alternativní zápis epizod a nabídnou nastavení při vypnutých zdrojích. Opraveno přiřazení názvů mimo latinku, práce s poškozenou mezipamětí, prázdným odkazem a neúplnou odpovědí knihovny Kodi. TV program se zobrazí i při chybě zápisu. [Ověření a návrat](docs-dev/STABILIZACE-05220.md).
+
 ## 0.5.2.19 – 27. 12. 2026
 
 Prošlo 369 automatizovaných testů. Android TV, přihlášené účty poskytovatelů a fyzické USB disky FAT/exFAT zatím nebyly prakticky ověřeny.
