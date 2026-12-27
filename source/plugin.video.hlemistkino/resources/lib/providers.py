@@ -606,6 +606,10 @@ def split_year(term):
     return term, ""
 
 
+class _PartialPage(list):
+    """Retain usable results without caching an incomplete season count."""
+
+
 def _webshare_paged(q, token, pages):
     out = []
     for p in range(max(1, pages)):
@@ -613,7 +617,7 @@ def _webshare_paged(q, token, pages):
             part = webshare_search(q, token, offset=p * WEBSHARE_PAGE)
         except Exception:
             if out:
-                break  # Keep a successful page when a later one is unavailable.
+                return _PartialPage(out)
             raise
         out.extend(part)
         if len(part) < WEBSHARE_PAGE:
@@ -700,6 +704,9 @@ def _matches_catalog_title(filename, titles, year="", allow_uncertain=False):
                 break
         suffix = re.sub(r"\b(?:[1-9]\d{2,3}x[1-9]\d{2,3})\b", " hd ", suffix)
         suffix = re.sub(r"\b(?:ultra hd|director s cut|directors cut|extended edition|extended cut|final cut|dolby vision|dolby atmos)\b", " ", suffix)
+        # Without a year, an extra word before all technical labels
+        # can be a subtitle or sequel, not a trailing release group.
+        starts_with_tag = bool(suffix.split() and suffix.split()[0] in _RELEASE_TAGS)
         years = set(re.findall(r"\b(?:19|20)\d{2}\b", suffix))
         if years and (len(years) > 1 or (year and years != {str(year)})):
             continue
@@ -711,7 +718,7 @@ def _matches_catalog_title(filename, titles, year="", allow_uncertain=False):
             return True
         # A single release label is only a candidate, never a confirmed match.
         if (allow_uncertain and len(unknown) == 1 and len(key.replace(" ", "")) >= 4
-                and (years or any(word in _RELEASE_TAGS for word in suffix.split()))
+                and (years or starts_with_tag)
                 and re.fullmatch(r"[a-z]{3,24}", unknown[0])
                 and unknown[0] not in {"trailer", "teaser", "bonus", "ukazka", "soundtrack",
                                        "sample", "preview", "extras", "serial", "epizoda",
@@ -790,6 +797,10 @@ def _series_filter(term, titles, absolute=0, region=""):
             if absolute and season > 1 and episode and re.fullmatch(
                     r"0*%d(?:v\d+)?(?: (?:cz|sk|en|dabing|tit|hd|720p|1080p|2160p|mkv|avi|mp4))*" % absolute, tail):
                 return True
+            if re.search(r"\b(?:sample|trailer|teaser|ukazka|preview)\b", tail):
+                continue
+            if episode and any(int(n) != episode for n in re.findall(r"\bep? *(\d{1,4})\b", tail)):
+                continue
             explicit = code_pattern
             codes = list(re.finditer(explicit, tail))
             if any(int(c[1] or c[2]) != season or
@@ -839,6 +850,7 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
         providers.append(("HellSpy", lambda q: hellspy_search(q, limit=40, offset=0)))
     # Independent providers run concurrently; collect in original order for stable results.
     failed = set()
+    partial = set()
 
     def collect(search_query):
         if not providers:
@@ -848,10 +860,15 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
                        for name, fn in providers if name not in failed]
             for name, future in pending:
                 try:
-                    results.extend(future.result())
+                    rows = future.result()
+                    results.extend(rows)
+                    if isinstance(rows, _PartialPage) and name not in partial:
+                        partial.add(name)
+                        errors.append("%s: další stránku se nepodařilo načíst." % name)
                 except Exception as exc:
                     failed.add(name)
-                    errors.append("%s: %s" % (name, safe_error(exc)))
+                    if name not in partial:
+                        errors.append("%s: %s" % (name, safe_error(exc)))
 
     collect(query)
     movie_year = str(strict_year or year or "")
@@ -957,7 +974,7 @@ def _unique_results(results):
         groups.setdefault(key, []).append(item)
     unique = []
     for group in groups.values():
-        best = dict(max(group, key=lambda g: (is_playable(g), bool(g.get("url")), bool(g.get("size")))))
+        best = dict(max(group, key=lambda g: (is_playable(g), not g.get("uncertain_movie"), bool(g.get("url")), bool(g.get("size")))))
         best["count"] = len(group)
         best["sources"] = sorted({g.get("source", "") for g in group if g.get("source")})
         unique.append(best)

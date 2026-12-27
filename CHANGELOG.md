@@ -4,6 +4,8 @@ Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemi
 
 ## 0.5.2.19 – pracovní verze
 
+HK lépe rozlišuje pokračování filmů bez roku, ukázky a rozporná čísla epizod. Při výpadku další stránky Webshare ponechá načtené výsledky a neuloží neúplné počty dílů na 12 hodin. Poškozené počty načte znovu. Když server opakovaně ignoruje požadavek na pokračování přenosu, stažení stejných dat od začátku už nevynuluje počet neúspěšných pokusů.
+
 Filmy se hledají s rokem i bez něj. HK rozpozná více zápisů názvů a epizod. Systém uvolní zámky po ukončení procesu. Při obnovitelném stahování se počítají výpadky bez pokroku. U filmu z katalogu může HK projít až dvě stránky Webshare na dotaz. Výsledky označené „Možná shoda“ najdeš na konci. Při prázdném výběru zkus „Hledat bez filtru názvu a roku“. U seriálů HK odvodí průběžné číslo z dostupných počtů epizod předchozích řad. Ve sportu otevřeš další blok přes „Vyšší čísla“. Jde o hledání podle čísla, nikoli potvrzení konání turnaje. Fronta upozorní, pokud server neposkytne údaje potřebné k bezpečné obnově. Po přerušení pak HK začne od začátku. Po pěti pokusech bez obnovitelného pokroku se úloha zastaví. Kontrola pozastavení doplňku má krátkou mezipaměť. Obecné označení dabingu už neznamená CZ/SK.
 
 ## 0.5.2.18 – 27. 12. 2026

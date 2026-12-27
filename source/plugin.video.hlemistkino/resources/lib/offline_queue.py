@@ -602,7 +602,7 @@ class OfflineQueue:
             j.update(state="completed",source=None,error="",speed=0,eta=0,retry_at=0,updated=int(time.time()))
             self._save(data)
 
-    def _run(self, j, should_pause):
+    def _run(self, j, should_pause, attempt):
         identifier = j["id"]
         self._check(identifier, should_pause)
         # Replaying completed staging/rename after a crash must not fetch again.
@@ -622,6 +622,9 @@ class OfflineQueue:
             validator = None
         with stream:
             try:
+                # A server may return a new 200 response even with an ETag.
+                # Bytes replayed from zero must not reset the retry budget.
+                attempt["continued"] = append
                 start = offset if append else 0
                 # Restarting can reuse the space occupied by our old part.
                 # Check once before modifying it, then again before each write.
@@ -722,7 +725,8 @@ class OfflineQueue:
             identifier = job["id"]
             start_done = job["done"]
             try:
-                self._run(job, should_pause)
+                attempt = {"continued": False}
+                self._run(job, should_pause, attempt)
             except _Interrupted:
                 self._transition(identifier, ("running",), "queued", error="")
             except _Permanent as ex:
@@ -734,7 +738,8 @@ class OfflineQueue:
                 if j and j["state"] == "running":
                     # Count consecutive stalls only. Replaying a first chunk
                     # after a non-resumable restart is not durable progress.
-                    advanced = j["done"] > start_done and (j["validator"] or j["local_identity"])
+                    advanced = (j["done"] > start_done and (j["validator"] or j["local_identity"])
+                                and (not start_done or attempt["continued"]))
                     retries = 0 if advanced else j["retries"] + 1
                     state = "failed" if retries >= MAX_RETRIES else "retry"
                     self._transition(identifier, ("running",), state, retries=retries,

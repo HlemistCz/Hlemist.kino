@@ -313,6 +313,22 @@ class QueueTests(unittest.TestCase):
                     self.assertEqual(self.state()["done"],128*(attempt+1))
         self.complete(job)
 
+    def test_range_ignored_never_resets_retry_budget(self):
+        job = self.enqueue(URL)
+        http = Opener([Response(data=VIDEO[:128+i*64],size=len(VIDEO)) for i in range(6)])
+        with patch.object(mod.urllib.request,"build_opener",return_value=http):
+            for attempt in range(6):
+                with patch.object(mod.time,"time",return_value=2000000000+attempt*600):
+                    self.queue.work_once()
+        self.assertEqual(self.state()["state"],"failed")
+        self.assertTrue(all("range" in req for req in http.requests[1:]))
+        self.assertEqual(self.part(job).read_bytes(),VIDEO[:448])
+        self.assertTrue(self.queue.retry(job["id"]))
+        http.responses.append(Response())
+        with patch.object(mod.urllib.request,"build_opener",return_value=http):
+            self.queue.work_once()
+        self.complete(job)
+
     def test_nonresumable_stalls_stop(self):
         self.enqueue(URL)
         http = Opener([Response(data=VIDEO[:128],size=len(VIDEO),etag=None) for _ in range(5)])

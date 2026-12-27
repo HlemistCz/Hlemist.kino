@@ -526,6 +526,42 @@ class GuideTests(unittest.TestCase):
             providers.search_all("Město 2010",settings,strict_titles=["Město","City"])
             self.assertEqual([c[0][0] for c in search.call_args_list],["Město","Město 2010"])
 
+    def test_sequel_without_year_is_not_release_group(self):
+        from resources.lib.providers import _matches_catalog_title as match
+        for name in ("Matrix Reloaded CZ.mkv","Matrix Revolutions 1080p.mkv"):
+            self.assertFalse(match(name,["Matrix"],"1999",True))
+        self.assertTrue(match("Matrix 1080p CZ-GROUP.mkv",["Matrix"],"1999",True))
+
+    def test_episode_excerpts_and_conflicts(self):
+        from resources.lib.providers import _series_filter
+        match = _series_filter("Solo Leveling S01E02",[])
+        for tail in ("02 E03", "S01E02-E03", "S01E02 sample","S01E02 trailer","S01E02 ukázka"):
+            self.assertFalse(match("Solo Leveling "+tail+".mkv"),tail)
+        self.assertTrue(match("Solo Leveling S01E02 CZ EAC3 5.1.mkv"))
+
+    def test_duplicate_prefers_exact_when_playable(self):
+        from resources.lib.providers import _unique_results
+        item = dict(source="WebShare",ident="123",url="webshare://123",name="Film")
+        uncertain = dict(item,uncertain_movie=True,size="42")
+        for rows in ([uncertain,item],[item,uncertain]):
+            result = _unique_results(rows)
+            self.assertEqual(len(result),1)
+            self.assertFalse(result[0].get("uncertain_movie"))
+
+    def test_partial_webshare_page_not_cached(self):
+        from resources.lib import providers as p
+        save = Mock()
+        addon = Mock()
+        addon.getSetting.side_effect = lambda k: {"webshare_enabled":"true","webshare_token":"test"}.get(k,"false")
+        run = fn("_season_episode_file_counts",dict(ADDON=addon,re=__import__("re"),
+            _episode_file_cache_load=lambda:{"v3|010|7|lajna|02":{"counts":{"bad":1}}},
+            _episode_file_cache_save=save,xbmcgui=Mock(),xbmc=Mock(),search_all=p.search_all))
+        page = [dict(name="Lajna S02E03.mkv",source="WebShare",ident=str(i)) for i in range(50)]
+        with patch.object(p,"webshare_search",side_effect=[page,OSError("offline")]) as src:
+            self.assertEqual(run("Lajna",2,"7"),{3:50})
+            self.assertEqual(src.call_count,2)
+            save.assert_not_called()
+
     def test_reported_matrix_names(self):
         from resources.lib.providers import _matches_catalog_title as match
         for name in ("Matrix 1999 1080p CZ dabing mkv","Matrix.1999.CZDabing.mkv",
@@ -564,6 +600,36 @@ class GuideTests(unittest.TestCase):
         classify = fn("_lang_classes",dict(_track_codes=fn("_track_codes",{})))
         for language in ("CZ","SK","EN"):
             self.assertEqual("dub" in classify(dict(tags=language_tags("Film dabing "+language+".mkv"))),language!="EN")
+
+    def test_partial_page_still_tries_year(self):
+        from resources.lib import providers as p
+        unrelated = [dict(name="Duna.1984.mkv",source="WebShare",ident=str(i)) for i in range(50)]
+        hit = dict(name="Duna.2021.mkv",source="WebShare",ident="new")
+        with patch.object(p,"webshare_search",side_effect=[unrelated,OSError("offline"),[hit]]) as src:
+            rows, errors, _ = p.search_all("Duna 2021",dict(fastshare_enabled="false",
+                hellspy_enabled="false",webshare_token="mock"),strict_titles=["Duna"],include_uncertain=True)
+            self.assertEqual(src.call_args.args[0],"Duna 2021")
+            self.assertEqual([r["ident"] for r in rows],["new"])
+            self.assertEqual(len(errors),1)
+
+    def test_competing_process_and_crash(self):
+        import subprocess, tempfile
+        from resources.lib.news_lock import locked
+        with tempfile.TemporaryDirectory() as root:
+            path = pathlib.Path(root,".profile-change.lock")
+            script = ("import sys;sys.path.insert(0,sys.argv[1]);from resources.lib.news_lock import locked;"
+                      "guard=locked(sys.argv[2]);print(guard.__enter__(),flush=True);sys.stdin.read()")
+            with subprocess.Popen([sys.executable,"-B","-c",script,str(ROOT),str(path)],
+                                  stdin=subprocess.PIPE,stdout=subprocess.PIPE) as child:
+                try:
+                    self.assertEqual(child.stdout.readline().strip(),b"True")
+                    with locked(path) as acquired:
+                        self.assertFalse(acquired)
+                finally:
+                    child.kill()
+                    child.wait(timeout=5)
+            with locked(path) as acquired:
+                self.assertTrue(acquired)
 
     def test_real_lock_exit(self):
         import subprocess, tempfile, os

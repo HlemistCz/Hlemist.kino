@@ -1880,8 +1880,14 @@ def _season_episode_file_counts(show_name, season_number, tmdb_id=""):
                       ("fastshare_enabled", "webshare_enabled", "hellspy_enabled"))
     key = "v3|%s|%s|%s|%02d" % (enabled, str(tmdb_id), show_name.lower(), int(season_number))
     cache = _episode_file_cache_load()
-    if cache.get(key, {}).get("counts"):
-        return {int(k): v for k, v in cache[key]["counts"].items()}
+    entry = cache.get(key) if isinstance(cache, dict) else None
+    saved = entry.get("counts") if isinstance(entry, dict) else None
+    if isinstance(saved, dict) and saved and all(
+            isinstance(k, str) and k.isascii() and k.isdigit() and len(k) <= 4
+            and type(v) is int and v >= 0 for k, v in saved.items()):
+        return {int(k): v for k, v in saved.items()}
+    if not isinstance(cache, dict):
+        cache = {}
     query = "%s S%02d" % (show_name, int(season_number))
     settings = {k: ADDON.getSetting(k) for k in (
         "fastshare_enabled", "webshare_enabled", "hellspy_enabled", "fastshare_user", "fastshare_pass",
