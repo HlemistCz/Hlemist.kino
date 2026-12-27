@@ -641,7 +641,7 @@ class Player(xbmc.Player):
                         return
                     now = time.monotonic()
                     self.next_launch = (self.session, now + NEXT_SWITCH_TIMEOUT, now + 0.35, dialog.episode)
-                    xbmcgui.Dialog().notification("Hlemist.kino", "Otevírám výběr zdroje pro další díl…", time=2000)
+                    # A cosmetic notification must never block the playback transition.
                     self.next_completed_key = (self.session, self.owned_key)
                     try:
                         self.stop()
@@ -649,6 +649,11 @@ class Player(xbmc.Player):
                         self.next_completed_key = None
                         self.next_launch = None
                         raise
+                    try:
+                        xbmc.log("Hlemist.kino next episode: Yes accepted; stop requested", xbmc.LOGINFO)
+                        xbmcgui.Dialog().notification("Hlemist.kino", "Otevírám výběr zdroje pro další díl…", time=2000)
+                    except Exception:
+                        pass
                 return
             if not sample or not item:
                 self._dispose_dialog()
@@ -700,16 +705,16 @@ class Player(xbmc.Player):
         next_name = item.get("next_name") or "Následující epizoda"
         query = urllib.parse.urlencode({
             "action": "search", "_viewer": self.viewer, "q": item.get("next_q", ""),
+            "files": "1", "next_transition": "1",
             "section": "series", "name": next_name,
             "show_tmdb_id": item.get("show_tmdb_id") or item.get("tmdb_id", ""),
             "season": item.get("next_season", 0), "episode": item.get("next_episode", 0),
             "show_name": item.get("show_name", ""), "search_name": item.get("search_name", ""), "show_year": item.get("show_year", "")
         })
         url = "plugin://plugin.video.hlemistkino/?" + query
-        if xbmc.getCondVisibility("Window.IsActive(videos)"):
-            xbmc.executebuiltin("Container.Update(%s)" % url)
-        else:
-            xbmc.executebuiltin("ActivateWindow(Videos,%s,return)" % url)
+        # Select the actual Videos window explicitly. Container.Update only acts on
+        # the current container, which may be changing as fullscreen video closes.
+        xbmc.executebuiltin('ActivateWindow(Videos,"%s",return)' % url)
         xbmc.log("Hlemist.kino: requested next episode search", xbmc.LOGINFO)
 
 

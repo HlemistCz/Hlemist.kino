@@ -2,6 +2,13 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.5.2.3 RC – potvrzené hlášení Ano na Android TV (27. 12. 2026)
+
+- Informační oznámení již nemůže zabránit zastavení přehrávání.
+- Po stisku Ano se otevírá přímo výběr zdroje dalšího dílu v okně Videos, nikoli dočasný kontejner nebo mezisložka.
+- Bezpečné diagnostické značky: přijetí Ano, požadavek na výběr a vstup do cílové trasy.
+- Tři nové simulace skutečné třídy dialogu: dálkové Ano, Ne a kliknutí při selhání oznámení. Celkem 284 automatizovaných testů; praktický test ještě čeká.
+
 ## 0.5.2.2 RC – cílený reverzní audit (27. 12. 2026)
 - Oprava jednorázově zablokovaného dialogu další epizody: omezené opakování po chybě a přechodném výpadku vzorku času. Explicitní odmítnutí se neopakuje, zastaralé Ano již nezpůsobí navigaci po chybě či stopu.
 - Zachování kontextu epizody a ověřeného následníka přes mezisložku/filter/historii; potvrzený konec seriálu oddělen od neznámého následníka. Historie prioritizuje ověřenou identitu dílu.

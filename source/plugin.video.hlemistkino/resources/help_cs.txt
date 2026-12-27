@@ -70,3 +70,5 @@ V hlavní nabídce otevřete Offline. Zvolte výchozí interní úložiště neb
 RC 0.5.2.1: Po přidání oprávněného videa pokračuje přenos v soukromé frontě na pozadí; při přehrávání se odloží. Fronta stahování nabízí průběh, pozastavení, pokračování, opakování a zrušení. V kontextovém menu stažené položky lze doplnit vlastní plakát a metadata. Po zastavení místního videa se uloží pozice. Nezveřejňujte soukromé indexy, frontu ani vlastní plakáty. Výpočet času je pouze odhad. RC není veřejná stabilní verze.
 
 RC 0.5.2.2: Pokud během oprávněného online přehrávání poslední minuty dílu selže otevření nabídky další epizody, doplněk provede omezený počet dalších pokusů. Po krátkém výpadku časového údaje se může nabídka znovu zobrazit. Explicitní volba Ne se neopakuje; poslední skutečná epizoda nemá další nabídku. Offline stažené video nemá online výběr dalšího dílu.
+
+RC 0.5.2.3: Ano otevře výběr zdroje další epizody bez opakovaného průchodu mezisložkou.

@@ -2870,6 +2870,9 @@ def main():
         change_profile(params, action == "profile_create")
         return
     elif action == "search":
+        if params.get("next_transition") == "1":
+            xbmc.log("Hlemist.kino next episode: selection route entered", xbmc.LOGINFO)
+            params.pop("next_transition", None)
         if params.get("section") == "series" and params.get("files") != "1" and not params.get("season") and not params.get("episode") and not params.get("show_tmdb_id"):
             ok = show_series_search(params) is not False
         else:

@@ -89,3 +89,9 @@ Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. 
 - Ověřit integritu ZIP, metadata, syntaxi Pythonu a XML, regresní testy a reálné chování ve dvou zařízeních.
 - Vydání musí mít jednoznačné číslo verze a poznámky ke změnám.
 - Externí služby a obsah používat výhradně v souladu s oprávněními a jejich podmínkami.
+
+
+## RC 0.5.2.3 – potvrzené hlášení z Android TV
+- [x] Marek na veřejné 0.5.2 potvrdil zobrazení okna, ale bez přechodu po Ano.
+- [x] Zpevněno zastavení a cílová navigace; doplněny integrované simulace ovladače a kliknutí.
+- [ ] Prakticky potvrdit přímo výběr zdrojů správného dalšího dílu na Android TV.

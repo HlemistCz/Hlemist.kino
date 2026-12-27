@@ -40,3 +40,13 @@ Nová regresní sada: 16 cílených testů dialogu/kontextu/historie/životnosti
 - Offline fronta se při přehrávání záměrně odkládá; u pomalého spojení může kontrolu návratu oddálit timeout připojení/hlaviček. Výkon mimořádně velké knihovny metadat je další neověřená oblast.
 
 Komplexní televizní testy jsou v [akceptačním protokolu](AKCEPTACE-0521.md), A01 již potvrzen. **0.5.2.2 zůstává RC.** Nezveřejňovat jako stabilní, dokud novou nabídku nepotvrdí skutečná TV.
+
+
+## Následné potvrzení z Android TV a RC 0.5.2.3
+
+Marek dne 27. 12. 2026 v 02:08 potvrdil: na veřejné 0.5.2 okno viděl, ale po stisku dalšího dílu se nic nestalo. Zda video pokračovalo, nebo se zastavilo bez navigace, dosud neupřesnil. Předchozí simulace samotné odpovědi Ano nepokrývala skutečné ovládání třídy dialogu.
+
+- Reprodukce: výjimka kosmetického oznámení před voláním stop zabrání zastavení, přestože přechod byl naplánován. Nově se nejdřív žádá zastavení a oznámení je nezávislé.
+- Cílové okno Videos je otevřeno explicitně pomocí ActivateWindow s přesnou percent-kódovanou cestou podle [Kodi Built-ins](https://kodi.wiki/view/List_of_Built_In_Functions); odpadá závislost na aktivním kontejneru během zavírání fullscreen. Parametr files=1 otevírá rovnou výběr zdrojů správné následující epizody, bez automatického přehrání.
+- Přidány tři integrační testy skutečné třídy dialogu na mockované Kodi GUI a služby: dálkové Ano, Ne, kliknutí i při chybě oznámení. Diagnostické značky Yes accepted / requested next episode search / selection route entered neobsahují URL ani tokeny.
+- Kandidát 0.5.2.3 má 284 automatizovaných testů. Přesná příčina na TV zatím není potvrzena. Ověřit Ano i Ne na TV, se skutečnou autorizovanou epizodou, po instalaci RC. Veřejný katalog zůstává 0.5.2.

@@ -10,7 +10,7 @@ Hlemist.kino (HK) je komunitní doplněk pro procházení filmů a seriálů. Na
 
 ## Aktuální stav
 
-> Větev feature/0.5.2-offline: nejnovější kandidát je 0.5.2.2 RC (opravy nabídky další epizody, odolnosti a offline přenosu). Veřejný katalog zůstává 0.5.2, dokud není potvrzen praktický test. [Audit a návod RC 0.5.2.2](./docs-dev/RC-0522-AUDIT.md).
+> Větev feature/0.5.2-offline: nejnovější kandidát je 0.5.2.3 RC (zpevněný přechod po stisku Ano, přímý výběr další epizody a předchozí opravy). Veřejný katalog zůstává 0.5.2, dokud není potvrzen praktický test. [Audit a návod RC 0.5.2.2](./docs-dev/RC-0522-AUDIT.md).
 
 - **Verze 0.5.2 (ověřte dostupnost v katalogu výše)** · [Stáhnout ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.zip) · [Návod k přehrávání](./docs-dev/NAVOD-prehravani-049.md)
 - Offline sledování vlastních nebo výslovně povolených video souborů: přímý odkaz nebo místní soubor, průběh a zrušení, výběr zapisovatelného interního úložiště / USB, oddělené seznamy filmů a seriálů. Bez DRM, bez automatického stahování výsledků poskytovatelů. [Návod pro offline sledování](./docs-dev/NAVOD-offline-052.md) · [Audit externích doplňků](./docs-dev/AUDIT-externich-doplnku-052.md) · [Testovací protokol](./docs-dev/TEST-052.md). Stabilizační změny z 0.5.1 zachovány.

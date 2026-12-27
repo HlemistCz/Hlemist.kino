@@ -24,7 +24,7 @@ jobs:
           manifest=ET.parse(root/'addon.xml').getroot()
           assert manifest.attrib['id']=='plugin.video.hlemistkino'
           version=manifest.attrib['version']
-          assert version=='0.5.2.2'
+          assert version=='0.5.2.3'
           for p in root.rglob('*.py'):
               ast.parse(p.read_bytes(),str(p))
           for p in root.rglob('*.xml'):
@@ -57,7 +57,7 @@ jobs:
       - name: Upload RC artifact (not Kodi catalog)
         uses: actions/upload-artifact@v4
         with:
-          name: HK-0.5.2.2-RC
+          name: HK-0.5.2.3-RC
           path: rc-output/*
           if-no-files-found: error
           retention-days: 7

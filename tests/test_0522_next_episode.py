@@ -116,6 +116,85 @@ class PopupTests(unittest.TestCase):
         self.mod.NextEpisodeDialog.assert_not_called()
 
 
+    def actual_dialog(self):
+        import importlib.util
+        class Control:
+            def __init__(self,*args,**kwargs): self.control_id=id(self)
+            def getId(self): return self.control_id
+            def controlRight(self,other): self.right=other
+            def controlLeft(self,other): self.left=other
+        class Window:
+            def __init__(self): self.focus=None; self.closes=0
+            def addControl(self,control): pass
+            def setFocus(self,control): self.focus=control
+            def getFocusId(self): return self.focus.getId()
+            def close(self): self.closes+=1
+            def show(self): pass
+        gui=types.SimpleNamespace(WindowDialog=Window,ControlImage=Control,ControlLabel=Control,ControlButton=Control)
+        addon=types.SimpleNamespace(Addon=lambda *_:types.SimpleNamespace(getAddonInfo=lambda _:str(ROOT)))
+        with patch.dict(sys.modules,{"xbmcgui":gui,"xbmcaddon":addon}):
+            spec=importlib.util.spec_from_file_location("actual_next_dialog",ROOT/"resources/lib/next_episode_dialog.py")
+            mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+        return mod.NextEpisodeDialog
+
+    def test_actual_remote_yes_stops_then_navigates_to_exact_next_sources(self):
+        self.episode.update(next_season="1",next_episode="2",show_tmdb_id="42",
+                            next_name="Fixture (E02), český",show_name="Fixture")
+        self.mod.NextEpisodeDialog=self.actual_dialog()
+        self.p.viewer="main"
+        self.ns["urllib"]=urllib
+        self.p.open_next_episode=lambda item:extract(SERVICE,"open_next_episode",self.ns)(self.p,item)
+        self.p.stop=Mock(side_effect=lambda:setattr(self,"playing",False))
+        self.tick(self.p)
+        dialog=self.p.next_dialog
+        self.assertEqual(dialog.getFocusId(),dialog.no_id)
+        dialog.setFocus(dialog.no.left)
+        dialog.onAction(types.SimpleNamespace(getId=lambda:7))
+        self.assertTrue(dialog.accepted and dialog.closed)
+        # Native callback may arrive twice: acceptance remains one-shot.
+        dialog.onControl(dialog.yes)
+        self.assertEqual(dialog.closes,1)
+        self.tick(self.p)
+        self.p.stop.assert_called_once()
+        self.now+=1
+        self.tick(self.p)
+        self.ns["xbmc"].executebuiltin.assert_called_once()
+        command=self.ns["xbmc"].executebuiltin.call_args.args[0]
+        self.assertTrue(command.startswith('ActivateWindow(Videos,"plugin://plugin.video.hlemistkino/?'))
+        self.assertTrue(command.endswith('",return)'))
+        query=urllib.parse.parse_qs(command.split("?",1)[1].split('",return)',1)[0])
+        self.assertEqual(query["action"],["search"])
+        self.assertEqual(query["files"],["1"])
+        self.assertEqual(query["next_transition"],["1"])
+        self.assertEqual(query["name"],["Fixture (E02), český"])
+        self.assertEqual(query["season"],["1"]);self.assertEqual(query["episode"],["2"])
+        self.assertEqual(query["show_tmdb_id"],["42"])
+        self.now+=1;self.tick(self.p)
+        self.ns["xbmc"].executebuiltin.assert_called_once()
+
+    def test_actual_remote_no_and_mouse_no_do_not_stop(self):
+        self.mod.NextEpisodeDialog=self.actual_dialog()
+        self.tick(self.p)
+        dialog=self.p.next_dialog
+        dialog.onAction(types.SimpleNamespace(getId=lambda:7))
+        self.assertFalse(dialog.accepted)
+        self.tick(self.p)
+        self.p.stop.assert_not_called()
+
+    def test_actual_click_acceptance_survives_notification_exception(self):
+        self.mod.NextEpisodeDialog=self.actual_dialog()
+        self.ns["xbmcgui"].Dialog.return_value.notification.side_effect=RuntimeError("fixture")
+        self.p.stop=Mock(side_effect=lambda:setattr(self,"playing",False))
+        self.tick(self.p)
+        dialog=self.p.next_dialog
+        dialog.onControl(types.SimpleNamespace(getId=lambda:dialog.yes_id))
+        self.assertTrue(dialog.accepted)
+        self.tick(self.p)
+        self.p.stop.assert_called_once()
+        self.now+=1;self.tick(self.p)
+        self.p.open_next_episode.assert_called_once_with(self.episode)
+
+
 class MetadataTests(unittest.TestCase):
     def test_resolved_search_successor_survives_intermediate_and_filter_folder(self):
         dirs=[]
