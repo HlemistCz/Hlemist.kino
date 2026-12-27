@@ -348,6 +348,20 @@ def get_imdb_id(kind, tmdb_id, key):
         return ""
 
 
+def series_aliases(tmdb_id, key):
+    """Regional names for one exact series ID. A missing catalog is non-fatal."""
+    if not key or not str(tmdb_id).isdigit():
+        return []
+    try:
+        data = _tmdb("tv/%s/alternative_titles" % tmdb_id, key, {})
+        rows = data.get("results") or []
+        return [r["title"].strip() for region in ("JP", "CZ", "SK", "US", "GB")
+                for r in rows if r.get("iso_3166_1") == region
+                and isinstance(r.get("title"), str) and not _has_asian_script(r["title"])]
+    except (OSError, ValueError, TypeError, AttributeError, CatalogError):
+        return []
+
+
 def get_tv_show(tmdb_id, key):
     """Fetch TMDB TV show seasons and metadata."""
     if not key or not tmdb_id:

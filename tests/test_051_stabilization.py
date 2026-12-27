@@ -242,6 +242,55 @@ class AnimeTests(unittest.TestCase):
     def test_wrong_season(self):
         self.assertEqual(self.search(["Solo Leveling 2 x 02.mkv"])[0], [])
 
+    def test_conflicting_episode_numbers(self):
+        for suffix in ("02 - S02E03", "02 (2025) S02E02", "02.5", "S01E02.5", "S01E02 S02E02"):
+            with self.subTest(suffix=suffix):
+                self.assertEqual(self.search(["Solo Leveling " + suffix + ".mkv"])[0], [])
+
+    def test_alias_after_miss(self):
+        from resources.lib import providers
+        alias = "Ore dake Level Up na Ken"
+        settings = dict(fastshare_enabled="false", webshare_enabled="false")
+        with patch.object(catalogs, "_tmdb", return_value={"results":[dict(title=alias,iso_3166_1="JP")]}) as api, \
+             patch.object(providers, "hellspy_search", side_effect=[[],[],[dict(name=alias+" - 02.mkv"),dict(name=alias+" - 03.mkv")]]) as src:
+            rows, errors, _ = providers.search_all("Solo Leveling S01E02", settings,
+                series_titles=["Solo Leveling"], alias_loader=lambda: catalogs.series_aliases("123","key"))
+            self.assertFalse(errors)
+            self.assertEqual([r["name"] for r in rows],[alias+" - 02.mkv"])
+            self.assertEqual(src.call_args[0][0], alias+" 02")
+            api.assert_called_once_with("tv/123/alternative_titles","key",{})
+
+    def test_alias_unavailable(self):
+        with patch.object(catalogs, "_tmdb", side_effect=OSError()):
+            self.assertEqual(catalogs.series_aliases("123","key"), [])
+
+    def test_no_alias_call_on_hit(self):
+        from resources.lib import providers
+        lookup = Mock()
+        with patch.object(providers, "hellspy_search", return_value=[dict(name="Solo Leveling S01E02.mkv")]):
+            providers.search_all("Solo Leveling S01E02", dict(fastshare_enabled="false",webshare_enabled="false"),
+                                 series_titles=["Solo Leveling"], alias_loader=lookup)
+        lookup.assert_not_called()
+
+    def test_protected_webshare(self):
+        from resources.lib import providers
+        import xml.etree.ElementTree as ET
+        xml = ET.fromstring("<response><file><name>Test.mkv</name><ident>A</ident><password>1</password></file>"
+                            "<file><name>Test.mkv</name><ident>B</ident><password>0</password></file></response>")
+        with patch.object(providers, "_webshare_post", return_value=xml):
+            files = providers.webshare_search("Test","token")
+        self.assertFalse(providers.is_playable(files[0]))
+        with patch.object(providers, "_webshare_search_authenticated", return_value=files):
+            rows, _, note = providers.search_all("Test",dict(fastshare_enabled="false",hellspy_enabled="false"))
+        self.assertEqual([r["ident"] for r in rows],["B"])
+        self.assertIn("heslo", note)
+
+    def test_resolution_and_audio_are_not_episode_codes(self):
+        for suffix in ("S01E02.1920x1080.AAC.5.1", "S01E02.5.1.CZ"):
+            good = "Lajna." + suffix + ".mkv"
+            from resources.lib import providers
+            self.assertTrue(providers._series_filter("Lajna S01E02", ["Lajna"])(good))
+
     def test_short(self):
         good = "[Team] Solo Leveling - 02 [1080p].mkv"
         rows, source = self.search([], [good, "Other - 02"])

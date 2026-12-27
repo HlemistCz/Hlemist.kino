@@ -362,6 +362,7 @@ def webshare_search(term, token, offset=0):
         if name and ident:
             results.append({
                 "name": name, "source": "WebShare",
+                "protected": (node.findtext("password") or "").strip() == "1",
                 "url": "webshare://" + ident, "ident": ident,
                 "size": node.findtext("size") or "",
                 "votes": node.findtext("positive_votes") or "",
@@ -530,7 +531,7 @@ def estimated_bitrate(size, duration):
         return ""
 
 def is_playable(item):
-    return bool(item.get("url")) and "/free/" not in item["url"]
+    return not item.get("protected") and bool(item.get("url")) and "/free/" not in item["url"]
 
 
 _QUALITY_RANK = {"4K": 4, "1080p": 3, "720p": 2, "SD": 1}
@@ -713,6 +714,8 @@ def _series_filter(term, titles):
     aliases.discard("")
 
     def matches(name):
+        # Keep fractional episode markers distinct from whole episodes.
+        name = re.sub(r"(?i)(\d)[.,](\d{1,2})(?=$|[\W_])(?![.,]\d\b)", r"\1fraction\2", name or "")
         key = _series_key(re.sub(r"^(?:\s*\[[^]]+\]\s*)+", "", name or ""))
         for title in aliases:
             if not (key + " ").startswith(title + " "):
@@ -722,17 +725,21 @@ def _series_filter(term, titles):
             tail = re.sub(r"^(?:19|20)\d\d ", "", key[len(title):].strip())
             season, episode = int(marker[1]), int(marker[2] or 0)
             tail = re.sub(r"^(?:season|serie|series) *(\d+) *(?:episode|ep) *", r"s\1e", tail)
-            code = re.match(r"(?:s(\d+) *e|(\d+) *x) *(\d+)(?:v\d+)?\b", tail)
-            if code and int(code[1] or code[2]) == season and (marker[2] is None or int(code[3]) == episode):
+            explicit = r"\b(?:s(\d+) *e|(\d{1,2}) *x) *(\d+)(?:v\d+)?\b"
+            codes = list(re.finditer(explicit, tail))
+            if any(int(c[1] or c[2]) != season or
+                   (marker[2] and int(c[3]) != episode) for c in codes):
+                continue
+            if codes and codes[0].start() == 0:
                 return True
-            if not code and season == 1 and marker[2] and re.match(r"^(?:e(?:p)? *)?0*%d(?:v\d+)?\b" % episode, tail):
+            if season == 1 and marker[2] and re.match(r"^(?:e(?:p)? *)?0*%d(?:v\d+)?\b" % episode, tail):
                 return True
         return False
 
     return matches
 
 
-def search_all(term, settings, pages=1, strict_titles=None, strict_year="", series_titles=None):
+def search_all(term, settings, pages=1, strict_titles=None, strict_year="", series_titles=None, alias_loader=None):
     """Return (results, errors, note). note is a short Czech message about year filtering or ''.
     pages > 1 lets WebShare return more than one page (used for counting a whole season).
     strict_titles enables exact catalog-title matching for TMDb-selected movies; ordinary
@@ -765,6 +772,20 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
         short = re.fullmatch(r"(.+) S0*1E(\d+)", term, re.I)
         if short and not errors and not any(matches(r.get("name")) for r in results):
             collect(short[1] + " " + short[2])
+        episode = re.fullmatch(r"(.+) (S\d+E\d+)", term, re.I)
+        if (episode and providers and alias_loader and not errors
+                and not any(matches(r.get("name")) and not r.get("protected") for r in results)):
+            # One extra provider request per source, only after a miss.
+            known = _series_key(episode[1])
+            options = [t for t in series_titles if t and _series_key(t) != known]
+            if not options:
+                options = alias_loader()
+            alias = next((t for t in options if t and len(_series_key(t)) >= 3
+                          and _series_key(t) != known), None)
+            if alias:
+                matches = _series_filter(term, list(series_titles) + [alias])
+                if not any(matches(r.get("name")) and not r.get("protected") for r in results):
+                    collect(alias + " " + (short[2] if short else episode[2]))
         before = len(results)
         results = [r for r in results if matches(r.get("name"))]
         if before > len(results):
@@ -783,6 +804,10 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
             note = "Žádný soubor nemá v názvu rok %s, zobrazuji všechny." % year
     # Deduplicate before expensive filename parsing; selection uses only raw fields.
     results = _unique_results(results)
+    protected = sum(bool(r.get("protected")) for r in results)
+    if protected:
+        results = [r for r in results if not r.get("protected")]
+        note = "Webshare vyžaduje heslo u %d souborů. HK je přeskočilo." % protected
     for item in results:
         item["tags"] = language_tags(item["name"])
         item["quality"] = quality_of(item)

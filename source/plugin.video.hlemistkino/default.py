@@ -1601,8 +1601,11 @@ def show_search(params):
     provider_settings = {k: ADDON.getSetting(k) for k in (
         "fastshare_enabled", "webshare_enabled", "hellspy_enabled",
         "fastshare_user", "fastshare_pass", "webshare_user", "webshare_pass", "webshare_token")}
+    from resources.lib.catalogs import series_aliases
     items, errors, note = search_all(
         params.get("q", ""), provider_settings,
+        alias_loader=lambda: series_aliases(
+            params.get("show_tmdb_id"), tmdb_key()),
         series_titles=[params.get("show_name"), params.get("search_name")] if params.get("section") == "series" else None,
         strict_titles=strict_titles or None,
         strict_year=params.get("year", ""),
