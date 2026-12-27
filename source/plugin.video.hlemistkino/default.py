@@ -2717,10 +2717,12 @@ def offline_dispatch(action, params):
             return None
         return False
     try:
-        from resources.lib.offline_ui import OfflineUI, OfflineStore
+        from resources.lib.offline_ui import OfflineUI, OfflineStore, OfflineQueue, OfflineLibrary
         directory = profiles.directory(root, viewer)
         store = OfflineStore(os.path.join(directory, "offline-index.json"), root)
-        return OfflineUI(HANDLE, url_for, add_folder, add_info, set_info, store, root, current).dispatch(action, params)
+        queue = OfflineQueue(os.path.join(os.path.dirname(store.manifest_path), "offline-queue.json"), store)
+        library = OfflineLibrary(os.path.join(os.path.dirname(store.manifest_path), "offline-library.json"), store, profile_id=viewer)
+        return OfflineUI(HANDLE, url_for, add_folder, add_info, set_info, store, root, current, queue, library).dispatch(action, params)
     except Exception as exc:
         xbmc.log("Hlemist.kino offline init: " + type(exc).__name__, xbmc.LOGWARNING)
         xbmcgui.Dialog().ok("Offline", "Offline knihovnu se nepodařilo načíst. Data nebyla změněna.")
@@ -2779,7 +2781,7 @@ def main():
             xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
         xbmcgui.Dialog().notification("Profily", "Nabídka patří jinému profilu. Otevři hlavní menu.")
         return
-    if action in ("offline_menu", "offline_list", "offline_download", "offline_storage", "offline_space", "offline_play", "offline_remove"):
+    if action in ("offline_menu", "offline_list", "offline_download", "offline_storage", "offline_space", "offline_play", "offline_remove", "offline_jobs", "offline_job", "offline_job_control", "offline_metadata"):
         result = offline_dispatch(action, params)
         if result is None:
             return
@@ -3000,7 +3002,7 @@ if __name__ == "__main__":
             xbmcgui.Dialog().notification("Hlemist.kino", "Automatickou zálohu se nepodařilo vytvořit. Zkontroluj zálohy profilů.", xbmcgui.NOTIFICATION_WARNING, 5000)
     from resources.lib.maintenance import is_paused
     entry_action = dict(urllib.parse.parse_qsl(sys.argv[2][1:] if len(sys.argv) > 2 else "")).get("action", "")
-    if entry_action not in ("offline_menu", "offline_list", "offline_download", "offline_storage", "offline_space", "offline_play", "offline_remove") and is_paused():
+    if entry_action not in ("offline_menu", "offline_list", "offline_download", "offline_storage", "offline_space", "offline_play", "offline_remove", "offline_jobs", "offline_job", "offline_job_control", "offline_metadata") and is_paused():
         xbmcgui.Dialog().ok("Hlemist.kino", "Provoz doplňku je dočasně pozastaven. Zkuste to později.")
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
     else:

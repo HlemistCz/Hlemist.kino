@@ -64,6 +64,13 @@ Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. 
 - [ ] Potvrdit zapisovatelné USB a přehrání staženého vlastního videa po vypnutí Wi-Fi.
 - [ ] Při případných regresích dodržet opravu před dalším rozšiřováním.
 
+## Rozšířené zadání 0.5.2.1 RC (27. 12. 2026)
+- [x] Trvalá offline fronta, neblokující Kodi služba, pause/resume/cancel/retry, deduplikace a obnovení fronty po restartu; HTTP navázání bezpečně ověřeným rozsahem; data o rychlosti, zbývajícím čase, volném a obsazeném disku.
+- [x] Offline knihovna: místní plakát, metadata, řady/epizody, uložení pozice a volba pokračování s jednorázovou vstupenkou.
+- [x] Audit Up Next, OpenSubtitles.com/v3, SC Helper, Requests a tranzitivních knihoven: [audit](docs-dev/AUDIT-externich-doplnku-0521.md). Žádná nová povinná závislost.
+- [ ] Praktický test kandidáta na Android TV (pozice, přerušení, skutečné USB, restart, vypnutá Wi-Fi; přechod 0.5.1 → veřejná 0.5.2).
+- [ ] Teprve po potvrzení akceptačních kritérií rozhodnout o stabilním zveřejnění vyššího čísla. Kandidát nesmí nahradit veřejnou 0.5.2 bez praktické kontroly.
+
 ## Povinná dokumentace každé verze
 - [ ] Aktualizovat veřejné README: správné číslo a stav veřejné/testovací verze, instalace, nové funkce a omezení.
 - [ ] Aktualizovat nápovědu v doplňku (resources/help_cs.txt), přiložené README.txt a postup v průvodci i nastavení, pokud se mění ovládání.

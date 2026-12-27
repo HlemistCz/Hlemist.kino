@@ -122,8 +122,12 @@ class Player(xbmc.Player):
         self.series_skip = False
         self.skip_kind = None
         self.intro_session = None
+        self.offline_start_seq = 0
+        self.offline_end_seq = 0
+        self.offline_ended = False
 
     def onAVStarted(self):
+        self.offline_start_seq = getattr(self, "offline_start_seq", 0) + 1
         self.attach_current(new_av=True)
 
     def attach_current(self, new_av=False):
@@ -235,6 +239,8 @@ class Player(xbmc.Player):
         return True
 
     def onPlayBackError(self):
+        self.offline_ended = False
+        self.offline_end_seq = getattr(self, 'offline_end_seq', 0) + 1
         self._dispose_intro()
         # Never treat a network/player error as a completed episode.
         owned = self.owned_key
@@ -296,6 +302,8 @@ class Player(xbmc.Player):
         xbmc.executebuiltin("PlayMedia(plugin://plugin.video.hlemistkino/?%s)" % urllib.parse.urlencode(query))
 
     def onPlayBackStopped(self):
+        self.offline_ended = False
+        self.offline_end_seq = getattr(self, 'offline_end_seq', 0) + 1
         self._dispose_intro()
         self.retry_item = None
         explicit_next = bool(self.next_completed_key)
@@ -308,6 +316,8 @@ class Player(xbmc.Player):
         self.owned_key = None
 
     def onPlayBackEnded(self):
+        self.offline_ended = True
+        self.offline_end_seq = getattr(self, 'offline_end_seq', 0) + 1
         self._dispose_intro()
         completed = self.capture(force=True, ended=True)
         if completed and not self.next_completed_key and not self.next_launch:
@@ -648,6 +658,14 @@ def run():
     import news_service
     news_thread = threading.Thread(target=news_service.run, name="HlemistNews", daemon=True)
     news_thread.start()
+    offline = None
+    try:
+        from resources.lib.offline_service import OfflineRuntime
+        offline = OfflineRuntime(PROFILE, player, monitor, xbmc)
+        offline.start()
+    except Exception as exc:
+        xbmc.log("Hlemist.kino offline startup: " + type(exc).__name__, xbmc.LOGWARNING)
+        offline = None
     xbmc.log("Hlemist.kino progress service started", xbmc.LOGINFO)
     try:
         while not monitor.abortRequested():
@@ -655,7 +673,8 @@ def run():
                 player.attach_current()
             for name, tick in (("next", player.tick_next_episode),
                                ("intro", player.tick_intro), ("rating", player.tick_rating),
-                               ("update", updater.tick)):
+                               ("offline", offline.tick if offline else lambda: None),
+                               ("update", lambda: updater.tick() if not offline or not offline.is_busy() else None)):
                 try:
                     tick()
                 except Exception as exc:
@@ -666,6 +685,11 @@ def run():
             if monitor.waitForAbort(0.2 if player.next_dialog or player.next_launch or player.intro_dialog else 1):
                 break
     finally:
+        if offline:
+            try:
+                offline.close()
+            except Exception as exc:
+                xbmc.log("Hlemist.kino offline shutdown: " + type(exc).__name__, xbmc.LOGWARNING)
         player._dispose_intro()
         player._dispose_dialog()
         player.capture(force=True)

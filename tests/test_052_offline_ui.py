@@ -4,7 +4,7 @@ import pathlib
 import sys
 import types
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, patch, patch
 
 ROOT = pathlib.Path(sys.argv.pop(1) if len(sys.argv)>1 else "source/plugin.video.hlemistkino").resolve()
 sys.path.insert(0,str(ROOT))
@@ -57,9 +57,16 @@ class UI(unittest.TestCase):
         self.folders=[]
         self.info=[]
         self.current=Mock(return_value=True)
+        self.queue=Mock()
+        self.queue.jobs.return_value=[]
+        self.queue.enqueue.return_value={"id":"job","state":"queued"}
+        self.library=Mock()
+        self.library.metadata.return_value={"title":"","plot":"","year":"","poster":""}
+        self.library.position.return_value=(0,0)
+        self.library.arm.return_value=("/fixture/record.mp4",0)
         self.ui=OfflineUI(1,lambda **q:q,
                  lambda label,**q:self.folders.append((label,q)),
-                 lambda *a:self.info.append(a),Mock(),self.store,"/fixture",self.current)
+                 lambda *a:self.info.append(a),Mock(),self.store,"/fixture",self.current,self.queue,self.library)
         self.entry={"id":"record","title":"Vlastní test","path":"/fixture/record.mp4",
                     "available":True,"size":128,"kind":"movies","created":1}
 
@@ -108,6 +115,7 @@ class UI(unittest.TestCase):
         self.dialog.yesno.return_value=True
         self.ui.dispatch("offline_remove",{"id":"record"})
         self.store.remove.assert_called_once_with("record")
+        self.library.remove.assert_called_once_with("record")
         xbmc.executebuiltin.assert_called_with("Container.Refresh")
         self.store.remove.reset_mock()
         self.store.get.return_value=dict(self.entry,available=False)
@@ -126,44 +134,108 @@ class UI(unittest.TestCase):
         self.ui.dispatch("offline_download",{"source":"url"})
         self.dialog.input.assert_not_called()
         self.store.download.assert_not_called()
+        self.queue.enqueue.assert_not_called()
 
-    def test_download_progress_and_close(self):
+    def test_enqueue_returns_without_blocking_transfer(self):
         self.dialog.input.side_effect=["https://example.invalid/fixture.mp4","Můj film"]
         self.dialog.select.return_value=0
-        def copy(source,title,kind,progress,**meta):
-            self.assertEqual(source,"https://example.invalid/fixture.mp4")
-            self.assertEqual(title,"Můj film")
-            self.assertEqual(kind,"movies")
-            self.assertTrue(progress(1,4))
-            self.progress.iscanceled.return_value=True
-            self.assertFalse(progress(2,4))
-            raise DownloadCancelled()
-        self.store.download.side_effect=copy
         self.ui.dispatch("offline_download",{"source":"url","url":"forged"})
-        self.progress.update.assert_any_call(25,"Můj film\n1.0 B / 4.0 B")
-        self.progress.close.assert_called_once()
+        self.queue.enqueue.assert_called_once_with("https://example.invalid/fixture.mp4","Můj film","movies")
+        self.store.download.assert_not_called()
+        self.progress.create.assert_not_called()
         self.dialog.notification.assert_called_once()
 
     def test_profile_changed_denies_all_commands(self):
         self.current.return_value=False
         self.ui.dispatch("offline_download",{"source":"url"})
         self.store.download.assert_not_called()
+        self.queue.enqueue.assert_not_called()
         self.ui.dispatch("offline_play",{"id":"record"})
         self.store.get.assert_not_called()
         self.assertFalse(xbmcplugin.setResolvedUrl.call_args.args[1])
 
-    def test_offline_error_is_handled_and_progress_closed(self):
+    def test_offline_enqueue_error_is_handled(self):
         self.dialog.input.side_effect=["https://example.invalid/fixture.mp4","Můj film"]
         self.dialog.select.return_value=0
-        self.store.download.side_effect=OfflineError("Nedostatek místa.")
+        self.queue.enqueue.side_effect=OfflineError("Nedostatek místa.")
         self.ui.dispatch("offline_download",{"source":"url"})
-        self.progress.close.assert_called_once()
+        self.progress.create.assert_not_called()
         self.dialog.ok.assert_called_with("Hlemist.kino | Offline","Nedostatek místa.")
+
+
+    def _job(self,state="running"):
+        return {"id":"job","title":"Můj film","state":state,"done":1024,"total":4096,
+                "speed":512,"eta":6,"error":"","kind":"movies"}
+
+    def test_queue_status_and_commands(self):
+        self.queue.jobs.return_value=[self._job()]
+        self.assertTrue(self.ui.dispatch("offline_jobs",{}))
+        label=xbmcgui.ListItem.call_args.kwargs["label"]
+        self.assertIn("25 %",label)
+        self.assertIn("512.0 B/s",label)
+        self.assertIn("zbývá 0:06",label)
+        self.assertIn("Stahování",label)
+        self.ui.dispatch("offline_job_control",{"id":"job","op":"pause"})
+        self.queue.pause.assert_called_once_with("job")
+        self.ui.dispatch("offline_job_control",{"id":"job","op":"remove"})
+        self.queue.remove.assert_not_called()
+
+    def test_queue_retry_and_cancel_requires_confirmation(self):
+        self.queue.jobs.return_value=[self._job("failed")]
+        self.ui.dispatch("offline_job_control",{"id":"job","op":"retry"})
+        self.queue.retry.assert_called_once_with("job")
+        self.dialog.yesno.return_value=False
+        self.ui.dispatch("offline_job_control",{"id":"job","op":"cancel"})
+        self.queue.cancel.assert_not_called()
+        self.dialog.yesno.return_value=True
+        self.ui.dispatch("offline_job_control",{"id":"job","op":"cancel"})
+        self.queue.cancel.assert_called_once_with("job")
+
+    def test_monitor_closes_without_cancelling_background(self):
+        self.queue.jobs.return_value=[self._job()]
+        self.progress.iscanceled.side_effect=[False,True]
+        mon=types.SimpleNamespace(abortRequested=lambda:False,waitForAbort=lambda _:False)
+        with patch.object(xbmc,"Monitor",return_value=mon):
+            self.ui.monitor_job("job")
+        self.progress.update.assert_called_once()
+        self.assertEqual(self.progress.update.call_args.args[0],25)
+        self.progress.close.assert_called_once()
+        self.queue.cancel.assert_not_called()
+
+    def test_resume_explicit_selection_and_startoffset(self):
+        self.store.get.return_value=self.entry
+        self.library.position.return_value=(30,120)
+        self.library.arm.return_value=("/fixture/record.mp4",30)
+        self.dialog.select.return_value=0
+        self.ui.dispatch("offline_play",{"id":"record","path":"/forged"})
+        self.library.arm.assert_called_once_with("record",resume=True)
+        xbmcgui.ListItem.return_value.setProperty.assert_any_call("StartOffset","30.0")
+        self.assertTrue(xbmcplugin.setResolvedUrl.call_args.args[1])
+        self.library.arm.reset_mock();self.dialog.select.return_value=-1
+        self.ui.dispatch("offline_play",{"id":"record"})
+        self.library.arm.assert_not_called()
+        self.assertFalse(xbmcplugin.setResolvedUrl.call_args.args[1])
+
+    def test_metadata_uses_local_user_choice_only(self):
+        self.store.get.return_value=self.entry
+        self.dialog.select.return_value=3
+        self.dialog.browseSingle.return_value="/fixture/own.png"
+        self.ui.dispatch("offline_metadata",{"id":"record","poster_path":"forged"})
+        self.library.set_metadata.assert_called_once_with("record",poster_path="/fixture/own.png")
+
+    def test_space_display_total_used_free(self):
+        usage=types.SimpleNamespace(total=2048,used=1024,free=1024)
+        with patch("resources.lib.offline_ui.shutil.disk_usage",return_value=usage):
+            self.ui.dispatch("offline_space",{})
+        text=self.dialog.ok.call_args.args[1]
+        self.assertIn("Celkem: 2.0 KiB",text)
+        self.assertIn("Obsazeno: 1.0 KiB",text)
+        self.assertIn("Volné místo: 1.0 KiB",text)
 
 
 class Routing(unittest.TestCase):
     def test_child_cannot_call_offline_routes(self):
-        for action in ("offline_menu","offline_list","offline_download","offline_play","offline_remove","offline_storage"):
+        for action in ("offline_menu","offline_list","offline_download","offline_play","offline_remove","offline_storage","offline_jobs","offline_job","offline_job_control","offline_metadata"):
             self.assertFalse(parental.child_route(action))
         ns=dict(parental=parental,profiles=profiles,ACTIVE_PROFILE="main",xbmcplugin=xbmcplugin,xbmcgui=xbmcgui,HANDLE=1)
         fn("child_dispatch",ns)({"action":"offline_play","_viewer":"main","id":"forged"})

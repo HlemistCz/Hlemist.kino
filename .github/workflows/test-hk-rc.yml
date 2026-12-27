@@ -1,0 +1,63 @@
+name: Test HK offline release candidate
+on:
+  push:
+    branches: ['feature/0.5.2-offline']
+    paths:
+      - 'source/plugin.video.hlemistkino/**'
+      - 'tests/**'
+      - '.github/workflows/test-hk-rc.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-candidate:
+    if: github.ref == 'refs/heads/feature/0.5.2-offline'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build candidate and verify package structure
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ast, hashlib, pathlib, zipfile, xml.etree.ElementTree as ET
+          root=pathlib.Path('source/plugin.video.hlemistkino')
+          manifest=ET.parse(root/'addon.xml').getroot()
+          assert manifest.attrib['id']=='plugin.video.hlemistkino'
+          version=manifest.attrib['version']
+          assert version=='0.5.2.1'
+          for p in root.rglob('*.py'):
+              ast.parse(p.read_bytes(),str(p))
+          for p in root.rglob('*.xml'):
+              ET.parse(p)
+          for s in ET.parse(root/'resources/settings.xml').iter('setting'):
+              key=s.get('id','').lower()
+              if any(x in key for x in ('user','pass','token','api_key','apikey','secret','pin')):
+                  assert not (s.findtext('default') or '').strip(),key
+          out=pathlib.Path('rc-output')
+          out.mkdir()
+          target=out/f'plugin.video.hlemistkino-{version}.zip'
+          with zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED) as z:
+              for f in sorted(root.rglob('*')):
+                  if f.is_file() and not any(p in ('.git','__pycache__') for p in f.parts):
+                      z.write(f,pathlib.Path('plugin.video.hlemistkino')/f.relative_to(root))
+          with zipfile.ZipFile(target) as z:
+              assert z.testzip() is None
+              assert not any(n.endswith(('.log','.db','.sqlite','.pyc','.json','.mp4','.mkv','.part')) for n in z.namelist())
+              assert all(not n.startswith('/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
+              z.extractall('rc-test')
+          (out/'SHA256.txt').write_text(hashlib.sha256(target.read_bytes()).hexdigest()+'  '+target.name+'\n')
+          PY
+      - name: Run regression suites against extracted candidate
+        run: |
+          set -euo pipefail
+          root="$PWD/rc-test/plugin.video.hlemistkino"
+          for test in test_0521_queue.py test_0521_library.py test_0521_service.py test_052_offline.py test_052_offline_ui.py test_051_stabilization.py test_051_navigation.py test_backup_rating_0494.py test_language_news.py test_parental.py test_profile_admin.py test_profile_ui_release.py test_profiles.py test_intro_small_dialog.py test_legacy_audit.py test_stability_0494.py; do
+            PYTHONDONTWRITEBYTECODE=1 python3 "tests/$test" "$root"
+          done
+      - name: Upload RC artifact (not Kodi catalog)
+        uses: actions/upload-artifact@v4
+        with:
+          name: HK-0.5.2.1-RC
+          path: rc-output/*
+          if-no-files-found: error
+          retention-days: 7
