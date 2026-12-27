@@ -1,8 +1,10 @@
-# Hlemist.kino 0.5.2.12 – průvodce přehráváním
+# Hlemist.kino 0.5.2.13 – průvodce přehráváním
 
 Když některá služba neodpoví nebo najde jen soubor chráněný heslem, HK pokračuje v hledání epizody u dostupných zdrojů. Od druhé řady zkusí také zápis 2x03 místo S02E03. Pokud hledání epizody nic nenajde, HK může zkusit další název seriálu z TMDb. Při výběru dílu vyřadí rozporná čísla řad a epizod. Webshare soubory označené jako chráněné heslem HK přeskočí a oznámí jejich počet.
 
 Při výběru dílu z katalogu může HK po neúspěšném hledání podle čísla zkusit název seriálu spolu s názvem epizody. Uzná i průběžné číslo mezi názvy. Samotné průběžné číslo k přiřazení nestačí.
+
+TV program v hlavním menu nabízí 5 dní zpět, dnešek a 14 dní dopředu. Vyber stanici a den. U TV služby Kodi (PVR) lze zkusit přehrát skončený pořad, pokud to podporuje poskytovatel a předplatné. Rozsah dat závisí na zdroji. V nastavení PVR a živého vysílání v Kodi nastav ukládání programu alespoň na 5 dní zpět a 14 dní dopředu. Samostatné stanice ČT nabízejí popis a odkazy, nikoli přehrávání. ČT povoluje jeden nový dotaz za minutu a od 1. 1. 2027 budou minulé dny dostupné jen z dříve načtených dat nebo přes PVR. Značka +1 znamená vysílání po půlnoci dalšího dne.
 
 Ve Filmech i Seriálech otevři Anime pro japonsky mluvené animované tituly z TMDb. Pro konkrétní díl zvol Seriály → Hledat seriál → název → řada → díl. HK kontroluje název a číslo dílu. U první řady zkusí při prázdném výsledku také samotné číslo za názvem. Bez čitelného názvu nebo dostupných údajů o titulu nelze soubor spolehlivě přiřadit.
 

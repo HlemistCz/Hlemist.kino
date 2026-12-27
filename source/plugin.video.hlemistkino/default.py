@@ -2990,6 +2990,24 @@ def main():
             msg = "Katalog novinek %s za %s zatím není připojen. Tato položka je připravená v nabídce, ale data zatím nejsou dostupná." % (section.lower(), when)
         xbmcgui.Dialog().ok("Hlemist.kino", msg)
         ok = False
+    elif action in ("tvguide", "tv_replay"):
+        from resources.lib import tvguide
+        def past_item(label, title, plot, bid, channel, day):
+            li = xbmcgui.ListItem(label=label)
+            set_info(li, {"title":title,"plot":plot})
+            xbmcplugin.addDirectoryItem(HANDLE, url_for(action="tv_replay",bid=bid,channel=channel,day=day),li,False)
+        try:
+            if action == "tv_replay":
+                if not tvguide.replay(xbmc, params):
+                    xbmcgui.Dialog().ok("TV program", "Poskytovatel nenabízí přehrání tohoto pořadu.")
+                return
+            tvguide.show(params, xbmc, _profile_root(), add_folder, add_info, past_item)
+        except Exception as exc:
+            xbmc.log("HK TV guide: " + type(exc).__name__, xbmc.LOGWARNING)
+            xbmcgui.Dialog().ok("TV program", "Program nebo archiv není dostupný. Zkontroluj TV službu v Kodi.")
+            if action == "tv_replay":
+                return
+            ok = False
     elif action == "info":
         xbmcgui.Dialog().ok("Hlemist.kino", params.get("message", ""))
         ok = False
@@ -3069,6 +3087,7 @@ def main():
         add_folder("Pro tebe", action="featured", mode="for_you", section="movies")
         add_folder("Právě se stahuje", action="fastshare_top")
         add_folder("Moje kino", action="my_cinema")
+        add_folder("TV program · 5 dní zpět / 14 dní dopředu", action="tvguide")
         add_folder("Stažené filmy a seriály / Offline", action="offline_menu")
         add_folder("Nastavení a diagnostika", action="diagnostics_menu")
     xbmcplugin.endOfDirectory(HANDLE, succeeded=ok, cacheToDisc=False)

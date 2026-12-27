@@ -1,5 +1,7 @@
 # Hlemist.kino – plán vývoje
 
+0.5.2.13 – Na Android TV ověřit krajní dny TV programu, přehrání z PVR a hlášení při chybějícím archivu.
+
 0.5.2.12 – Ověřit na TV hledání podle dvojice názvů. Stejnojmenný film bez názvu seriálu se nesmí objevit. Samostatné mapování průběžných čísel zůstává otevřené.
 
 0.5.2.11 – Na TV přerušit sken a ověřit doplnění chybějící epizody bez nového stažení i po restartu.

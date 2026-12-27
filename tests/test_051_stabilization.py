@@ -386,5 +386,41 @@ class AnimeTests(unittest.TestCase):
             self.assertEqual(catalogs.search_tv_shows("Solo Leveling","key")[0][0]["name"], "Solo Leveling")
 
 
+from resources.lib import tvguide as guide
+import datetime as dt
+
+class GuideTests(unittest.TestCase):
+    def test_calendar(self):
+        dates=dict(guide.calendar(dt.date(2026,12,27)))
+        self.assertEqual((len(dates),min(dates),max(dates)),(20,dt.date(2026,12,22),dt.date(2027,1,10)))
+
+    def test_ct_data(self):
+        data=b'<program datum_vysilani="2027-01-10" kanal="ct1"><porad><cas>06:00</cas><datum>2027-01-10</datum><nazvy><nazev>Test</nazev></nazvy></porad></program>'
+        self.assertEqual(guide.parse_ct(data,"ct1",dt.date(2027,1,10))[0][0],"06:00  Test")
+        with self.assertRaises(ValueError):
+            guide.parse_ct(data,"ct2",dt.date(2027,1,10))
+
+    def test_no_pvr(self):
+        folder,info=Mock(),Mock()
+        with patch.object(guide,"rpc",side_effect=ValueError()):
+            guide.show({},None,"",folder,info,None)
+        self.assertEqual(folder.call_count,6)
+        info.assert_called_once()
+
+    def test_archive(self):
+        now=dt.datetime.now().astimezone()
+        for days,allowed in [(5,True),(5,False),(6,True),(-1,True)]:
+            start=now-dt.timedelta(days=days)
+            params=dict(bid="1",channel="3",day=start.date().isoformat())
+            with patch.object(guide,"broadcasts",return_value=[(start,start,"Test","",1)]), patch.object(guide,"rpc",side_effect=[allowed,"OK"]) as call:
+                self.assertEqual(guide.replay(None,params),days==5 and allowed)
+                self.assertEqual(call.call_count, (2 if allowed else 1) if days==5 else 0)
+
+    def test_utc(self):
+        raw=dict(broadcastid=2,label="Test",starttime="2026-12-27 21:00:00",endtime="2026-12-27 22:00:00")
+        with patch.object(guide,"rpc",return_value={"broadcasts":[{},raw]}):
+            row,=list(guide.broadcasts(None,"1"))
+        self.assertEqual(row[0].astimezone(dt.timezone.utc).hour,21)
+
 if __name__=="__main__":
     unittest.main(verbosity=2)
