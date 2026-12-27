@@ -475,6 +475,17 @@ class GuideTests(unittest.TestCase):
         rows = [dict(name="Film 11"),dict(name="Film 1: 1. část")]
         self.assertEqual(exact_movies(rows,"Film 1 (1)",""),rows[1:])
 
+    def test_partial_track_data(self):
+        ns = {"_track_codes":fn("_track_codes",{})}
+        node = next(n for n in TREE.body if isinstance(n,ast.Assign) and getattr(n.targets[0],"id","") == "_NEWS_LANG")
+        ns["_NEWS_LANG"] = ast.literal_eval(node.value)
+        match = fn("_matches_news_language",ns)
+        for code in ("CZ","SK"):
+            item = {"verified":{"subs":["EN"]},"tags":[code+" dabing"]}
+            self.assertTrue(match(item, code.lower()+"_audio"))
+            item["verified"]["audio"] = ["EN"]
+            self.assertFalse(match(item, code.lower()+"_audio"))
+
     def test_part_files(self):
         from resources.lib.providers import _matches_catalog_title as match
         self.assertTrue(match("Mesto.1.cast.2010.CZ.mkv",["Město (1)"],"2010"))
