@@ -1,4 +1,6 @@
-# Hlemist.kino 0.5.2.5 – průvodce přehráváním
+# Hlemist.kino 0.5.2.6 – průvodce přehráváním
+
+Ve Filmech i Seriálech otevři Anime pro japonsky mluvené animované tituly z TMDb. Pro konkrétní díl zvol Seriály → Hledat seriál → název → řada → díl. HK kontroluje název a číslo dílu. U první řady zkusí při prázdném výsledku také samotné číslo za názvem. Bez čitelného názvu nebo dostupných údajů o titulu nelze soubor spolehlivě přiřadit.
 
 [Návod k instalaci a aktualizaci](../README.md). Nastavení najdete v **Moje doplňky → Video doplňky → Hlemist.kino → Nastavit → Přehrávání**.
 

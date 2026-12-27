@@ -1026,6 +1026,7 @@ def section_menu(section):
         add_folder("Podle žánru a typu", action="genres", section="music")
         return
     movie = section == "movies"
+    add_folder("Anime", action="catalog_notice", section=section, period="anime")
     add_folder("Hledat film" if movie else "Hledat seriál", action="search_menu", section=section)
     add_folder("Novinky", action="news_menu", section=section)
     add_folder("Top 10 týdne", action="featured", mode="weekly_movies" if movie else "weekly_series", section=section)
@@ -1602,6 +1603,7 @@ def show_search(params):
         "fastshare_user", "fastshare_pass", "webshare_user", "webshare_pass", "webshare_token")}
     items, errors, note = search_all(
         params.get("q", ""), provider_settings,
+        series_titles=[params.get("show_name"), params.get("search_name")] if params.get("section") == "series" else None,
         strict_titles=strict_titles or None,
         strict_year=params.get("year", ""),
     )
@@ -1867,7 +1869,7 @@ def _season_episode_file_counts(show_name, season_number, tmdb_id=""):
     try:
         if progress is not None:
             progress.update(45, "Vyhledávám soubory (až 3 stránky WebShare)…")
-        files, errors, note = search_all(query, settings, pages=3)
+        files, errors, note = search_all(query, settings, pages=3, series_titles=[show_name])
         refreshed_token = settings.get("webshare_token", "")
         if refreshed_token and refreshed_token != ADDON.getSetting("webshare_token"):
             ADDON.setSetting("webshare_token", refreshed_token)
@@ -2025,6 +2027,9 @@ def show_tv_seasons(params):
     show_name = show.get("name") or params.get("name", "Seriál")
     original_name = show.get("original_name") or ""
     search_name = params.get("search_name") or original_name or show_name
+    from resources.lib.catalogs import _has_asian_script
+    if _has_asian_script(search_name) and not _has_asian_script(show_name):
+        search_name = show_name
     seasons = show.get("seasons") or []
     seasons = sorted(seasons, key=lambda x: int(x.get("season_number", 0)))
     if not seasons:

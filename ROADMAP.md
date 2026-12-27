@@ -1,5 +1,7 @@
 # Hlemist.kino – plán vývoje
 
+0.5.2.6 – Na TV ověřit Anime v obou sekcích a Solo Leveling S01E02 bez cizích titulů. Pro skryté názvy ověřit, zda poskytovatel nabízí oprávněný index s identifikátorem titulu a dílu.
+
 Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. Každá verze nejprve projde automatickými testy, až poté aktualizací veřejného repozitáře Kodi. Reálné testy na zařízení jsou vedeny samostatně.
 
 | Verze | Cíl |

@@ -86,6 +86,8 @@ def _tmdb_catalog(section, period, genre, page, key, year="", sort=""):
         p["sort_by"] = date_field + ".desc"
         if kind == "tv":
             p["include_null_first_air_dates"] = "false"
+    elif period == "anime":
+        p.update(with_genres="16", with_original_language="ja", sort_by="popularity.desc", include_adult="false")
     elif period == "christmas":
         if kind != "movie":
             raise CatalogError("Vánoční katalog je zatím připravený pro filmy a pohádky.")
@@ -265,7 +267,7 @@ def search_tv_shows(query, key, page=1):
     data = _tmdb('search/tv', key, params, language='cs-CZ')
     rows = data.get('results') or []
     # Use English metadata only when Czech title/description is missing.
-    if any(not (r.get('name') or '').strip() or not (r.get('overview') or '').strip() for r in rows):
+    if any(_has_asian_script(r.get('name')) or not (r.get('name') or '').strip() or not (r.get('overview') or '').strip() for r in rows):
         try:
             en = _tmdb('search/tv', key, params, language='en-US')
             en_by_id = {str(r.get('id')): r for r in en.get('results', [])}
@@ -278,6 +280,8 @@ def search_tv_shows(query, key, page=1):
     for row in rows:
         fallback = en_by_id.get(str(row.get('id')), {})
         name = (row.get('name') or fallback.get('name') or '').strip()
+        if _has_asian_script(name) and fallback.get('name'):
+            name = fallback['name']
         if not name or not row.get('id'):
             continue
         identity = str(row['id'])
@@ -392,6 +396,8 @@ def get_tv_season(tmdb_id, season_number, key):
 def get_catalog(section, period, genre, page, tmdb_key, year="", sort=""):
     if tmdb_key.strip():
         return _tmdb_catalog(section, period, genre, page, tmdb_key.strip(), year, sort)
+    if period == "anime":
+        raise CatalogError("Katalog Anime potřebuje klíč TMDb.")
     return _cinemeta_catalog(section, period, genre, page, "", year, sort)
 
 

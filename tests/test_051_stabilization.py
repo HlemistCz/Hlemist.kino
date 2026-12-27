@@ -219,5 +219,49 @@ class CatalogTests(unittest.TestCase):
         ratings.enrich.assert_not_called()
         kodi_plugin.addDirectoryItem.assert_called_once()
 
+class AnimeTests(unittest.TestCase):
+    def search(self, names, extra=()):
+        from resources.lib import providers
+        settings = dict(fastshare_enabled="false", webshare_enabled="false")
+        batches = [[dict(name=n, source="HellSpy", ident=n) for n in group] for group in (names, extra)]
+        with patch.object(providers, "hellspy_search", side_effect=batches) as source:
+            rows, errors, _ = providers.search_all("Solo Leveling S01E02", settings, series_titles=["Solo Leveling"])
+            self.assertFalse(errors)
+            return [r["name"] for r in rows], source
+
+    def test_unrelated(self):
+        rows, _ = self.search(["Jiný film %d.mkv" % i for i in range(40)])
+        self.assertEqual(rows, [])
+
+    def test_episode(self):
+        good = "Solo.Leveling.S01E02.CZ.mkv"
+        rows, source = self.search([good, "Solo S01E02", "Solo Leveling S02E02", "Solo Leveling S01E020", "abcde.mkv"])
+        self.assertEqual(rows, [good])
+        source.assert_called_once()
+
+    def test_wrong_season(self):
+        self.assertEqual(self.search(["Solo Leveling 2 x 02.mkv"])[0], [])
+
+    def test_short(self):
+        good = "[Team] Solo Leveling - 02 [1080p].mkv"
+        rows, source = self.search([], [good, "Other - 02"])
+        self.assertEqual(rows, [good])
+        self.assertEqual(source.call_args[0][0], "Solo Leveling 02")
+
+    def test_catalog(self):
+        for section in ("series", "movies"):
+            with patch.object(catalogs, "_tmdb", return_value={"results":[]}) as api:
+                catalogs.get_catalog(section, "anime", "", 2, "key")
+                params = api.call_args[0][2]
+                self.assertEqual((params["with_genres"], params["with_original_language"], params["page"]), ("16","ja",2))
+            with self.assertRaises(catalogs.CatalogError):
+                catalogs.get_catalog(section, "anime", "", 1, "")
+
+    def test_localized(self):
+        with patch.object(catalogs, "_tmdb", side_effect=[{"results":[dict(id=1,name="作品",overview="Popis")]},
+                                                       {"results":[dict(id=1,name="Solo Leveling")]}]):
+            self.assertEqual(catalogs.search_tv_shows("Solo Leveling","key")[0][0]["name"], "Solo Leveling")
+
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

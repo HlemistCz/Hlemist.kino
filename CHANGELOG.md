@@ -2,6 +2,10 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.5.2.6 – 27. 12. 2026
+
+Ve Filmech i Seriálech otevři Anime pro japonsky mluvené animované tituly z TMDb. Pro konkrétní díl zvol Seriály → Hledat seriál → název → řada → díl. HK kontroluje název a číslo dílu. U první řady zkusí při prázdném výsledku také samotné číslo za názvem. Bez čitelného názvu nebo dostupných údajů o titulu nelze soubor spolehlivě přiřadit.
+
 ## 0.5.2.5 – 27. 12. 2026
 
 Sjednoceny návody na GitHubu, README v ZIPu a česká nápověda. Doplněna správa fronty, postup při chybějících zdrojích a vysvětlení QR hodnocení pouze u filmů. Přehrávač se oproti 0.5.2.4 nezměnil.

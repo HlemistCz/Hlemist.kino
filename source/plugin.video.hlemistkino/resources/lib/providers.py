@@ -700,11 +700,43 @@ cz cze cs sk en eng dab czdab skdab dabing tit titulky aac dts ac3 mh atmos ddp 
 """.split())
 
 
-def search_all(term, settings, pages=1, strict_titles=None, strict_year=""):
+def _series_key(text):
+    text = unicodedata.normalize("NFKD", text or "").casefold().replace("×", "x")
+    return re.sub(r"[\W_]+", " ", "".join(c for c in text if not unicodedata.combining(c))).strip()
+
+
+def _series_filter(term, titles):
+    query = _series_key(term)
+    marker = re.search(r" s(\d{1,3})(?: *e(\d{1,4}))?$", query)
+    base = query[:marker.start()] if marker else query
+    aliases = {_series_key(t) for t in titles} | {base}
+    aliases.discard("")
+
+    def matches(name):
+        key = _series_key(re.sub(r"^(?:\s*\[[^]]+\]\s*)+", "", name or ""))
+        for title in aliases:
+            if not (key + " ").startswith(title + " "):
+                continue
+            if not marker:
+                return True
+            tail = re.sub(r"^(?:19|20)\d\d ", "", key[len(title):].strip())
+            season, episode = int(marker[1]), int(marker[2] or 0)
+            tail = re.sub(r"^(?:season|serie|series) *(\d+) *(?:episode|ep) *", r"s\1e", tail)
+            code = re.match(r"(?:s(\d+) *e|(\d+) *x) *(\d+)(?:v\d+)?\b", tail)
+            if code and int(code[1] or code[2]) == season and (marker[2] is None or int(code[3]) == episode):
+                return True
+            if not code and season == 1 and marker[2] and re.match(r"^(?:e(?:p)? *)?0*%d(?:v\d+)?\b" % episode, tail):
+                return True
+        return False
+
+    return matches
+
+
+def search_all(term, settings, pages=1, strict_titles=None, strict_year="", series_titles=None):
     """Return (results, errors, note). note is a short Czech message about year filtering or ''.
     pages > 1 lets WebShare return more than one page (used for counting a whole season).
     strict_titles enables exact catalog-title matching for TMDb-selected movies; ordinary
-    text searches and series episode searches keep their existing behavior."""
+    text searches remain unrestricted unless series_titles is provided."""
     query, year = split_year(term)
     results, errors = [], []
     providers = []
@@ -715,16 +747,29 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year=""):
     if settings.get("hellspy_enabled", "true") == "true":
         providers.append(("HellSpy", lambda q: hellspy_search(q, limit=40, offset=0)))
     # Independent providers run concurrently; collect in original order for stable results.
-    if providers:
+    def collect(search_query):
+        if not providers:
+            return
         with ThreadPoolExecutor(max_workers=min(3, len(providers))) as executor:
-            pending = [(name, executor.submit(fn, query)) for name, fn in providers]
+            pending = [(name, executor.submit(fn, search_query)) for name, fn in providers]
             for name, future in pending:
                 try:
                     results.extend(future.result())
                 except Exception as exc:
                     errors.append("%s: %s" % (name, safe_error(exc)))
+    collect(query)
     note = ""
-    if strict_titles:
+    if series_titles is not None:
+        matches = _series_filter(term, series_titles)
+        # Some first-season releases have just a number, without S01E.
+        short = re.fullmatch(r"(.+) S0*1E(\d+)", term, re.I)
+        if short and not errors and not any(matches(r.get("name")) for r in results):
+            collect(short[1] + " " + short[2])
+        before = len(results)
+        results = [r for r in results if matches(r.get("name"))]
+        if before > len(results):
+            note = "Vyřazeno %d výsledků bez shody se seriálem nebo dílem." % (before - len(results))
+    elif strict_titles:
         before = len(results)
         results = [r for r in results if _matches_catalog_title(r.get("name", ""), strict_titles, strict_year or year)]
         removed = before - len(results)

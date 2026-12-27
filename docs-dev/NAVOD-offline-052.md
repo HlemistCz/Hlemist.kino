@@ -1,4 +1,4 @@
-# Offline sledování v Hlemist.kino 0.5.2.5
+# Offline sledování v Hlemist.kino 0.5.2.6
 
 **Používejte jen vlastní soubory nebo obsah, k jehož kopírování a offline sledování máte skutečné oprávnění.** Předplatné či přístup ke streamu sám o sobě takové oprávnění nezaručuje.
 

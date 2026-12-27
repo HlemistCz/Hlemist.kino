@@ -4,13 +4,15 @@
 
 # Hlemist.kino pro Kodi
 
+Ve Filmech i Seriálech otevři Anime pro japonsky mluvené animované tituly z TMDb. Pro konkrétní díl zvol Seriály → Hledat seriál → název → řada → díl. HK kontroluje název a číslo dílu. U první řady zkusí při prázdném výsledku také samotné číslo za názvem. Bez čitelného názvu nebo dostupných údajů o titulu nelze soubor spolehlivě přiřadit.
+
 Hlemist.kino (HK) je komunitní doplněk pro procházení filmů a seriálů. Na televizoru ho můžete nainstalovat přímo v Kodi bez počítače a USB disku.
 
 [Instalační soubory](https://hlemistcz.github.io/Hlemist.kino/) · [Aktuální verze v katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml) · [Nahlásit chybu](https://github.com/HlemistCz/Hlemist.kino/issues)
 
 ## Aktuální stav
 
-- **Verze 0.5.2.5** · [Stáhnout ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.5.zip) · [Návod k přehrávání](./docs-dev/NAVOD-prehravani-049.md)
+- **Verze 0.5.2.6** · [Stáhnout ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.6.zip) · [Návod k přehrávání](./docs-dev/NAVOD-prehravani-049.md)
 - Volba **Ano** u dalšího dílu otevře výběr zdroje. Když není žádný k dispozici, lze hledání zopakovat bez filtrů. QR hodnocení ČSFD zůstává pouze u filmů.
 - Offline sledování vlastních nebo výslovně povolených video souborů: přímý odkaz nebo místní soubor, fronta na pozadí s pozastavením, pokračováním a zrušením, výběr zapisovatelného interního úložiště / USB, oddělené seznamy filmů a seriálů. Bez DRM, bez automatického stahování výsledků poskytovatelů. [Návod pro offline sledování](./docs-dev/NAVOD-offline-052.md) · [Audit externích doplňků](./docs-dev/AUDIT-externich-doplnku-052.md) · [Testovací protokol](./docs-dev/TEST-052.md). Stabilizační změny z 0.5.1 zachovány.
 - [Přehled změn](./CHANGELOG.md) · [Audit všech verzí a regresí](./docs-dev/AUDIT-2026-12-26.md) · [Plán vývoje](./ROADMAP.md) · [Podrobný návod k profilům a dětskému kinu](./docs-dev/NAVOD-rodinne-profily.md)
