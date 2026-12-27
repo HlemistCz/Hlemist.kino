@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Reject test source and unapproved package versions
+        run: python3 tools/channels.py --guard
       - name: Package verified HK 0.4.4.50 from the 0.4.4.49 release
         if: hashFiles('packages/plugin.video.hlemistkino-0.4.4.50.zip') == '' && github.ref == 'refs/heads/main'
         run: |

@@ -20,6 +20,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Current Kodi plugin suites
         run: python tools/regression.py
+      - name: Stage isolated beta and verify rollback archive
+        run: python tools/channels.py
       - name: Historical suites (diagnostic only)
         if: always()
         continue-on-error: true

@@ -1,10 +1,14 @@
 """Read-only release check; no installation or credential transmission."""
 import hashlib
+from pathlib import Path
 import xml.etree.ElementTree as ET
 import re
 from urllib.request import urlopen, Request
 
 BASE_URL = 'https://hlemistcz.github.io/Hlemist.kino/'
+BETA = (Path(__file__).resolve().parents[2] / 'channel.txt').is_file()
+if BETA:
+    BASE_URL += 'beta/'
 URL = BASE_URL + 'addons.xml'
 PATTERN = re.compile(r'plugin\.video\.hlemistkino-(\d+(?:\.\d+){1,3})\.zip\Z')
 
@@ -40,6 +44,11 @@ def check_version(current):
     if not re.fullmatch(r"[a-f0-9]{64}", checksum) or hashlib.sha256(raw).hexdigest() != checksum:
         raise ValueError("Repository index checksum mismatch")
     root = ET.fromstring(raw)
+    repos = [a.get("id") for a in root.findall("addon")
+             if (a.get("id") or "").startswith("repository.")]
+    expected = "repository.hlemistkino.beta" if BETA else "repository.hlemistkino"
+    if repos != [expected]:
+        raise ValueError("Wrong update channel")
     nodes = root.findall("./addon[@id='plugin.video.hlemistkino']")
     if len(nodes) != 1:
         raise ValueError("Invalid repository index")
