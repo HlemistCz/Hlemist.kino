@@ -208,7 +208,11 @@ def exact_movies(items, title, year):
     def key(text):
         text, part = part_title(text or "")
         value = unicodedata.normalize("NFKD", text or "").casefold()
-        return "".join(c for c in value if c.isalnum()) + part
+        value = "".join(c for c in value if not unicodedata.combining(c))
+        tokens = re.findall(r"[^\W_]+", value)
+        if part:
+            tokens.append(part)
+        return tuple(tokens)
 
     wanted = key(title)
     return [row for row in items if wanted

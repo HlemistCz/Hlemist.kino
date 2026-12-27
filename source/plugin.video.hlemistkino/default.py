@@ -1417,7 +1417,7 @@ def _matches_news_language(item, lang):
         return True
     code, track, tag, _ = _NEWS_LANG[lang]
     verified = item.get("verified")
-    if verified:
+    if verified and track in verified:
         return code in _track_codes(verified.get(track))
     return tag in item.get("tags", [])
 
@@ -1642,12 +1642,17 @@ def show_search(params):
     remember_language_news(params, items)
     news_lang = params.get("news_lang", "")
     if news_lang in _NEWS_LANG:
+        had_files = bool(items)
         items = [i for i in items if _matches_news_language(i, news_lang)]
         fallback = dict(params)
         fallback.pop("news_lang", None)
         fallback.update(action="search", fq="", fl="", fy="")
         add_folder("Zobrazit všechny jazyky", **fallback)
-        if not items:
+        if not had_files:
+            reason = "Některé zdroje neodpověděly. Zkus hledání později." if errors else (
+                note or ("Nalezené soubory nemají přímý odkaz." if hidden else "Zkontroluj zapnuté zdroje a přihlášení."))
+            add_info("Žádný dostupný soubor před filtrem jazyka", reason)
+        elif not items:
             add_info("Požadovaná jazyková varianta nebyla nalezena",
                      "Dostupnost se může změnit; výsledky lze zobrazit bez jazykového filtru.")
     try:

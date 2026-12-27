@@ -648,6 +648,11 @@ def _title_key(value):
     return re.sub(r"\s+", " ", value).strip()
 
 
+def _movie_key(value):
+    # Keep part numbers distinct from both years and adjacent digits.
+    return re.sub(r"\b([0-9]{1,2}) cast\b", r"\1", _title_key(value))
+
+
 def _matches_catalog_title(filename, titles, year=""):
     """Match a catalogue title at the meaningful end of a provider filename.
 
@@ -673,11 +678,11 @@ def _matches_catalog_title(filename, titles, year=""):
     # after a plain hyphen in a film title (which may describe a sequel).
     stem = re.sub(r"\.(mkv|mp4|avi|mov|wmv|ts|m2ts|mpg|mpeg)$", "", raw, flags=re.I)
     stem = re.sub(r"(?i)([. _](?:x26[45]|h[. ]?26[45]|hevc|avc|av1))-[a-z0-9][a-z0-9_]{1,24}$", r"\1", stem)
-    core = _title_key(stem)
+    core = _movie_key(stem)
     # Match the title first. Preserve words and sequel numbers inside it.
     theatre = re.search(r"\b(divadlo|j cimrman|jary cimrman|cimrman|divadelni|predstaveni)\b", core)
     for title in titles or ():
-        key = _title_key(title)
+        key = _movie_key(title)
         if not key:
             continue
         found = re.search(r"\b" + re.escape(key) + r"\b", core)
@@ -828,6 +833,16 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
         if before > len(results):
             note = "Vyřazeno %d výsledků bez shody se seriálem nebo dílem." % (before - len(results))
     elif strict_titles:
+        def usable_movie(row):
+            return (not row.get("protected") and (not row.get("url") or is_playable(row))
+                    and _matches_catalog_title(row.get("name", ""), strict_titles, strict_year or year))
+
+        if len(failed) < len(providers) and not any(map(usable_movie, results)):
+            # One extra request at most per healthy provider. Prefer the original title.
+            alternate = next((title for title in strict_titles if _title_key(title)
+                              and _title_key(title) != _title_key(query)), None)
+            if alternate:
+                collect(alternate)
         before = len(results)
         results = [r for r in results if _matches_catalog_title(r.get("name", ""), strict_titles, strict_year or year)]
         removed = before - len(results)

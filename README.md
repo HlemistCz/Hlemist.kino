@@ -18,6 +18,8 @@ TV program zobrazuje rok výroby, pokud je uveden u filmu. Při jediné přesné
 
 TV program rozlišuje zápisy (1) a 1. část jako tentýž díl. Při výpadku nabídne označený uložený program pro daný den. Poškozená data načte znovu. U filmů HK vysvětlí prázdný výsledek. Zapnutá automatická indexace po šesti hodinách znovu ověří položky v Kodi.
 
+Při neúspěšném hledání filmu HK zkusí ještě jeden alternativní název, pokud ho zná. U souborů sjednotí zápisy (1) a 1. část. Jazykové novinky rozliší chybějící soubory od chybějící jazykové varianty. Pokud HK zná jen titulky, odhadne dabing podle názvu souboru.
+
 TV program bez PVR nabízí české, slovenské a tematické stanice. Zvol skupinu, den a stanici nebo přehled Právě běží či Večer od 20:00. Časy a názvy pořadů se načítají z TV programu iDNES.cz do zařízení s hodinovou platností. Dostupnost se liší podle dne a stanice. Pro zpětné přehrání vyber stanici označenou TV služba Kodi.
 
 TV program v hlavním menu nabízí 5 dní zpět, dnešek a 14 dní dopředu. Vyber stanici a den. U TV služby Kodi (PVR) lze zkusit přehrát skončený pořad, pokud to podporuje poskytovatel a předplatné. Rozsah dat závisí na zdroji. V nastavení PVR a živého vysílání v Kodi nastav ukládání programu alespoň na 5 dní zpět a 14 dní dopředu. Samostatné stanice ČT nabízejí popis a odkazy, nikoli přehrávání. ČT povoluje jeden nový dotaz za minutu a od 1. 1. 2027 budou minulé dny dostupné jen z dříve načtených dat nebo přes PVR. Značka +1 znamená vysílání po půlnoci dalšího dne.
@@ -30,7 +32,7 @@ Hlemist.kino (HK) je komunitní doplněk pro procházení filmů a seriálů. Na
 
 ## Aktuální stav
 
-- **Verze 0.5.2.17** · [Stáhnout ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.17.zip) · [Návod k přehrávání](./docs-dev/NAVOD-prehravani-049.md)
+- **Verze 0.5.2.18** · [Stáhnout ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.18.zip) · [Návod k přehrávání](./docs-dev/NAVOD-prehravani-049.md)
 - Volba **Ano** u dalšího dílu otevře výběr zdroje. Když není žádný k dispozici, lze hledání zopakovat bez filtrů. QR hodnocení ČSFD zůstává pouze u filmů.
 - Offline sledování vlastních nebo výslovně povolených video souborů: přímý odkaz nebo místní soubor, fronta na pozadí s pozastavením, pokračováním a zrušením, výběr zapisovatelného interního úložiště / USB, oddělené seznamy filmů a seriálů. Bez DRM, bez automatického stahování výsledků poskytovatelů. [Návod pro offline sledování](./docs-dev/NAVOD-offline-052.md) · [Audit externích doplňků](./docs-dev/AUDIT-externich-doplnku-052.md) · [Testovací protokol](./docs-dev/TEST-052.md). Stabilizační změny z 0.5.1 zachovány.
 - [Přehled změn](./CHANGELOG.md) · [Audit všech verzí a regresí](./docs-dev/AUDIT-2026-12-26.md) · [Plán vývoje](./ROADMAP.md) · [Podrobný návod k profilům a dětskému kinu](./docs-dev/NAVOD-rodinne-profily.md)

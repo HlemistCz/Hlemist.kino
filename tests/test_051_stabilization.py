@@ -470,6 +470,30 @@ class GuideTests(unittest.TestCase):
                 tv.display({},root,"filmove",day,Mock(),info)
                 info.assert_called_once()
 
+    def test_hbo_number_boundary(self):
+        from resources.lib.tv_stations import exact_movies
+        rows = [dict(name="Film 11"),dict(name="Film 1: 1. část")]
+        self.assertEqual(exact_movies(rows,"Film 1 (1)",""),rows[1:])
+
+    def test_part_files(self):
+        from resources.lib.providers import _matches_catalog_title as match
+        self.assertTrue(match("Mesto.1.cast.2010.CZ.mkv",["Město (1)"],"2010"))
+        self.assertTrue(match("Mesto.(1).2010.CZ.mkv",["Město: 1. část"],"2010"))
+        for bad in ["2.cast.2010","1.cast.2011","1.S01E01","11.2010"]:
+            self.assertFalse(match("Mesto."+bad+".mkv",["Město (1)"],"2010"))
+
+    def test_original_title_retry(self):
+        from resources.lib import providers
+        settings = dict(fastshare_enabled="false",webshare_enabled="false")
+        hit = dict(name="City.2010.CZ.mkv")
+        with patch.object(providers,"hellspy_search",side_effect=[[dict(name="Mesto.2.mkv")],[hit]]) as search:
+            rows, _, _ = providers.search_all("Město 2010",settings,strict_titles=["Město","City"])
+            self.assertEqual([c[0][0] for c in search.call_args_list],["Město","City"])
+            self.assertEqual([r["name"] for r in rows],[hit["name"]])
+        with patch.object(providers,"hellspy_search",return_value=[hit]) as search:
+            providers.search_all("Město 2010",settings,strict_titles=["Město","City"])
+            search.assert_called_once()
+
     def test_hbo_direct(self):
         search, play = Mock(),Mock()
         search.return_value=([dict(name="Město",year="2010",tmdb_id=1),

@@ -1,5 +1,7 @@
 # Hlemist.kino – plán vývoje
 
+0.5.2.18 – Na TV ověřit alternativní název, části filmů a jazykové novinky s účty poskytovatelů.
+
 0.5.2.17 – Na TV ověřit části filmů HBO, uložený program, prázdné výsledky a indexaci po vyčištění.
 
 0.5.2.16 – Na TV ověřit přímý výběr zdrojů z HBO, shodné názvy různých ročníků a ruční hledání.

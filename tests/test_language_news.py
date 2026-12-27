@@ -103,6 +103,14 @@ class Regression(unittest.TestCase):
         self.assertTrue(match({"tags": ["CZ tit."]}, "cz_sub"))
         self.assertFalse(match({"tags": []}, "cz_audio"))
 
+    def test_partial_track_data(self):
+        match = self.ns["_matches_news_language"]
+        for code in ("CZ","SK"):
+            item = {"verified":{"subs":["EN"]},"tags":[code+" dabing"]}
+            self.assertTrue(match(item, code.lower()+"_audio"))
+            item["verified"]["audio"] = ["EN"]
+            self.assertFalse(match(item, code.lower()+"_audio"))
+
     def test_no_language_constraint(self):
         self.assertTrue(self.ns["_matches_news_language"]({}, ""))
 
