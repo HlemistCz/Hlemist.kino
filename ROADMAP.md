@@ -1,5 +1,7 @@
 # Hlemist.kino – plán vývoje
 
+0.5.2.9 – Na TV ověřit načtení filmu a epizody z NFO, spuštění ve správném profilu, odmítnutí po přepnutí profilu a opakovaný export bez duplicit. Automatická synchronizace a propojení zařízení zůstávají otevřené.
+
 0.5.2.8 – Na TV ověřit, že při výpadku jednoho zdroje Lajna S02E03 najde i 2x03 a vynechá 1x03. U Solo Leveling S01E02 ověřit dostupnou verzi i vedle souboru s heslem.
 
 0.5.2.7 – Na TV ověřit náhradní název při prázdném hledání, odmítnutí dílu 02.5 pro 02 a upozornění na heslo. Párování skrytých názvů zůstává otevřené.

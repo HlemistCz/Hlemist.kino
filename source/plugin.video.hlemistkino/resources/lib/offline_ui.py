@@ -15,7 +15,7 @@ from .offline_store import OfflineStore, OfflineError, DownloadCancelled
 from .offline_queue import OfflineQueue
 from .offline_library import OfflineLibrary
 
-ACTIONS = frozenset(("offline_menu", "offline_list", "offline_download",
+ACTIONS = frozenset(("offline_menu", "offline_export", "offline_list", "offline_download",
                      "offline_storage", "offline_space", "offline_play", "offline_remove",
                      "offline_jobs", "offline_job", "offline_job_control", "offline_metadata"))
 TITLE = "Hlemist.kino | Offline"
@@ -60,12 +60,31 @@ class OfflineUI:
         self._item("Stáhnout oprávněné video z přímého odkazu", "offline_download", source="url")
         self._item("Zkopírovat vlastní video ze souboru", "offline_download", source="file")
         self._item("Vybrat úložiště (interní / USB)", "offline_storage")
+        self._item("Exportovat do knihovny Kodi", "offline_export")
         self._item("Aktuální úložiště a volné místo", "offline_space")
         self.add_info("Offline sledování: pouze vlastní nebo oprávněný obsah",
                       "Přímé video soubory bez DRM, nebo vlastní místní video. "
                       "Položky providerů se nestahují automaticky. Přenos probíhá na pozadí a lze jej spravovat ve frontě.")
         self.add_folder("⌂ Návrat do menu", action="home")
         return True
+
+    def export_library(self):
+        from . import kodi_export
+        if not self.dialog.yesno(TITLE,
+                "Exportovat dostupná videa tohoto profilu? Názvy a popisy uvidí všichni "
+                "uživatelé stejného profilu Kodi, včetně dětí. Přehrání vyžaduje původní profil HK. "
+                "Videa se nekopírují. Staré odkazy zůstanou."):
+            return
+        if not self.is_current():
+            return
+        root = xbmcvfs.translatePath("special://profile/")
+        if not root or not os.path.isabs(root):
+            raise OfflineError("Složka profilu Kodi není dostupná.")
+        count, skipped = kodi_export.export(root, self.store.entries(), self.library, self.is_current)
+        base = "special://profile/" + kodi_export.folder(self.library.profile_id) + "/"
+        self.dialog.ok(TITLE, "Exportováno %d, nedostupných %d.\n"
+                       "Ve Videa → Soubory přidej dva zdroje s místními informacemi.\n"
+                       "%sFilmy/\n%sSerialy/\nPak aktualizuj knihovnu Kodi." % (count, skipped, base, base))
 
     def list(self, params):
         kind = params.get("kind")
@@ -387,7 +406,9 @@ class OfflineUI:
                 return self.list(params)
             if action == "offline_jobs":
                 return self.jobs()
-            if action == "offline_storage":
+            if action == "offline_export":
+                self.export_library()
+            elif action == "offline_storage":
                 self.storage()
             elif action == "offline_space":
                 self.space()

@@ -1,5 +1,8 @@
 """Offline UI/profile integration on synthetic Kodi mocks, no network/video."""
 import ast
+import tempfile
+import xml.etree.ElementTree as ET
+from urllib.parse import parse_qs, urlsplit
 import pathlib
 import sys
 import types
@@ -28,7 +31,7 @@ xbmcvfs.translatePath=lambda path:path
 sys.modules.update(xbmc=xbmc,xbmcgui=xbmcgui,xbmcplugin=xbmcplugin,xbmcvfs=xbmcvfs)
 from resources.lib.offline_ui import OfflineUI
 from resources.lib.offline_store import OfflineError, DownloadCancelled
-from resources.lib import parental, profiles
+from resources.lib import parental, profiles, kodi_export
 
 TREE=ast.parse((ROOT/"default.py").read_text())
 
@@ -233,9 +236,79 @@ class UI(unittest.TestCase):
         self.assertIn("Volné místo: 1.0 KiB",text)
 
 
+    def test_export_requires_consent(self):
+        self.ui.dialog.yesno.return_value = False
+        with patch.object(kodi_export, "export") as call:
+            self.ui.dispatch("offline_export", {})
+            call.assert_not_called()
+
+
+class LibraryExport(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        self.library = Mock(profile_id="main")
+        self.library.metadata.return_value = {"plot":"A & B", "year":2026}
+        self.row = dict(id="a"*32, kind="movies", available=True, title="Test <A>", path="/private/file.mp4")
+
+    def export(self, current=lambda:True):
+        return kodi_export.export(self.root, [self.row], self.library, current)
+
+    def test_repeat_and_play_route(self):
+        self.assertEqual(self.export(), (1,0))
+        self.library.metadata.return_value = {"title":"Nový & lepší"}
+        self.export()
+        links = list(self.root.rglob("*.strm"))
+        self.assertEqual(len(links), 1)
+        link = urlsplit(links[0].read_text().strip())
+        self.assertEqual((link.scheme, link.netloc), ("plugin","plugin.video.hlemistkino"))
+        self.assertEqual(parse_qs(link.query), dict(action=["offline_play"],id=["a"*32],_viewer=["main"]))
+        self.assertEqual(ET.parse(links[0].with_suffix(".nfo")).findtext("title"),"Nový & lepší")
+        self.assertNotIn("private",links[0].read_text())
+
+    def test_series_nfo_and_safe_folder(self):
+        self.row.update(kind="series",series_title="../A & B",season=2,episode=3)
+        self.export()
+        item = next(self.root.rglob("S02E03*.nfo"))
+        self.assertEqual(item.parent.parent.name, "Serialy")
+        self.assertEqual(ET.parse(item).findtext("episode"),"3")
+        self.assertEqual(ET.parse(item.parent/"tvshow.nfo").findtext("title"),"../A & B")
+
+    def test_unplugged_drive_preserves_export(self):
+        self.export()
+        self.row["available"] = False
+        self.assertEqual(self.export(), (0,1))
+        self.assertEqual(len(list(self.root.rglob("*.strm"))),1)
+
+    def test_separate_profiles(self):
+        self.export()
+        self.library.profile_id = "b"*32
+        self.export()
+        self.assertEqual(len(list(self.root.glob("HK-*/Filmy/*.strm"))),2)
+
+    def test_changed_profile_stops_write(self):
+        with self.assertRaises(OfflineError):
+            self.export(Mock(side_effect=[True,False]))
+        self.assertFalse(list(self.root.rglob("*.strm")))
+
+    def test_foreign_file_preserved(self):
+        self.export()
+        p = next(self.root.rglob("*.nfo"))
+        p.write_text("foreign")
+        with self.assertRaises(OfflineError):
+            self.export()
+        self.assertEqual(p.read_text(),"foreign")
+
+    def test_folder_symlink_refused(self):
+        (self.root/"HK-main").symlink_to(self.root, target_is_directory=True)
+        with self.assertRaises(OfflineError):
+            self.export()
+
+
 class Routing(unittest.TestCase):
     def test_child_cannot_call_offline_routes(self):
-        for action in ("offline_menu","offline_list","offline_download","offline_play","offline_remove","offline_storage","offline_jobs","offline_job","offline_job_control","offline_metadata"):
+        for action in ("offline_menu","offline_export","offline_list","offline_download","offline_play","offline_remove","offline_storage","offline_jobs","offline_job","offline_job_control","offline_metadata"):
             self.assertFalse(parental.child_route(action))
         ns=dict(parental=parental,profiles=profiles,ACTIVE_PROFILE="main",xbmcplugin=xbmcplugin,xbmcgui=xbmcgui,HANDLE=1)
         fn("child_dispatch",ns)({"action":"offline_play","_viewer":"main","id":"forged"})
@@ -257,7 +330,7 @@ class Routing(unittest.TestCase):
                   any(isinstance(c,ast.Name) and c.id=="entry_action" for c in ast.walk(n.test)))
         pred=compile(ast.Expression(node.test),"<fixture>","eval")
         paused=Mock(return_value=True)
-        for action in ("offline_list","offline_play","offline_menu"):
+        for action in ("offline_list","offline_play","offline_menu","offline_export"):
             self.assertFalse(eval(pred,{"entry_action":action,"is_paused":paused}))
         paused.assert_not_called()
         self.assertTrue(eval(pred,{"entry_action":"home","is_paused":paused}))

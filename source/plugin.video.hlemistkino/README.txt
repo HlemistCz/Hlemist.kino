@@ -1,4 +1,10 @@
-HLEMIST.KINO 0.5.2.8 – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.5.2.9 – RYCHLÝ NÁVOD
+
+V nabídce Stažené filmy a seriály / Offline zvol Exportovat do knihovny Kodi. HK vytvoří odkazy STRM a popisy NFO dostupných videí bez kopírování videí.
+
+Ve Videa → Soubory → Přidat videa vlož postupně obě cesty z dialogu. Hlavní profil HK používá special://profile/HK-main/Filmy/ a special://profile/HK-main/Serialy/. Nastav obsah Filmy, respektive Seriály, a použij pouze místní informace. Filmy nejsou v samostatných složkách. Po dalším exportu aktualizuj knihovnu Kodi. Již načtené popisy může být potřeba obnovit ručně.
+
+Názvy a popisy uvidí všichni uživatelé stejného profilu Kodi. Pro soukromé tituly použij oddělený profil Kodi. Přehrání vyžaduje původní aktivní profil HK a dostupné úložiště. Export je jednosměrný, nemaže staré odkazy ani nepropojuje zařízení. Neexportuje oblíbené položky ani výsledky online hledání.
 
 Když některá služba neodpoví nebo najde jen soubor chráněný heslem, HK pokračuje v hledání epizody u dostupných zdrojů. Od druhé řady zkusí také zápis 2x03 místo S02E03. Pokud hledání epizody nic nenajde, HK může zkusit další název seriálu z TMDb. Při výběru dílu vyřadí rozporná čísla řad a epizod. Webshare soubory označené jako chráněné heslem HK přeskočí a oznámí jejich počet.
 
