@@ -10,6 +10,8 @@ Po ručním exportu a přidání zdrojů můžeš v nabídce Offline zapnout aut
 
 Když některá služba neodpoví nebo najde jen soubor chráněný heslem, HK pokračuje v hledání epizody u dostupných zdrojů. Od druhé řady zkusí také zápis 2x03 místo S02E03. Pokud hledání epizody nic nenajde, HK může zkusit další název seriálu z TMDb. Při výběru dílu vyřadí rozporná čísla řad a epizod. Webshare soubory označené jako chráněné heslem HK přeskočí a oznámí jejich počet.
 
+Při výběru dílu z katalogu může HK po neúspěšném hledání podle čísla zkusit název seriálu spolu s názvem epizody. Uzná i průběžné číslo mezi názvy. Samotné průběžné číslo k přiřazení nestačí.
+
 Ve Filmech i Seriálech otevři Anime pro japonsky mluvené animované tituly z TMDb. Pro konkrétní díl zvol Seriály → Hledat seriál → název → řada → díl. HK kontroluje název a číslo dílu. U první řady zkusí při prázdném výsledku také samotné číslo za názvem. Bez čitelného názvu nebo dostupných údajů o titulu nelze soubor spolehlivě přiřadit.
 
 Hlemist.kino (HK) je komunitní doplněk pro procházení filmů a seriálů. Na televizoru ho můžete nainstalovat přímo v Kodi bez počítače a USB disku.
@@ -18,7 +20,7 @@ Hlemist.kino (HK) je komunitní doplněk pro procházení filmů a seriálů. Na
 
 ## Aktuální stav
 
-- **Verze 0.5.2.11** · [Stáhnout ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.11.zip) · [Návod k přehrávání](./docs-dev/NAVOD-prehravani-049.md)
+- **Verze 0.5.2.12** · [Stáhnout ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.12.zip) · [Návod k přehrávání](./docs-dev/NAVOD-prehravani-049.md)
 - Volba **Ano** u dalšího dílu otevře výběr zdroje. Když není žádný k dispozici, lze hledání zopakovat bez filtrů. QR hodnocení ČSFD zůstává pouze u filmů.
 - Offline sledování vlastních nebo výslovně povolených video souborů: přímý odkaz nebo místní soubor, fronta na pozadí s pozastavením, pokračováním a zrušením, výběr zapisovatelného interního úložiště / USB, oddělené seznamy filmů a seriálů. Bez DRM, bez automatického stahování výsledků poskytovatelů. [Návod pro offline sledování](./docs-dev/NAVOD-offline-052.md) · [Audit externích doplňků](./docs-dev/AUDIT-externich-doplnku-052.md) · [Testovací protokol](./docs-dev/TEST-052.md). Stabilizační změny z 0.5.1 zachovány.
 - [Přehled změn](./CHANGELOG.md) · [Audit všech verzí a regresí](./docs-dev/AUDIT-2026-12-26.md) · [Plán vývoje](./ROADMAP.md) · [Podrobný návod k profilům a dětskému kinu](./docs-dev/NAVOD-rodinne-profily.md)

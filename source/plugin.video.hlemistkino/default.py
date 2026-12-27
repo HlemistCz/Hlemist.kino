@@ -1604,6 +1604,7 @@ def show_search(params):
     from resources.lib.catalogs import series_aliases
     items, errors, note = search_all(
         params.get("q", ""), provider_settings,
+        episode_title=params.get("episode_title", ""),
         alias_loader=lambda: series_aliases(
             params.get("show_tmdb_id"), tmdb_key()),
         series_titles=[params.get("show_name"), params.get("search_name")] if params.get("section") == "series" else None,
@@ -2244,7 +2245,7 @@ def show_tv_episodes(params):
             url_for(action="search", q=query, section="series",
                     name="%s – %02d×%02d %s" % (show_name, season_number, number, title),
                     show_tmdb_id=tmdb_id, show_name=show_name, search_name=search_name, show_year=params.get("show_year", ""),
-                    season=season_number, episode=number,
+                    season=season_number, episode=number, episode_title=title,
                     next_season=next_season, next_episode=next_episode,
                     next_q=next_q, next_name=next_name,
                     next_status="known" if next_q else ("none" if seasons_known else "unknown")),

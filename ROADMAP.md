@@ -1,5 +1,7 @@
 # Hlemist.kino – plán vývoje
 
+0.5.2.12 – Ověřit na TV hledání podle dvojice názvů. Stejnojmenný film bez názvu seriálu se nesmí objevit. Samostatné mapování průběžných čísel zůstává otevřené.
+
 0.5.2.11 – Na TV přerušit sken a ověřit doplnění chybějící epizody bez nového stažení i po restartu.
 
 0.5.2.10 – Na TV po zapnutí doplňování stáhnout vlastní film a epizodu. Ověřit přidání bez ručního exportu, žádné duplicity po restartu a zastavení po vypnutí. Synchronizace mezi zařízeními zůstává otevřená.

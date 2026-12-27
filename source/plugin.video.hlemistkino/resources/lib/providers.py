@@ -739,7 +739,25 @@ def _series_filter(term, titles):
     return matches
 
 
-def search_all(term, settings, pages=1, strict_titles=None, strict_year="", series_titles=None, alias_loader=None):
+def _episode_name_filter(shows, title):
+    """Require the series and a distinctive episode name, even with a running number."""
+    key = _series_key(title)
+    if (len(key) < 6 or not any(c.isalpha() for c in key)
+            or re.fullmatch(r"(?:dil|epizoda|episode|cast|part|ep) \d+|\d+ (?:dil|cast|epizoda)", key)):
+        return None
+    names = {_series_key(show) for show in shows if show}
+    names.discard("")
+    if not names or key in names:
+        return None
+    pattern = re.compile(
+        r"(?:" + "|".join(re.escape(n) for n in names) + r") "
+        r"(?:[0-9]{1,4} (?:dil )?)?" + re.escape(key) +
+        r"(?: (?:cz|sk|en|dabing|tit|titulky|hd|fullhd|4k|720p|1080p|2160p|web|dl|webrip|hdtv|x26[45]|aac|mp4|mkv|avi|ts))*")
+    return lambda name: bool(pattern.fullmatch(_series_key(name)))
+
+
+def search_all(term, settings, pages=1, strict_titles=None, strict_year="", series_titles=None, alias_loader=None,
+               episode_title=""):
     """Return (results, errors, note). note is a short Czech message about year filtering or ''.
     pages > 1 lets WebShare return more than one page (used for counting a whole season).
     strict_titles enables exact catalog-title matching for TMDb-selected movies; ordinary
@@ -797,6 +815,14 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
                     matches = _series_filter(term, list(series_titles) + [alias])
                     if need_more():
                         collect(alias + " " + (number if int(season) == 1 else code))
+        if episode and episode_title and need_more():
+            by_name = _episode_name_filter(series_titles, episode_title)
+            if by_name:
+                by_code = matches
+                matches = lambda name: by_code(name) or by_name(name)
+                if need_more():
+                    show = next((t for t in series_titles if t), episode[1])
+                    collect(show + " " + episode_title)
         before = len(results)
         results = [r for r in results if matches(r.get("name"))]
         if before > len(results):

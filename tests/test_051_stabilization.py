@@ -342,6 +342,29 @@ class AnimeTests(unittest.TestCase):
             down.assert_called_once()
             self.assertEqual(up.call_args[0][0], "Alias S02E03")
 
+    def test_named_episode(self):
+        from resources.lib import providers
+        good = "Specialiste.185.Hodinovy.manzel.CZ.1080p.mkv"
+        with patch.object(providers, "hellspy_search", side_effect=[[],[],[dict(name=good),dict(name="Hodinovy manzel 2014.mkv")]]) as src:
+            rows, errors, _ = providers.search_all("Specialisté S08E13", dict(fastshare_enabled="false",webshare_enabled="false"),
+                                  series_titles=["Specialisté"],episode_title="Hodinový manžel")
+            self.assertEqual(src.call_args[0][0],"Specialisté Hodinový manžel")
+            self.assertEqual([r["name"] for r in rows],[good])
+            self.assertFalse(errors)
+
+    def test_title_conflict(self):
+        from resources.lib.providers import _episode_name_filter
+        match = _episode_name_filter(["Specialisté"],"Hodinový manžel")
+        self.assertTrue(match("Specialisté - Hodinový manžel.mp4"))
+        for bad in ("Jiný seriál 185 Hodinový manžel", "Specialisté S08E14 Hodinový manžel",
+                    "Specialisté 185 Hodinový manžel podruhé", "Specialisté 185"):
+            self.assertFalse(match(bad))
+
+    def test_skip_placeholder_titles(self):
+        from resources.lib.providers import _episode_name_filter
+        for title in ("Díl 02", "Episode 13", "12. epizoda", "Specialisté", ""):
+            self.assertIsNone(_episode_name_filter(["Specialisté"], title))
+
     def test_short(self):
         good = "[Team] Solo Leveling - 02 [1080p].mkv"
         rows, source = self.search([], [good, "Other - 02"])
