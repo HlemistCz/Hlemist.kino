@@ -767,15 +767,21 @@ def run():
                                ("intro", player.tick_intro), ("rating", player.tick_rating),
                                ("offline", offline.tick if offline else lambda: None),
                                ("update", lambda: updater.tick() if not offline or not offline.is_busy() else None)):
+                if monitor.abortRequested():
+                    break
                 try:
                     tick()
                 except Exception as exc:
                     xbmc.log("Hlemist.kino %s tick: %s" % (name, type(exc).__name__), xbmc.LOGWARNING)
+            if monitor.abortRequested():
+                break
             try:
                 if player.isPlaying():
                     player.capture()
             except Exception as exc:
                 xbmc.log("Hlemist.kino progress tick: " + type(exc).__name__, xbmc.LOGWARNING)
+            if monitor.abortRequested():
+                break
             try:
                 player.retry_pending()
             except Exception as exc:
@@ -788,13 +794,14 @@ def run():
                 offline.close()
             except Exception as exc:
                 xbmc.log("Hlemist.kino offline shutdown: " + type(exc).__name__, xbmc.LOGWARNING)
-        player._dispose_intro()
-        player._dispose_dialog()
-        try:
-            player.capture(force=True)
-        except Exception as exc:
-            xbmc.log("Hlemist.kino progress shutdown: " + type(exc).__name__, xbmc.LOGWARNING)
-        news_thread.join(timeout=2)
+        for name, cleanup in (("intro", player._dispose_intro),
+                              ("dialog", player._dispose_dialog),
+                              ("progress", lambda: player.capture(force=True)),
+                              ("news", lambda: news_thread.join(timeout=2))):
+            try:
+                cleanup()
+            except Exception as exc:
+                xbmc.log("Hlemist.kino %s shutdown: %s" % (name, type(exc).__name__), xbmc.LOGWARNING)
 
 
 if __name__ == "__main__":

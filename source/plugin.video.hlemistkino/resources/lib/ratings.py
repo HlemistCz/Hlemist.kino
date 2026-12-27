@@ -4,6 +4,9 @@
 ČSFD has no public API, so its rating is read from the web page. If that fails, the value stays
 empty and the reason is written to ERRORS (logged by the addon). Results are cached for 7 days."""
 import json
+import os
+from resources.lib.cache_io import atomic_json, prune
+from resources.lib.news_lock import locked
 import html
 import unicodedata
 from resources.lib.privacy import safe_error
@@ -178,10 +181,16 @@ def csfd_info(item, section=None):
     return percent, votes, "https://www.csfd.cz" + link
 
 
+CACHE_LIMIT = 2000
+CACHE_BYTES = 4 * 1024 * 1024
+
+
 def _load(path):
     try:
         with open(path, encoding="utf-8") as f:
-            return json.load(f)
+            if os.fstat(f.fileno()).st_size > CACHE_BYTES:
+                return {}
+            return prune(json.load(f), TTL_FOUND, CACHE_LIMIT)
     except Exception:
         return {}
 
@@ -217,13 +226,21 @@ def enrich(items, section, tmdb_key, omdb_key, want_csfd, cache_path):
         return item, out
 
     if todo:
+        updates = {}
         with ThreadPoolExecutor(max_workers=8) as pool:
             for item, out in pool.map(work, todo):
                 item.update(out)
-                cache[item["_key"]] = dict(out, t=now, v=5, csfd_done=bool(want_csfd), omdb=bool(omdb_key))
+                updates[item["_key"]] = dict(out, t=now, v=5, csfd_done=bool(want_csfd), omdb=bool(omdb_key))
         try:
-            with open(cache_path, "w", encoding="utf-8") as f:
-                json.dump(cache, f, ensure_ascii=False)
+            with locked(os.fspath(cache_path) + ".ratings") as acquired:
+                if acquired:
+                    latest = _load(cache_path)
+                    for key, row in updates.items():
+                        if latest.get(key, {}).get("t", 0) <= now:
+                            latest[key] = row
+                    bounded = prune(latest, TTL_FOUND, CACHE_LIMIT)
+                    if len(json.dumps(bounded, ensure_ascii=False).encode("utf-8")) <= CACHE_BYTES:
+                        atomic_json(cache_path, bounded)
         except Exception:
             pass
     return items
