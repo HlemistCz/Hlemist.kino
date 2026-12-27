@@ -291,6 +291,57 @@ class AnimeTests(unittest.TestCase):
             from resources.lib import providers
             self.assertTrue(providers._series_filter("Lajna S01E02", ["Lajna"])(good))
 
+    def test_partial_outage_keeps_fallback(self):
+        from resources.lib import providers
+        with patch.object(providers, "fastshare_search", side_effect=OSError("offline")) as down, \
+             patch.object(providers, "hellspy_search", side_effect=[[],[dict(name="Solo Leveling - 02.mkv")]]) as up:
+            rows, errors, _ = providers.search_all("Solo Leveling S01E02", dict(webshare_enabled="false"),
+                                                    series_titles=["Solo Leveling"])
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("FastShare", errors[0])
+            down.assert_called_once()
+            self.assertEqual(up.call_count, 2)
+
+    def test_second_season_fallback(self):
+        from resources.lib import providers
+        with patch.object(providers, "hellspy_search", side_effect=[[], [dict(name="Lajna 2x03.mkv"),
+                dict(name="Lajna 1x03.mkv"),dict(name="Lajna 03.mkv")]]) as src:
+            rows, _, _ = providers.search_all("Lajna S02E03", dict(webshare_enabled="false",fastshare_enabled="false"),
+                                               series_titles=["Lajna"])
+            self.assertEqual(src.call_args[0][0], "Lajna 2x03")
+            self.assertEqual([r["name"] for r in rows], ["Lajna 2x03.mkv"])
+
+    def test_all_down_skips_catalog(self):
+        from resources.lib import providers
+        lookup = Mock()
+        with patch.object(providers, "hellspy_search", side_effect=OSError("offline")) as down:
+            rows, errors, _ = providers.search_all("Lajna S02E03", dict(webshare_enabled="false",fastshare_enabled="false"),
+                                                    series_titles=["Lajna"],alias_loader=lookup)
+            self.assertEqual(rows, [])
+            self.assertEqual(len(errors), 1)
+            down.assert_called_once()
+            lookup.assert_not_called()
+
+    def test_password_does_not_stop_fallback(self):
+        from resources.lib import providers
+        with patch.object(providers, "_webshare_search_authenticated", side_effect=[
+                [dict(name="Lajna S01E02.mkv",protected=True)], [dict(name="Lajna 02.mkv")]]):
+            rows, _, note = providers.search_all("Lajna S01E02", dict(hellspy_enabled="false",fastshare_enabled="false"),
+                                                  series_titles=["Lajna"])
+            self.assertEqual([r["name"] for r in rows], ["Lajna 02.mkv"])
+            self.assertIn("heslo", note)
+
+    def test_alias_during_partial_outage(self):
+        from resources.lib import providers
+        with patch.object(providers, "fastshare_search", side_effect=OSError("offline")) as down, \
+             patch.object(providers, "hellspy_search", side_effect=[[],[],[dict(name="Alias S02E03.mkv")]]) as up:
+            rows, _, _ = providers.search_all("Show S02E03", dict(webshare_enabled="false"),
+                                               series_titles=["Show","Alias"])
+            self.assertEqual(len(rows), 1)
+            down.assert_called_once()
+            self.assertEqual(up.call_args[0][0], "Alias S02E03")
+
     def test_short(self):
         good = "[Team] Solo Leveling - 02 [1080p].mkv"
         rows, source = self.search([], [good, "Other - 02"])

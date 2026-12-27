@@ -1,5 +1,7 @@
 # Hlemist.kino – plán vývoje
 
+0.5.2.8 – Na TV ověřit, že při výpadku jednoho zdroje Lajna S02E03 najde i 2x03 a vynechá 1x03. U Solo Leveling S01E02 ověřit dostupnou verzi i vedle souboru s heslem.
+
 0.5.2.7 – Na TV ověřit náhradní název při prázdném hledání, odmítnutí dílu 02.5 pro 02 a upozornění na heslo. Párování skrytých názvů zůstává otevřené.
 
 0.5.2.6 – Na TV ověřit Anime v obou sekcích a Solo Leveling S01E02 bez cizích titulů. Pro skryté názvy ověřit, zda poskytovatel nabízí oprávněný index s identifikátorem titulu a dílu.

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.5.2.7" provider-name="Hlemist">
+<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.5.2.8" provider-name="Hlemist">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
@@ -22,6 +22,6 @@
     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
     <website>https://github.com/HlemistCz/Hlemist.kino</website>
     <source>https://github.com/HlemistCz/Hlemist.kino</source>
-    <news>Pokud hledání epizody nic nenajde, HK může zkusit další název seriálu z TMDb. Při výběru dílu vyřadí rozporná čísla řad a epizod. Webshare soubory označené jako chráněné heslem HK přeskočí a oznámí jejich počet. Anime ve Filmech a Seriálech. Kontrola názvu, řady a dílu při výběru zdrojů. Aktualizované návody pro přehrávání, profily a offline knihovnu. Nápověda popisuje přechod na další díl, správu fronty a USB. QR hodnocení ČSFD je dostupné jen u filmů. Chování přehrávače se nemění.</news>
+    <news>Když některá služba neodpoví nebo najde jen soubor chráněný heslem, HK pokračuje v hledání epizody u dostupných zdrojů. Od druhé řady zkusí také zápis 2x03 místo S02E03.</news>
   </extension>
 </addon>

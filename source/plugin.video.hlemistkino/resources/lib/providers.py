@@ -754,38 +754,49 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
     if settings.get("hellspy_enabled", "true") == "true":
         providers.append(("HellSpy", lambda q: hellspy_search(q, limit=40, offset=0)))
     # Independent providers run concurrently; collect in original order for stable results.
+    failed = set()
+
     def collect(search_query):
         if not providers:
             return
         with ThreadPoolExecutor(max_workers=min(3, len(providers))) as executor:
-            pending = [(name, executor.submit(fn, search_query)) for name, fn in providers]
+            pending = [(name, executor.submit(fn, search_query))
+                       for name, fn in providers if name not in failed]
             for name, future in pending:
                 try:
                     results.extend(future.result())
                 except Exception as exc:
+                    failed.add(name)
                     errors.append("%s: %s" % (name, safe_error(exc)))
+
     collect(query)
     note = ""
     if series_titles is not None:
         matches = _series_filter(term, series_titles)
-        # Some first-season releases have just a number, without S01E.
-        short = re.fullmatch(r"(.+) S0*1E(\d+)", term, re.I)
-        if short and not errors and not any(matches(r.get("name")) for r in results):
-            collect(short[1] + " " + short[2])
-        episode = re.fullmatch(r"(.+) (S\d+E\d+)", term, re.I)
-        if (episode and providers and alias_loader and not errors
-                and not any(matches(r.get("name")) and not r.get("protected") for r in results)):
-            # One extra provider request per source, only after a miss.
-            known = _series_key(episode[1])
-            options = [t for t in series_titles if t and _series_key(t) != known]
-            if not options:
-                options = alias_loader()
-            alias = next((t for t in options if t and len(_series_key(t)) >= 3
-                          and _series_key(t) != known), None)
-            if alias:
-                matches = _series_filter(term, list(series_titles) + [alias])
-                if not any(matches(r.get("name")) and not r.get("protected") for r in results):
-                    collect(alias + " " + (short[2] if short else episode[2]))
+        def need_more():
+            return len(failed) < len(providers) and not any(
+                matches(r.get("name")) and not r.get("protected")
+                and not (r.get("url") and not is_playable(r)) for r in results)
+
+        episode = re.fullmatch(r"(.+) (S(\d{1,3})E(\d{1,4}))", term, re.I)
+        if episode and need_more():
+            title, code, season, number = episode.groups()
+            # Never drop season information after season one.
+            alternate = number if int(season) == 1 else "%dx%02d" % (int(season), int(number))
+            collect(title + " " + alternate)
+            if need_more():
+                known = _series_key(title)
+                def choose_alias(names):
+                    return next((t for t in names if t and len(_series_key(t)) >= 3
+                                 and _series_key(t) != known), None)
+
+                alias = choose_alias(series_titles)
+                if not alias and alias_loader:
+                    alias = choose_alias(alias_loader())
+                if alias:
+                    matches = _series_filter(term, list(series_titles) + [alias])
+                    if need_more():
+                        collect(alias + " " + (number if int(season) == 1 else code))
         before = len(results)
         results = [r for r in results if matches(r.get("name"))]
         if before > len(results):
