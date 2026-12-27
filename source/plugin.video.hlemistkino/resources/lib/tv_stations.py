@@ -33,7 +33,12 @@ def parse(page, day):
         seen.add(key)
         name = html.unescape(re.sub("<[^>]+>", "", title[1])).strip()
         movie = bool(re.search(r'class="[^"]*\bx-flm\b',body))
-        stations[channel][1].append([start, int(data.get("length","0")), name, movie])
+        row = [start, int(data.get("length","0")), name, movie]
+        description = re.search(r"<p>(.*?)</p>", body, re.S)
+        year = re.search(r"\((18\d{2}|19\d{2}|20\d{2})\)", description[1][:120]) if description else None
+        if movie and year:
+            row.append(year[1])
+        stations[channel][1].append(row)
     for _, rows in stations.values():
         rows.sort()
     if not any(rows for _, rows in stations.values()):
@@ -44,7 +49,7 @@ def parse(page, day):
 def schedule(root, group, day):
     if group not in GROUPS or not -5 <= (day-dt.date.today()).days <= 14:
         raise ValueError("Invalid guide")
-    cache = os.path.join(root, "tv-stations-v2")
+    cache = os.path.join(root, "tv-stations-v3")
     os.makedirs(cache, exist_ok=True)
     file = os.path.join(cache, group + "-" + day.isoformat() + ".json")
     try:
@@ -111,11 +116,14 @@ def films(params, root, day, folder, info):
             info("Program stanice není dostupný", "Vrať se na seznam stanic a zkus to znovu.")
             return
         found = False
-        for start, length, title, movie in sorted(rows):
+        for start, length, title, movie, *years in sorted(rows):
             if movie and 0 <= start <= 23 * 60:
                 found = True
                 clock = "%02d:%02d" % divmod(start,60)
-                folder(clock + "  ·  " + title, action="movie_search", section="movies", q=title)
+                year = years[0] if years else ""
+                label = title + (" (%s)" % year if year else "")
+                folder(clock + "  ·  " + label, action="movie_search", section="movies",
+                       q=title, from_tv="1", tv_year=year)
         if not found:
             info("Žádné označené filmy", name + " · " + day.strftime("%d.%m.%Y"))
         return
@@ -134,9 +142,21 @@ def films(params, root, day, folder, info):
             for code,(name,rows) in stations.items():
                 if code in seen:
                     continue
-                count = sum(1 for start,_,_,movie in rows if movie and 0 <= start <= 1380)
+                count = sum(1 for start,_,_,movie,*_extra in rows if movie and 0 <= start <= 1380)
                 seen.add(code)
                 folder(name + "  ·  " + str(count), action="tvguide", channel="films",
                            day=day.isoformat(),group=key,station=code)
     if failed:
         info("Nedostupné skupiny", ", ".join(failed))
+
+def exact_movies(items, title, year):
+    import unicodedata
+
+    def key(text):
+        value = unicodedata.normalize("NFKD", text or "").casefold()
+        return "".join(c for c in value if c.isalnum())
+
+    wanted = key(title)
+    return [row for row in items if wanted
+            and wanted in (key(row.get("name")), key(row.get("original_name")))
+            and (not year or str(row.get("year")) == year)]

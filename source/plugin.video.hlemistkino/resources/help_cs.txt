@@ -1,4 +1,4 @@
-HLEMIST.KINO 0.5.2.15 – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.5.2.16 – RYCHLÝ NÁVOD
 
 V nabídce Stažené filmy a seriály / Offline zvol Exportovat do knihovny Kodi. HK vytvoří odkazy STRM a popisy NFO dostupných videí bez kopírování videí.
 
@@ -13,6 +13,8 @@ Když některá služba neodpoví nebo najde jen soubor chráněný heslem, HK p
 Při výběru dílu z katalogu může HK po neúspěšném hledání podle čísla zkusit název seriálu spolu s názvem epizody. Uzná i průběžné číslo mezi názvy. Samotné průběžné číslo k přiřazení nestačí.
 
 TV program otevře dnešní seznam stanic s počtem filmů. Filmové stanice včetně HBO jsou nahoře. Vyber stanici a pak film podle začátku od 00:00 do 23:00 včetně. Výběr filmu otevře hledání v HK. Program nezahrnuje předplatné ani přímý přenos. Přes Změnit den lze vybrat 5 dní zpět až 14 dní dopředu. Seriály a všechny časy najdeš pod Kompletní program, seriály a archiv PVR.
+
+TV program zobrazuje rok výroby, pokud je uveden u filmu. Při jediné přesné shodě názvu a roku se otevře rovnou výběr zdrojů. Bez roku nebo při více shodách vyber správný titul. Podobné názvy zobrazí až volba Hledat ručně v katalogu.
 
 TV program bez PVR nabízí české, slovenské a tematické stanice. Zvol skupinu, den a stanici nebo přehled Právě běží či Večer od 20:00. Časy a názvy pořadů se načítají z TV programu iDNES.cz na hodinu do zařízení. Dostupnost se liší podle dne a stanice. Pro zpětné přehrání vyber stanici označenou TV služba Kodi.
 

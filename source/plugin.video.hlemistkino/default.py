@@ -1925,11 +1925,28 @@ def show_movie_search(params):
         add_history(query, "movies", query)
     page = _page_number(params.get("page"))
     try:
-        items, more = search_movies(query, tmdb_key(), page)
+        from_tv = params.get("from_tv") == "1"
+        year_hint = params.get("tv_year", "") if from_tv else ""
+        lookup = query + (" (%s)" % year_hint if year_hint else "")
+        items, more = search_movies(lookup, tmdb_key(), page)
     except Exception as exc:
         xbmcgui.Dialog().ok("Hlemist.kino", "Filmy se nepodařilo vyhledat: %s" % safe_error(exc))
         return False
-    if not items:
+    if from_tv:
+        from resources.lib.tv_stations import exact_movies
+        items = exact_movies(items, query, year_hint)
+        if year_hint and page == 1 and len(items) == 1 and not more:
+            match = items[0]
+            title = match["name"]
+            show_search(dict(section="movies", files="1", strict="1", title=title,
+                             q=title+" "+year_hint, name=title, year=year_hint,
+                             tmdb_id=str(match["tmdb_id"]), original_title=match.get("original_name",""),
+                             poster=match.get("poster",""), plot=match.get("plot","")))
+            add_folder("Hledat ručně v katalogu", action="movie_search", q=query, section="movies")
+            return True
+        if not items:
+            add_info("Přesná shoda nenalezena", "Zkus ruční hledání bez omezení roku.")
+    if not items and not from_tv:
         add_info("Film nenalezen", "Zkus český či originální název, případně rok vydání v závorce.")
     for item in items:
         title = item["name"]
@@ -1942,10 +1959,14 @@ def show_movie_search(params):
                       "year": year})
         xbmcplugin.addDirectoryItem(HANDLE, url_for(
             action="search", q=title + (" " + year if year else ""), section="movies",
-            name=label, strict="1", title=title, original_title=item.get("original_name", ""),
+            name=label, strict="1", files="1" if from_tv else "0", title=title, original_title=item.get("original_name", ""),
             tmdb_id=item["tmdb_id"], year=year, poster=item.get("poster", ""),
             plot=item.get("plot", "")), li, True)
-    add_pagination_navigation({"action": "movie_search", "q": query, "section": "movies"}, page, more)
+    nav = dict(action="movie_search", q=query, section="movies")
+    if from_tv:
+        add_folder("Hledat ručně v katalogu", **nav)
+        nav.update(from_tv="1", tv_year=year_hint)
+    add_pagination_navigation(nav, page, more)
     xbmcplugin.setContent(HANDLE, "movies")
     return True
 

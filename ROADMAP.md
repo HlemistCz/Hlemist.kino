@@ -1,5 +1,7 @@
 # Hlemist.kino – plán vývoje
 
+0.5.2.16 – Na TV ověřit přímý výběr zdrojů z HBO, shodné názvy různých ročníků a ruční hledání.
+
 0.5.2.15 – Na TV ověřit seznam stanic, časy HBO a přechod do vyhledávání filmů.
 
 0.5.2.14 – Na TV ověřit české i slovenské skupiny, večerní přehled a archiv PVR.

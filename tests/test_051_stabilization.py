@@ -417,6 +417,32 @@ class GuideTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             tv.parse(page,dt.date(2026,12,23))
 
+    def test_hbo_year(self):
+        from resources.lib import tv_stations as tv
+        page = ('<li class="act"><a href="/filmove?dt=27.12.2026">'
+                '<img class="tvlogo" title="HBO" data-channel="5">'
+                '<a data-channel="5" data-show="9" data-start="1200"><div class="x-flm">'
+                '<h3>Město</h3><p>Krimidrama USA (2010).</p></div></a>')
+        self.assertEqual(tv.parse(page,dt.date(2026,12,27))["5"][1][0][-1],"2010")
+
+    def test_hbo_direct(self):
+        search, play = Mock(),Mock()
+        search.return_value=([dict(name="Město",year="2010",tmdb_id=1),
+                              dict(name="Město duchů",year="2010",tmdb_id=2),
+                              dict(name="Město",year="2020",tmdb_id=3)],False)
+        run=fn("show_movie_search",dict(search_movies=search,tmdb_key=lambda:"key",_page_number=lambda x:1,
+                                       show_search=play,add_folder=Mock()))
+        run(dict(from_tv="1",tv_year="2010",q="Město"))
+        search.assert_called_once_with("Město (2010)","key",1)
+        self.assertEqual(play.call_args[0][0]["tmdb_id"],"1")
+        self.assertEqual(play.call_args[0][0]["files"],"1")
+
+    def test_remakes_without_year(self):
+        from resources.lib.tv_stations import exact_movies
+        rows=[dict(name="Město",year="2010"),dict(name="Město",year="2020"),dict(name="Město 2")]
+        self.assertEqual(exact_movies(rows,"Mesto",""),rows[:2])
+        self.assertEqual(exact_movies(rows,"Město","2015"),[])
+
     def test_film_times(self):
         from resources.lib import tv_stations as tv
         rows=[[1381,10,"Late",True],[1380,50,"Last",True],[0,90,"First",True],[60,60,"Series",False]]
