@@ -97,10 +97,22 @@ class ServiceTests(unittest.TestCase):
             self.runtime.tick()
         self.player.seekTime.assert_not_called()
 
+    def test_library_retry_recovers_transient_initialisation_failure(self):
+        ready=Mock()
+        self.runtime._library=Mock(side_effect=[RuntimeError("fixture"),ready])
+        with patch("resources.lib.offline_service.time.monotonic",return_value=100):
+            self.runtime.tick()
+            self.assertIsNone(self.runtime.library)
+            self.runtime.tick()
+            self.assertEqual(self.runtime._library.call_count,1)
+        with patch("resources.lib.offline_service.time.monotonic",return_value=106):
+            self.runtime.tick()
+            self.assertIs(self.runtime.library,ready)
+
     def test_only_native_kodi_dependency(self):
         import xml.etree.ElementTree as ET
         root=ET.parse(ROOT/"addon.xml").getroot()
-        self.assertEqual(root.get("version"),"0.5.2.1")
+        self.assertEqual(root.get("version"),"0.5.2.2")
         self.assertEqual([x.get("addon") for x in root.findall("./requires/import")],["xbmc.python"])
 
     def test_service_run_defers_repository_refresh_during_transfer(self):

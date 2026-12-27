@@ -1,6 +1,6 @@
-# Akceptační protokol Hlemist.kino 0.5.2.1 RC – Android TV
+# Akceptační protokol Hlemist.kino 0.5.2.2 RC – Android TV
 
-Datum zahájení: 27. 12. 2026. **A01 již potvrzen uživatelem na Android TV.** Vývojový commit RC: 71343e6fa4f21331e440b30b6c9925b5b1b944b2. [GitHub Actions – 261/261 úspěšných testů](https://github.com/HlemistCz/Hlemist.kino/actions/runs/52031448828). Veřejný katalog zůstává na 0.5.2.
+Datum zahájení: 27. 12. 2026. **A01 již potvrzen uživatelem na Android TV.** Původní RC 0.5.2.1: [261/261 testů](https://github.com/HlemistCz/Hlemist.kino/actions/runs/52031448828). Navazuje [RC 0.5.2.2 a reverzní audit](RC-0522-AUDIT.md). Veřejný katalog zůstává na 0.5.2.
 
 ## Pravidla
 
@@ -14,8 +14,8 @@ Datum zahájení: 27. 12. 2026. **A01 již potvrzen uživatelem na Android TV.**
 | ID | Postup | Jednoznačné kritérium PASS | Stav TV |
 |---|---|---|---|
 | A01 | Kodi 0.5.1, automatické aktualizace povolené, restart bez ručního zásahu | Veřejná verze se sama aktualizuje na 0.5.2. | **PASS – uživatel potvrdil 27. 12. v 01:35 CET.** |
-| A02 | Před RC zaznamenat aktivní profil, stav oblíbených, rozkoukané a nastavení (bez citlivých údajů), pak nainstalovat RC ZIP přímo | Informace o doplňku ukazují 0.5.2.1, stejný profil i existující data a nastavení zůstaly zachovány. | NEOVĚŘENO |
-| A03 | Restartovat Kodi po instalaci RC | Hlavní nabídka se otevře; 0.5.2.1 se sama nesníží na 0.5.2; nové i původní menu jsou dostupné, bez chybového dialogu. | NEOVĚŘENO |
+| A02 | Před RC zaznamenat aktivní profil, stav oblíbených, rozkoukané a nastavení (bez citlivých údajů), pak nainstalovat RC ZIP přímo | Informace o doplňku ukazují 0.5.2.2, stejný profil i existující data a nastavení zůstaly zachovány. | NEOVĚŘENO |
+| A03 | Restartovat Kodi po instalaci RC | Hlavní nabídka se otevře; 0.5.2.2 se sama nesníží na 0.5.2; nové i původní menu jsou dostupné, bez chybového dialogu. | NEOVĚŘENO |
 
 ## 2. Stahování a fronta
 

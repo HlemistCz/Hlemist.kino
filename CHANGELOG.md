@@ -2,6 +2,13 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.5.2.2 RC – cílený reverzní audit (27. 12. 2026)
+- Oprava jednorázově zablokovaného dialogu další epizody: omezené opakování po chybě a přechodném výpadku vzorku času. Explicitní odmítnutí se neopakuje, zastaralé Ano již nezpůsobí navigaci po chybě či stopu.
+- Zachování kontextu epizody a ověřeného následníka přes mezisložku/filter/historii; potvrzený konec seriálu oddělen od neznámého následníka. Historie prioritizuje ověřenou identitu dílu.
+- Izolace chyb přehrávací služby, bezpečné logy bez URL/hesel a odmítnutí poškozených záznamů.
+- Odolnější přerušení pomalého offline přenosu; opakování inicializace offline knihovny po přechodné chybě.
+- 281 testů; před vydáním vyžaduje praktické ověření na Android TV. Veřejná 0.5.2 nebyla změněna.
+
 ## 0.5.2.1 RC – rozšířená offline knihovna (27. 12. 2026)
 - Soukromá trvalá fronta na pozadí, pozastavení/pokračování/zrušení/opakování, obnova po restartu, ochrana proti duplicitní úloze.
 - Průběh, přenesená/celková velikost, rychlost, odhad zbývajícího času, kapacita disku. Fronta se při přehrávání odkládá.

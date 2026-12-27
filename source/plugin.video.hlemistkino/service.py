@@ -19,13 +19,15 @@ from resources.lib import profiles, intro_markers, intro_osd, rating_offer
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
 NEXT_LEAD_SECONDS = 60
 NEXT_SWITCH_TIMEOUT = 15
+NEXT_DIALOG_MAX_ATTEMPTS = 3
+NEXT_DIALOG_RETRY_SECONDS = 1.0
 
 
 def load_items(viewer):
     try:
         with open(profiles.personal_path(PROFILE, viewer, "progress.json"), encoding="utf-8") as f:
             data = json.load(f)
-        return data if isinstance(data, list) else []
+        return data if isinstance(data, list) and all(isinstance(item, dict) for item in data) else []
     except Exception:
         return []
 
@@ -108,6 +110,9 @@ class Player(xbmc.Player):
         self.session = 0
         self.next_item = None
         self.next_prompt_shown = False
+        self.next_attempts = 0
+        self.next_retry_at = 0.0
+        self.next_sample_warned = False
         self.next_dialog = None
         self.next_dialog_session = None
         self.next_launch = None
@@ -139,6 +144,9 @@ class Player(xbmc.Player):
         except Exception as exc:
             xbmc.log("Hlemist.kino playback claim: %s" % type(exc).__name__, xbmc.LOGDEBUG)
             return
+        if new_av:
+            matched = bool(ticket or (key and key == self.owned_key))
+            xbmc.log("Hlemist.kino AVStarted: playback ticket " + ("matched" if matched else "not matched"), xbmc.LOGDEBUG)
         if not ticket and (not new_av or (key and key == self.owned_key)):
             return
         self._dispose_intro()
@@ -156,6 +164,9 @@ class Player(xbmc.Player):
         self.next_completed_key = None
         self.next_item = None
         self.next_prompt_shown = False
+        self.next_attempts = 0
+        self.next_retry_at = 0.0
+        self.next_sample_warned = False
         self.retry_item = None
         self.last_save = 0
         self.last_owned_sample = None
@@ -167,6 +178,9 @@ class Player(xbmc.Player):
         try:
             self.viewer = ticket.get("viewer", profiles.MAIN)
             profiles.directory(PROFILE, self.viewer)
+            if profiles.active(PROFILE) != self.viewer:
+                self.owned_key = None
+                return
         except (OSError, ValueError):
             self.owned_key = None
             return
@@ -175,6 +189,9 @@ class Player(xbmc.Player):
             self.series_skip = True
             if entry.get("next_q"):
                 self.next_item = entry
+            else:
+                status = "confirmed final" if entry.get("next_status") == "none" else "metadata unavailable"
+                xbmc.log("Hlemist.kino: series successor " + status, xbmc.LOGDEBUG)
             try:
                 self.intro_marker = intro_markers.lookup(
                     profiles.personal_path(PROFILE, self.viewer, "intro-markers.json"),
@@ -242,9 +259,13 @@ class Player(xbmc.Player):
         self.offline_ended = False
         self.offline_end_seq = getattr(self, 'offline_end_seq', 0) + 1
         self._dispose_intro()
+        self._dispose_dialog()
         # Never treat a network/player error as a completed episode.
         owned = self.owned_key
-        self.capture(force=True, failed=True)
+        try:
+            self.capture(force=True, failed=True)
+        except Exception as exc:
+            xbmc.log("Hlemist.kino error progress: " + type(exc).__name__, xbmc.LOGWARNING)
         self.pending_rating = None
         self.last_owned_sample = None
         self.owned_key = None
@@ -305,9 +326,14 @@ class Player(xbmc.Player):
         self.offline_ended = False
         self.offline_end_seq = getattr(self, 'offline_end_seq', 0) + 1
         self._dispose_intro()
+        self._dispose_dialog()
         self.retry_item = None
         explicit_next = bool(self.next_completed_key)
-        completed = self.capture(force=True, stopped=True)
+        completed = None
+        try:
+            completed = self.capture(force=True, stopped=True)
+        except Exception as exc:
+            xbmc.log("Hlemist.kino stop progress: " + type(exc).__name__, xbmc.LOGWARNING)
         if completed and not explicit_next and not self.next_launch:
             self.queue_rating(completed)
         self.next_completed_key = None
@@ -319,7 +345,12 @@ class Player(xbmc.Player):
         self.offline_ended = True
         self.offline_end_seq = getattr(self, 'offline_end_seq', 0) + 1
         self._dispose_intro()
-        completed = self.capture(force=True, ended=True)
+        self._dispose_dialog()
+        completed = None
+        try:
+            completed = self.capture(force=True, ended=True)
+        except Exception as exc:
+            xbmc.log("Hlemist.kino end progress: " + type(exc).__name__, xbmc.LOGWARNING)
         if completed and not self.next_completed_key and not self.next_launch:
             self.queue_rating(completed)
         self.next_completed_key = None
@@ -458,8 +489,12 @@ class Player(xbmc.Player):
 
     def _dispose_dialog(self, cancel=True):
         dialog, self.next_dialog = self.next_dialog, None
-        if dialog and cancel and not dialog.closed:
-            dialog.cancel()
+        self.next_dialog_session = None
+        try:
+            if dialog and cancel and not dialog.closed:
+                dialog.cancel()
+        except Exception as exc:
+            xbmc.log("Hlemist.kino next dialog cleanup: " + type(exc).__name__, xbmc.LOGWARNING)
         return dialog
 
     def _close_intro_dialog(self):
@@ -585,40 +620,62 @@ class Player(xbmc.Player):
                 return
         item = self.next_item
         sample = self._video_sample() if item or self.next_dialog else None
+        if item and not sample and not getattr(self,"next_sample_warned",False):
+            self.next_sample_warned = True
+            xbmc.log("Hlemist.kino next episode: waiting for valid playback time/identity",xbmc.LOGDEBUG)
         if self.next_dialog:
             if self.next_dialog_session != self.session:
                 self._dispose_dialog()
                 return
             if self.next_dialog.closed:
                 dialog = self._dispose_dialog(cancel=False)
-                if dialog.accepted:
+                # A stale Yes after stop/error/profile change must never open another video.
+                self.next_prompt_shown = True
+                if dialog.accepted and item:
+                    try:
+                        owns_stream = bool(self.owned_key and self.isPlaying() and
+                                           playback.media_key(self.getPlayingFile()) == self.owned_key)
+                    except Exception:
+                        owns_stream = False
+                    if not owns_stream:
+                        return
                     now = time.monotonic()
                     self.next_launch = (self.session, now + NEXT_SWITCH_TIMEOUT, now + 0.35, dialog.episode)
                     xbmcgui.Dialog().notification("Hlemist.kino", "Otevírám výběr zdroje pro další díl…", time=2000)
-                    # The time sample can disappear before playback stops.
-                    if self.owned_key and self.isPlaying() and playback.media_key(self.getPlayingFile()) == self.owned_key:
-                        self.next_completed_key = (self.session, self.owned_key)
-                        try:
-                            self.stop()
-                        except Exception:
-                            self.next_completed_key = None
-                            self.next_launch = None
-                            raise
+                    self.next_completed_key = (self.session, self.owned_key)
+                    try:
+                        self.stop()
+                    except Exception:
+                        self.next_completed_key = None
+                        self.next_launch = None
+                        raise
                 return
             if not sample or not item:
                 self._dispose_dialog()
+                # Buffering can briefly remove a time sample. Only automatic
+                # disposal may re-arm; a closed explicit Yes/No is handled above.
+                if item:
+                    self.next_prompt_shown = False
+                    self.next_retry_at = time.monotonic() + NEXT_DIALOG_RETRY_SECONDS
                 return
-            # Re-arm only after a seek, never after an explicit refusal.
             if sample[1] - sample[0] > min(NEXT_LEAD_SECONDS, sample[1] * 0.25) + 10:
                 self._dispose_dialog()
                 self.next_prompt_shown = False
+                self.next_attempts = 0
+                self.next_retry_at = 0.0
             return
         if not item or not sample or self.next_prompt_shown:
             return
         pos, total = sample
         if total < 90 or total - pos > min(NEXT_LEAD_SECONDS, total * 0.25):
+            if total >= 90 and total - pos > min(NEXT_LEAD_SECONDS, total * 0.25) + 10:
+                self.next_attempts = 0
+                self.next_retry_at = 0.0
             return
-        self.next_prompt_shown = True
+        now = time.monotonic()
+        if getattr(self, "next_attempts", 0) >= NEXT_DIALOG_MAX_ATTEMPTS or now < getattr(self, "next_retry_at", 0):
+            return
+        self.next_attempts = getattr(self, "next_attempts", 0) + 1
         try:
             from resources.lib.next_episode_dialog import NextEpisodeDialog
             self.next_dialog = NextEpisodeDialog(item.get("next_name") or "Následující epizoda",
@@ -626,9 +683,16 @@ class Player(xbmc.Player):
             self.next_dialog.episode = dict(item)
             self.next_dialog_session = self.session
             self.next_dialog.show()
+            # Mark as shown only after the actual window opens.
+            self.next_prompt_shown = True
             xbmc.log("Hlemist.kino: next episode offered during playback (%ds left)" % (total - pos), xbmc.LOGINFO)
         except Exception as exc:
-            self._dispose_dialog()
+            self.next_prompt_shown = False
+            self.next_retry_at = now + NEXT_DIALOG_RETRY_SECONDS
+            try:
+                self._dispose_dialog()
+            except Exception:
+                self.next_dialog = None
             xbmc.log("Hlemist.kino next episode dialog: %s" % type(exc).__name__, xbmc.LOGWARNING)
 
     def open_next_episode(self, item):
@@ -669,8 +733,11 @@ def run():
     xbmc.log("Hlemist.kino progress service started", xbmc.LOGINFO)
     try:
         while not monitor.abortRequested():
-            if player.isPlaying() and not player.owned_key:
-                player.attach_current()
+            try:
+                if player.isPlaying() and not player.owned_key:
+                    player.attach_current()
+            except Exception as exc:
+                xbmc.log("Hlemist.kino attach tick: " + type(exc).__name__, xbmc.LOGWARNING)
             for name, tick in (("next", player.tick_next_episode),
                                ("intro", player.tick_intro), ("rating", player.tick_rating),
                                ("offline", offline.tick if offline else lambda: None),
@@ -679,9 +746,15 @@ def run():
                     tick()
                 except Exception as exc:
                     xbmc.log("Hlemist.kino %s tick: %s" % (name, type(exc).__name__), xbmc.LOGWARNING)
-            if player.isPlaying():
-                player.capture()
-            player.retry_pending()
+            try:
+                if player.isPlaying():
+                    player.capture()
+            except Exception as exc:
+                xbmc.log("Hlemist.kino progress tick: " + type(exc).__name__, xbmc.LOGWARNING)
+            try:
+                player.retry_pending()
+            except Exception as exc:
+                xbmc.log("Hlemist.kino recovery tick: " + type(exc).__name__, xbmc.LOGWARNING)
             if monitor.waitForAbort(0.2 if player.next_dialog or player.next_launch or player.intro_dialog else 1):
                 break
     finally:
@@ -692,7 +765,10 @@ def run():
                 xbmc.log("Hlemist.kino offline shutdown: " + type(exc).__name__, xbmc.LOGWARNING)
         player._dispose_intro()
         player._dispose_dialog()
-        player.capture(force=True)
+        try:
+            player.capture(force=True)
+        except Exception as exc:
+            xbmc.log("Hlemist.kino progress shutdown: " + type(exc).__name__, xbmc.LOGWARNING)
         news_thread.join(timeout=2)
 
 

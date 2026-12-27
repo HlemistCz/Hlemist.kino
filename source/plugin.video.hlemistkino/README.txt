@@ -1,4 +1,4 @@
-HLEMIST.KINO 0.5.2.1 RC
+HLEMIST.KINO 0.5.2.2 RC
 Při rozpoznaném CZ/SK zvuku HK nezapíná titulky. Kontrola MP4 čte až 4,75 MiB.
 Úprava filtru názvů a širokoúhlých rozlišení.
 
@@ -6,9 +6,9 @@ Přednost další epizody a sledovanost
 Při dostupném dalším dílu má nabídka další epizody přednost. Obecný skok na konec se v takovém případě nenabízí. Bez značky intra se nabízí pouze výslovně označený posun o 60 s. Skutečné hranice titulků se automaticky nerozpoznávají.
 Ve výběru řad je procento dokončených dílů a souhrn seriálu bez speciálních řad. Zhlédnuté řady jsou žluté. Staré záznamy odstraněné předchozími verzemi nelze obnovit.
 
-HLEMIST.KINO 0.5.2.1 RC
+HLEMIST.KINO 0.5.2.2 RC
 
-HLEMIST.KINO – RYCHLÝ NÁVOD (0.5.2.1 RC; intro beta)
+HLEMIST.KINO – RYCHLÝ NÁVOD (0.5.2.2 RC; intro beta)
 
 0. Instalace a aktualizace
 Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Samostatný ZIP nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před testem zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.
@@ -389,3 +389,5 @@ ROZŠÍŘENÝ OFFLINE REŽIM – 0.5.2.1 RC
 Stahování se zařadí do trvalé soukromé fronty. Kodi lze dál používat. V menu Fronta stahování uvidíte stav, procenta, rychlost, velikost a odhad času, pokud jsou zjistitelné. Úlohy lze pozastavit, obnovit, zrušit a opakovat. Přenos se odkládá při přehrávání videa či hudby, změně profilu nebo ukončení Kodi. Po restartu se trvalá fronta bezpečně obnovuje. HTTP navázání používá pouze platný rozsah a ověřitelné validátory; pokud tento postup zdroj nepodporuje nebo se změní, obnoví se bezpečně od nuly. Zrušenou úlohu (zdroj je odstraněn) lze znovu ručně přidat.
 V kontextovém menu staženého videa můžete upravit název, rok, popis a přidat vlastní místní JPEG/PNG plakát do 3 MiB. Pozice přehrávání se ukládá odděleně v běžném profilu a při dalším spuštění lze zvolit pokračování či začátek. Není zapotřebí síť pro stažené video. Stažená videa, soukromý index, fronta, metadata a plakáty nejsou v běžné záloze profilů. Přímý odkaz nesmí obsahovat žádné tajemství, včetně tokenu v cestě; fronta ho potřebuje v soukromé evidenci jen do dokončení/zrušení. Žádné automatické stahování providerů ani DRM.
 Tato verze je kandidát RC mimo veřejný katalog. Skutečná Android TV, USB a automatická aktualizace čekají na potvrzení.
+
+RC 0.5.2.2 – oprava nabídky další epizody: opakovaný omezený pokus po chybě zobrazení a dočasném přerušení časového vzorku, spolehlivější zachování kontextu dílu v mezisložce/historii. Při skutečně posledním dílu nabídka správně nevzniká. Uložené offline video nepřechází automaticky na online další epizodu. Pomalé offline čtení častěji kontroluje pozastavení. Kandidát čeká na ověření Android TV.

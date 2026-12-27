@@ -8,6 +8,7 @@ import contextlib
 import email.utils
 import hashlib
 import http.client
+import io
 import json
 import os
 import re
@@ -26,6 +27,9 @@ OfflineError = core.OfflineError
 STATES = frozenset(("queued", "retry", "paused", "running", "completed", "failed", "cancelled"))
 ACTIVE = frozenset(("queued", "retry", "paused", "running", "failed"))
 MAX_RETRIES = 5
+HTTP_IO_TIMEOUT = 3.0
+HTTP_READ_BATCH = 64 * 1024
+HTTP_BATCH_SECONDS = 0.5
 RANGE_RE = re.compile(r"bytes ([0-9]+)-([0-9]+)/([0-9]+)$")
 ETAG_RE = re.compile(r'^"[!#-~]{0,512}"$')
 
@@ -120,7 +124,7 @@ def _open_remote(source, offset, validator, known_total, expected_suffix=None):
         if ranged:
             headers.update({"Range": "bytes=%d-" % offset, "If-Range": validator[1]})
         req = urllib.request.Request(source, headers=headers)
-        return opener.open(req, timeout=core.TIMEOUT)
+        return opener.open(req, timeout=min(core.TIMEOUT, HTTP_IO_TIMEOUT))
 
     response = None
     try:
@@ -182,6 +186,64 @@ def _open_remote(source, offset, validator, known_total, expected_suffix=None):
         if response is not None:
             response.close()
         raise
+
+
+def _read_bounded(stream, size, remote, check):
+    """Bound a network read by individual socket reads, not by a full MiB.
+
+    urllib's HTTPResponse.read(n) can wait until all n bytes have arrived;
+    a trickling server may never hit its socket inactivity timeout. read1()
+    returns after an individual lower-level read, allowing playback/abort
+    checks between reads. Short network batches keep checkpoints responsive
+    without writing the queue journal on every 64 KiB socket read.
+    """
+    if size <= 0:
+        return b""
+    check()
+    if not remote or isinstance(stream, io.BytesIO):
+        data = stream.read(size)
+        check()
+        return data
+    read_one = getattr(stream, "read1", None)
+    if callable(read_one):
+        limit = HTTP_READ_BATCH
+    else:
+        # Last-resort for wrappers lacking read1: never request a large
+        # complete buffer from a potentially blocking network stream.
+        read_one = stream.read
+        limit = 1
+    data = bytearray()
+    started = last_check = time.monotonic()
+    while len(data) < size:
+        block = read_one(min(limit, size - len(data)))
+        now = time.monotonic()
+        # At high bandwidth avoid re-reading the queue journal and profile
+        # on every socket read. Check at least every 100 ms of active reads,
+        # and once more before the caller can write any returned bytes.
+        if now - last_check >= 0.1:
+            check()
+            last_check = now
+        if not block:
+            break
+        data.extend(block)
+        if now - started >= HTTP_BATCH_SECONDS:
+            break
+    check()
+    return bytes(data)
+
+
+def _read_video_header(stream, total, suffix, remote, check):
+    minimum = {".mp4":12, ".m4v":12, ".mov":12, ".mkv":4, ".webm":4,
+               ".avi":12, ".mpg":4, ".mpeg":4, ".ts":189}.get(suffix,12)
+    header = bytearray()
+    # Read a regular chunk first. A remote read1 may return an arbitrarily
+    # short prefix, so collect enough bytes before checking container magic.
+    while len(header) < min(total,minimum):
+        block = _read_bounded(stream, min(total-len(header),core.CHUNK_BYTES), remote,check)
+        if not block:
+            break
+        header.extend(block)
+    return bytes(header)
 
 
 def _local_fingerprint(st):
@@ -569,7 +631,8 @@ class OfflineQueue:
                 with self._open_part(path, j) as f:
                     if not append:
                         # Validate the new container before truncating a previous part.
-                        first = stream.read(min(total,core.CHUNK_BYTES))
+                        first = _read_video_header(stream,total,suffix,remote,
+                                                   lambda:self._check(identifier,should_pause))
                         if not core._looks_like_video(first,suffix):
                             raise _Permanent("Obsah souboru neodpovídá podporovanému videokontejneru.")
                         self._check(identifier, should_pause)
@@ -588,7 +651,8 @@ class OfflineQueue:
                     while True:
                         self._check(identifier, should_pause)
                         if chunk is None:
-                            chunk = stream.read(core.CHUNK_BYTES)
+                            chunk = _read_bounded(stream,core.CHUNK_BYTES,remote,
+                                                  lambda:self._check(identifier,should_pause))
                         if not chunk:
                             break
                         self._check(identifier, should_pause)
@@ -609,7 +673,7 @@ class OfflineQueue:
                             # Do not publish a completed checkpoint until EOF
                             # is confirmed; a crash before this can only cause
                             # harmless truncation to the previous checkpoint.
-                            if stream.read(1):
+                            if _read_bounded(stream,1,remote,lambda:self._check(identifier,should_pause)):
                                 raise _Permanent("Velikost přenosu neodpovídá oznámené velikosti.")
                             if not remote and _local_fingerprint(os.fstat(stream.fileno())) != local_identity:
                                 raise _Retryable("Místní videosoubor se během přenosu změnil.")

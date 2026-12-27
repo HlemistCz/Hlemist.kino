@@ -275,6 +275,19 @@ _EPISODE_NUMBERS = ("season", "episode", "next_season", "next_episode")
 
 def _episode_identity(item):
     result = {k: item[k] for k in _EPISODE_TEXT + _EPISODE_NUMBERS if item.get(k) not in ("", None)}
+    successor = ("next_q", "next_name", "next_season", "next_episode")
+    if item.get("section") == "series":
+        status = item.get("next_status")
+        # Empty query parameters are dropped by Kodi URL parsing. A non-empty
+        # marker distinguishes a confirmed final episode from missing metadata.
+        explicit_none = status == "none"
+        if explicit_none:
+            result.update(next_status="none",next_q="",next_name="",next_season="0",next_episode="0")
+        elif item.get("next_q"):
+            result["next_status"] = "known"
+        else:
+            for k in successor:
+                result.pop(k,None)
     if item.get("section") == "series" and not result.get("show_tmdb_id") and item.get("tmdb_id"):
         result["show_tmdb_id"] = item["tmdb_id"]  # compatibility with 0.3.75 progress
     return result
@@ -684,13 +697,17 @@ def show_watched(section, completed=False):
         set_info(li, {"title": i.get("name", ""), "plot": "Přehráno: %s" % when})
         li.setProperty("IsPlayable", "true")
         if i.get("q"):
-            li.addContextMenuItems([("Hledat znovu", "Container.Update(%s)" % url_for(action="search", q=i["q"], section=i.get("section", section)))])
+            again = dict(action="search", q=i["q"], section=i.get("section",section), name=i.get("name",""))
+            again.update(_episode_identity(i))
+            if again["section"] == "movies" and i.get("tmdb_id"):
+                again["tmdb_id"] = i["tmdb_id"]
+            li.addContextMenuItems([("Hledat znovu", "Container.Update(%s)" % url_for(**again))])
         rating_title = rating_offer.title_query(i) if completed else ""
         if rating_title:
             li.addContextMenuItems([("Ohodnotit na ČSFD (QR)", "RunPlugin(%s)" %
                                     url_for(action="csfd_qr", name=rating_title))])
         progress_item = next((p for p in progress
-                              if str(p.get("src") or "").split("|", 1)[0] == str(i.get("src") or "").split("|", 1)[0]
+                              if playback.same_progress_item(p,i)
                               and _safe_history_seconds(p.get("position", 0)) > 5), None)
         replay_item = dict(i)
         if progress_item:
@@ -778,9 +795,12 @@ def load_history():
         return []
 
 
-def add_history(q, section, name):
+def add_history(q, section, name, episode_meta=None):
     items = [i for i in load_history() if i.get("q") != q or i.get("section") != section]
-    items.insert(0, {"q": q, "section": section, "name": name})
+    record = {"q": q, "section": section, "name": name}
+    if section == "series" and isinstance(episode_meta,dict):
+        record.update(_episode_identity(dict(episode_meta,section=section)))
+    items.insert(0, record)
     try:
         atomic_json(_hist_path(), items[:40])
     except Exception as exc:
@@ -851,7 +871,10 @@ def show_history(section):
     for i in load_history():
         if i.get("section") == section or (section == "all" and i.get("section") in ("movies", "series")):
             action = "movie_search" if i["section"] == "movies" else "search"
-            add_folder(i.get("name") or i["q"], action=action, q=i["q"], section=i["section"], hist="1")
+            route = dict(action=action,q=i["q"],section=i["section"],hist="1",name=i.get("name",""))
+            if i["section"] == "series":
+                route.update(_episode_identity(i))
+            add_folder(i.get("name") or i["q"], **route)
 
 
 def filter_prompt(section):
@@ -1476,7 +1499,11 @@ def _episode_play_metadata(params):
         "next_episode": params.get("next_episode", "0"),
         "next_q": params.get("next_q", ""),
         "next_name": params.get("next_name", ""),
+        "next_status": params.get("next_status") if params.get("next_status") in ("known","none","unknown") else
+                       ("known" if params.get("next_q") else "unknown"),
     }
+    if meta["next_status"] == "none":
+        meta.update(next_q="",next_name="",next_season="0",next_episode="0")
     tmdb_id = meta["show_tmdb_id"]
     try:
         season_no = int(meta["season"] or 0)
@@ -1500,8 +1527,15 @@ def _episode_play_metadata(params):
             next_title = following.get("name") or next_title
         else:
             show_data = get_tv_show(tmdb_id, tmdb_key())
-            later = sorted(int(x.get("season_number") or 0) for x in (show_data.get("seasons") or [])
-                           if int(x.get("season_number") or 0) > season_no)
+            seasons = show_data.get("seasons")
+            if not isinstance(seasons,list):
+                return meta
+            season_numbers = [int(x.get("season_number") or 0) for x in seasons if isinstance(x,dict)]
+            later = sorted(int(x.get("season_number") or 0) for x in seasons if isinstance(x,dict)
+                           and int(x.get("season_number") or 0) > season_no
+                           and (x.get("episode_count") is None or int(x["episode_count"]) > 0))
+            if not later and season_no not in season_numbers:
+                return meta
             if later:
                 next_season, next_episode = later[0], 1
                 next_title = "Řada %d – 1. díl" % next_season
@@ -1512,9 +1546,9 @@ def _episode_play_metadata(params):
             meta["next_name"] = "%s – %02d×%02d %s" % (show_name, next_season, next_episode, next_title)
             meta["next_season"] = str(next_season)
             meta["next_episode"] = str(next_episode)
+            meta["next_status"] = "known"
         else:
-            meta["next_q"] = ""
-            meta["next_name"] = ""
+            meta.update(next_status="none",next_q="",next_name="",next_season="0",next_episode="0")
     except Exception as exc:
         xbmc.log("Hlemist.kino episode metadata: %s" % safe_error(exc), xbmc.LOGDEBUG)
     return meta
@@ -1538,8 +1572,15 @@ def _sport_name_matches(name, kind, number):
 
 def show_search(params):
     play_meta = _episode_play_metadata(params)
+    if params.get("section") == "series":
+        # Preserve resolved metadata through the intermediate directory,
+        # language/filter routes and temporary catalogue API failures.
+        params = dict(params, **play_meta)
     if params.get("hist") == "1":
-        add_history(params.get("q", ""), params.get("section", "movies"), params.get("name", ""))
+        if params.get("section") == "series" and play_meta.get("show_tmdb_id") and play_meta.get("episode"):
+            add_history(params.get("q", ""), "series", params.get("name",""), play_meta)
+        else:
+            add_history(params.get("q", ""), params.get("section", "movies"), params.get("name", ""))
     # WebShare reuses its saved token and refreshes it only if the API rejects it.
     strict_titles = []
     if params.get("strict") == "1" and params.get("section") == "movies":
@@ -1751,7 +1792,8 @@ def show_search(params):
                 show_year=play_meta.get("show_year", ""), year=params.get("year", ""), original_title=params.get("original_title", ""),
                 season=play_meta.get("season", "0"), episode=play_meta.get("episode", "0"),
                 next_season=play_meta.get("next_season", "0"), next_episode=play_meta.get("next_episode", "0"),
-                next_q=play_meta.get("next_q", ""), next_name=play_meta.get("next_name", ""))
+                next_q=play_meta.get("next_q", ""), next_name=play_meta.get("next_name", ""),
+                next_status=play_meta.get("next_status","unknown"))
             if ADDON.getSetting("offer_external_subtitles") != "false" and _offer_subtitles_for_film(item["name"], play_query):
                 context.append(("Přehrát s externími titulky", "RunPlugin(%s)" %
                                 url_for(**dict(play_query, action="subtitle_play"))))
@@ -2101,10 +2143,14 @@ def show_tv_episodes(params):
     # Determine the next episode from TMDb metadata. At the end of a season,
     # move to episode 1 of the next regular season (specials are skipped).
     next_season_number = None
+    seasons_known = False
     try:
         show_meta = get_tv_show(tmdb_id, tmdb_key())
         later = sorted(int(x.get("season_number") or 0) for x in (show_meta.get("seasons") or [])
-                       if int(x.get("season_number") or 0) > season_number)
+                       if isinstance(x,dict) and int(x.get("season_number") or 0) > season_number
+                       and (x.get("episode_count") is None or int(x["episode_count"]) > 0))
+        seasons_known = isinstance(show_meta.get("seasons"),list) and any(
+            int(x.get("season_number") or 0) == season_number for x in show_meta["seasons"])
         if later:
             next_season_number = later[0]
     except Exception as exc:
@@ -2179,7 +2225,8 @@ def show_tv_episodes(params):
                     show_tmdb_id=tmdb_id, show_name=show_name, search_name=search_name, show_year=params.get("show_year", ""),
                     season=season_number, episode=number,
                     next_season=next_season, next_episode=next_episode,
-                    next_q=next_q, next_name=next_name),
+                    next_q=next_q, next_name=next_name,
+                    next_status="known" if next_q else ("none" if seasons_known else "unknown")),
             li, True)
     xbmcplugin.setContent(HANDLE, "episodes")
     return True

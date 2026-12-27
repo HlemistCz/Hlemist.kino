@@ -222,7 +222,7 @@ class Rating(unittest.TestCase):
         self.confirm.assert_not_called()
 
     def test_stop_due_to_next_episode_never_queues(self):
-        p=types.SimpleNamespace(_dispose_intro=Mock(),capture=Mock(return_value={"section":"series","show_name":"Series"}),
+        p=types.SimpleNamespace(_dispose_intro=Mock(),_dispose_dialog=Mock(),capture=Mock(return_value={"section":"series","show_name":"Series"}),
                                 next_completed_key=(3,"own"),next_launch=(3,1,1,{}),queue_rating=Mock(),
                                 retry_item=None,last_owned_sample=None,next_item=None,owned_key="own")
         method("onPlayBackStopped",self.ns)(p)
@@ -230,7 +230,7 @@ class Rating(unittest.TestCase):
         self.assertIsNone(p.owned_key)
 
     def test_end_callback_queues_only_completed(self):
-        p=types.SimpleNamespace(_dispose_intro=Mock(),capture=Mock(return_value={"section":"movies","q":"Film"}),
+        p=types.SimpleNamespace(_dispose_intro=Mock(),_dispose_dialog=Mock(),capture=Mock(return_value={"section":"movies","q":"Film"}),
                                 next_completed_key=None,next_launch=None,queue_rating=Mock(),
                                 last_owned_sample=None,next_item=None,owned_key="own")
         method("onPlayBackEnded",self.ns)(p)

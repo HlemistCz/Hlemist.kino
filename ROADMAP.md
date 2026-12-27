@@ -71,6 +71,13 @@ Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. 
 - [ ] Praktický test kandidáta na Android TV (pozice, přerušení, skutečné USB, restart, vypnutá Wi-Fi). [Akceptační protokol](docs-dev/AKCEPTACE-0521.md) obsahuje potvrzený automatický přechod veřejné 0.5.2.
 - [ ] Teprve po potvrzení akceptačních kritérií rozhodnout o stabilním zveřejnění vyššího čísla. Kandidát nesmí nahradit veřejnou 0.5.2 bez praktické kontroly.
 
+## RC 0.5.2.2 – P0 reklamace nabídky další epizody
+- [x] Opakováno 200 testů veřejné 0.5.2 a 261 testů RC 0.5.2.1.
+- [x] Reprodukovány nedostatky v logice dialogu, kontextu epizod, historii a odolnosti služby; opraveny v kandidátovi 0.5.2.2.
+- [x] Doplněny nové testy popupu, historie, callbacků, zotavení služby a pomalého přenosu.
+- [ ] Ověřit konkrétní online díl na Android TV: nabídka přibližně minutu před koncem (ne poslední epizoda), Ano/Ne, návrat z historie, pokračování, další epizoda, intro a ČSFD.
+- [ ] Teprve poté potvrdit stabilní vydání. Offline video zůstává bez online nabídky další epizody.
+
 ## Povinná dokumentace každé verze
 - [ ] Aktualizovat veřejné README: správné číslo a stav veřejné/testovací verze, instalace, nové funkce a omezení.
 - [ ] Aktualizovat nápovědu v doplňku (resources/help_cs.txt), přiložené README.txt a postup v průvodci i nastavení, pokud se mění ovládání.

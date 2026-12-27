@@ -60,7 +60,7 @@ jobs:
         run: |
           set -euo pipefail
           root="$PWD/source/plugin.video.hlemistkino"
-          for test in test_0521_queue.py test_0521_library.py test_0521_service.py test_052_offline.py test_052_offline_ui.py test_051_stabilization.py test_051_navigation.py test_backup_rating_0494.py test_language_news.py test_parental.py test_profile_admin.py test_profile_ui_release.py test_profiles.py test_intro_small_dialog.py test_legacy_audit.py test_stability_0494.py; do
+          for test in test_0522_next_episode.py test_0522_queue_read.py test_0521_queue.py test_0521_library.py test_0521_service.py test_052_offline.py test_052_offline_ui.py test_051_stabilization.py test_051_navigation.py test_backup_rating_0494.py test_language_news.py test_parental.py test_profile_admin.py test_profile_ui_release.py test_profiles.py test_intro_small_dialog.py test_legacy_audit.py test_stability_0494.py; do
             PYTHONDONTWRITEBYTECODE=1 python3 "tests/$test" "$root"
           done
           python3 - "$root" <<'PYCODE'

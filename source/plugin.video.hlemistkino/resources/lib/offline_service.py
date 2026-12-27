@@ -19,6 +19,7 @@ class OfflineRuntime:
         self.tracker = None
         self.viewer = None
         self.library = None
+        self.library_retry_at = 0.0
         self.last_path = ""
         self.last_start = getattr(player, "offline_start_seq", 0)
         self.last_end = getattr(player, "offline_end_seq", 0)
@@ -104,11 +105,18 @@ class OfflineRuntime:
                 self.tracker.abandon()
                 self.tracker=None
             self.viewer=viewer
-            self.library=self._library(viewer) if viewer else None
+            self.library=None
+            self.library_retry_at=0.0
             self.last_path=""
             self.claim_until=0.0
             self.last_video=0.0
         now=time.monotonic()
+        if viewer and self.library is None and now>=self.library_retry_at:
+            try:
+                self.library=self._library(viewer)
+            except Exception as exc:
+                self.library_retry_at=now+5.0
+                self.kodi.log("Hlemist.kino offline library retry: "+type(exc).__name__,self.kodi.LOGWARNING)
         end_seq=getattr(self.player,"offline_end_seq",0)
         if end_seq!=self.last_end:
             self.last_end=end_seq
