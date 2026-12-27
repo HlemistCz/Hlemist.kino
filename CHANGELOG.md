@@ -2,7 +2,9 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
-## 0.5.2.19 – pracovní verze
+## 0.5.2.19 – 27. 12. 2026
+
+Prošlo 369 automatizovaných testů. Android TV, přihlášené účty poskytovatelů a fyzické USB disky FAT/exFAT zatím nebyly prakticky ověřeny.
 
 HK lépe rozlišuje pokračování filmů bez roku, ukázky a rozporná čísla epizod. Při výpadku další stránky Webshare ponechá načtené výsledky a neuloží neúplné počty dílů na 12 hodin. Poškozené počty načte znovu. Když server opakovaně ignoruje požadavek na pokračování přenosu, stažení stejných dat od začátku už nevynuluje počet neúspěšných pokusů.
 

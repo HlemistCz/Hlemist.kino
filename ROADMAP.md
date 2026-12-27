@@ -1,6 +1,6 @@
 # Hlemist.kino – plán vývoje
 
-0.5.2.19 – Před vydáním ověřit na Android TV výsledky poskytovatelů a délku hledání s rokem i bez něj, zámky po ukončení Kodi, stahování při přehrávání a připojení stejného i jiného USB disku po restartu.
+0.5.2.19 – Zbývá ověřit na Android TV výsledky poskytovatelů a délku hledání s rokem i bez něj, zámky po ukončení Kodi, stahování při přehrávání a připojení stejného i jiného USB disku po restartu.
 
 0.5.2.18 – Na TV ověřit alternativní název, části filmů a jazykové novinky s účty poskytovatelů.
 
