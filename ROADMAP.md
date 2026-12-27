@@ -60,7 +60,7 @@ Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. 
 - [x] Samostatný audit externích doplňků, bez nových povinných závislostí či automatické instalace.
 - [x] 200 offline regresních testů z rozbaleného instalačního ZIPu; skutečný lokální HTTP přenos vlastního zkušebního videa, kontrola formátu, změna úložiště, zrušení a simulace odpojení/připojení.
 - [x] Návod, nápověda, changelog a [protokol testů](docs-dev/TEST-052.md).
-- [ ] Potvrdit automatický přechod 0.5.1 → 0.5.2 na skutečné Android TV bez ruční instalace.
+- [x] Automatický přechod 0.5.1 → 0.5.2 na Android TV potvrzen uživatelem 27. 12. 2026 v 01:35 CET.
 - [ ] Potvrdit zapisovatelné USB a přehrání staženého vlastního videa po vypnutí Wi-Fi.
 - [ ] Při případných regresích dodržet opravu před dalším rozšiřováním.
 
@@ -68,7 +68,7 @@ Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. 
 - [x] Trvalá offline fronta, neblokující Kodi služba, pause/resume/cancel/retry, deduplikace a obnovení fronty po restartu; HTTP navázání bezpečně ověřeným rozsahem; data o rychlosti, zbývajícím čase, volném a obsazeném disku.
 - [x] Offline knihovna: místní plakát, metadata, řady/epizody, uložení pozice a volba pokračování s jednorázovou vstupenkou.
 - [x] Audit Up Next, OpenSubtitles.com/v3, SC Helper, Requests a tranzitivních knihoven: [audit](docs-dev/AUDIT-externich-doplnku-0521.md). Žádná nová povinná závislost.
-- [ ] Praktický test kandidáta na Android TV (pozice, přerušení, skutečné USB, restart, vypnutá Wi-Fi; přechod 0.5.1 → veřejná 0.5.2).
+- [ ] Praktický test kandidáta na Android TV (pozice, přerušení, skutečné USB, restart, vypnutá Wi-Fi). [Akceptační protokol](docs-dev/AKCEPTACE-0521.md) obsahuje potvrzený automatický přechod veřejné 0.5.2.
 - [ ] Teprve po potvrzení akceptačních kritérií rozhodnout o stabilním zveřejnění vyššího čísla. Kandidát nesmí nahradit veřejnou 0.5.2 bez praktické kontroly.
 
 ## Povinná dokumentace každé verze
