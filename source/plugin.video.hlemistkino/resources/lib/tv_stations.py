@@ -1,5 +1,6 @@
 """Public TV schedules by category and calendar day. No stream extraction."""
 import datetime as dt
+from concurrent.futures import ThreadPoolExecutor
 import html
 import json
 import os
@@ -31,7 +32,8 @@ def parse(page, day):
             continue
         seen.add(key)
         name = html.unescape(re.sub("<[^>]+>", "", title[1])).strip()
-        stations[channel][1].append([start, int(data.get("length","0")), name])
+        movie = bool(re.search(r'class="[^"]*\bx-flm\b',body))
+        stations[channel][1].append([start, int(data.get("length","0")), name, movie])
     for _, rows in stations.values():
         rows.sort()
     if not any(rows for _, rows in stations.values()):
@@ -42,7 +44,7 @@ def parse(page, day):
 def schedule(root, group, day):
     if group not in GROUPS or not -5 <= (day-dt.date.today()).days <= 14:
         raise ValueError("Invalid guide")
-    cache = os.path.join(root, "tv-stations")
+    cache = os.path.join(root, "tv-stations-v2")
     os.makedirs(cache, exist_ok=True)
     file = os.path.join(cache, group + "-" + day.isoformat() + ".json")
     try:
@@ -83,12 +85,12 @@ def display(params, root, group, day, folder, info):
             folder("Právě běží · všechny stanice skupiny", station="now", **query)
         folder("Večer od 20:00 · všechny stanice skupiny", station="evening", **query)
         for key,(name,rows) in stations.items():
-            current = next((title for start,length,title in rows if start <= minute < start+length), "")
+            current = next((title for start,length,title,*_ in rows if start <= minute < start+length), "")
             folder(name + ("  ·  " + current if current else ""), station=key, **query)
         return
     items = []
     for key,(name,rows) in stations.items():
-        for start,length,title in rows:
+        for start,length,title,*_ in rows:
             live = start <= minute < start+length
             if selected == key or (selected=="now" and live) or (selected=="evening" and start >= 1200):
                 items.append((start,name,title,live))
@@ -98,3 +100,43 @@ def display(params, root, group, day, folder, info):
         clock = "%02d:%02d" % divmod(start,60)
         label = ("▶ " if live else "") + clock + "  " + name + " · " + title
         info(label, "%s\n%s  %s  %s\nZdroj: TV program iDNES.cz" % (title,name,day.strftime("%d.%m.%Y"),clock))
+
+def films(params, root, day, folder, info):
+    group = params.get("group")
+    station = params.get("station")
+    if group and station:
+        try:
+            name, rows = schedule(root, group, day)[station]
+        except (KeyError, OSError, ValueError):
+            info("Program stanice není dostupný", "Vrať se na seznam stanic a zkus to znovu.")
+            return
+        found = False
+        for start, length, title, movie in sorted(rows):
+            if movie and 0 <= start <= 23 * 60:
+                found = True
+                clock = "%02d:%02d" % divmod(start,60)
+                folder(clock + "  ·  " + title, action="movie_search", section="movies", q=title)
+        if not found:
+            info("Žádné označené filmy", name + " · " + day.strftime("%d.%m.%Y"))
+        return
+    folder("Změnit den  ·  " + day.strftime("%d.%m.%Y"), action="tvguide", channel="films")
+    folder("Kompletní program, seriály a archiv PVR", action="tvguide")
+    order = ["filmove","ceske","slovenske"] + list(GROUPS)[3:]
+    failed, seen = [], set()
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        jobs = {key:pool.submit(schedule, root, key, day) for key in order}
+        for key, job in jobs.items():
+            try:
+                stations = job.result()
+            except (OSError,ValueError):
+                failed.append(GROUPS[key])
+                continue
+            for code,(name,rows) in stations.items():
+                if code in seen:
+                    continue
+                count = sum(1 for start,_,_,movie in rows if movie and 0 <= start <= 1380)
+                seen.add(code)
+                folder(name + "  ·  " + str(count), action="tvguide", channel="films",
+                           day=day.isoformat(),group=key,station=code)
+    if failed:
+        info("Nedostupné skupiny", ", ".join(failed))

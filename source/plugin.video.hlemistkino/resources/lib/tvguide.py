@@ -126,10 +126,12 @@ def show(params, kodi, root, folder, info, item):
         for day in sorted(dates, key=lambda x:(x!=today,x)):
             folder(dates[day], action="tvguide",channel=channel,day=day.isoformat())
         return
-    day = dt.date.fromisoformat(params["day"])
+    day = today if params["day"] == "today" else dt.date.fromisoformat(params["day"])
     if day not in dates:
         info("Datum je mimo rozsah", "Vyber den znovu.")
         return
+    if channel == "films":
+        return tv_stations.films(params,root,day,folder,info)
     if channel in tv_stations.GROUPS:
         return tv_stations.display(params,root,channel,day,folder,info)
     if channel in CT:

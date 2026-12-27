@@ -413,9 +413,30 @@ class GuideTests(unittest.TestCase):
                 '<img class="tvlogo" title="Nova" data-channel="3">'
                 '<a data-channel="3" data-show="1" data-start="1200" data-length="35"><h3>A &amp; B</h3></a>'
                 '<a data-channel="3" data-show="2" data-start="1440"><h3>Tomorrow</h3></a>')
-        self.assertEqual(tv.parse(page,dt.date(2026,12,22)),{"3":["Nova",[[1200,35,"A & B"]]]})
+        self.assertEqual(tv.parse(page,dt.date(2026,12,22)),{"3":["Nova",[[1200,35,"A & B",False]]]})
         with self.assertRaises(ValueError):
             tv.parse(page,dt.date(2026,12,23))
+
+    def test_film_times(self):
+        from resources.lib import tv_stations as tv
+        rows=[[1381,10,"Late",True],[1380,50,"Last",True],[0,90,"First",True],[60,60,"Series",False]]
+        folder=Mock()
+        with patch.object(tv,"schedule",return_value={"1":["HBO",rows]}):
+            tv.films(dict(group="filmove",station="1"),"",dt.date.today(),folder,Mock())
+        self.assertEqual([c[1]["q"] for c in folder.call_args_list],["First","Last"])
+
+    def test_film_groups(self):
+        from resources.lib import tv_stations as tv
+        folder,info=Mock(),Mock()
+        def fetch(root,key,day):
+            if key=="sportovni":
+                raise OSError()
+            return {"1":["HBO",[[60,90,"Test",True]]]}
+        with patch.object(tv,"schedule",side_effect=fetch):
+            tv.films({},"",dt.date.today(),folder,info)
+        self.assertEqual(folder.call_count,3)
+        self.assertEqual(folder.call_args[1]["group"],"filmove")
+        info.assert_called_once()
 
     def test_evening(self):
         from resources.lib import tv_stations as tv

@@ -3087,7 +3087,7 @@ def main():
         add_folder("Pro tebe", action="featured", mode="for_you", section="movies")
         add_folder("Právě se stahuje", action="fastshare_top")
         add_folder("Moje kino", action="my_cinema")
-        add_folder("TV program · 5 dní zpět / 14 dní dopředu", action="tvguide")
+        add_folder("TV program · 5 dní zpět / 14 dní dopředu", action="tvguide", channel="films", day="today")
         add_folder("Stažené filmy a seriály / Offline", action="offline_menu")
         add_folder("Nastavení a diagnostika", action="diagnostics_menu")
     xbmcplugin.endOfDirectory(HANDLE, succeeded=ok, cacheToDisc=False)

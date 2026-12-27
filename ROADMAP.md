@@ -1,5 +1,7 @@
 # Hlemist.kino – plán vývoje
 
+0.5.2.15 – Na TV ověřit seznam stanic, časy HBO a přechod do vyhledávání filmů.
+
 0.5.2.14 – Na TV ověřit české i slovenské skupiny, večerní přehled a archiv PVR.
 
 0.5.2.13 – Na Android TV ověřit krajní dny TV programu, přehrání z PVR a hlášení při chybějícím archivu.
