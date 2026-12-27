@@ -482,3 +482,67 @@ class OfflineStore:
                 raise
             except OSError:
                 raise _error("Offline videosoubor se nepodařilo bezpečně odstranit.") from None
+
+    def _finalize_queue_download(self, selection, identifier, identity, total, suffix,
+                                 title, kind, series_title="", season=0, episode=0):
+        """Atomically register a fully-written queue part on the same destination volume.
+
+        Deterministic identity makes this safe to replay after a crash between rename
+        and manifest save, or after a manifest save before the queue is acknowledged.
+        No second copy and no access to the original source.
+        """
+        title = _safe_title(title)
+        series_title = _safe_title(series_title, required=False)
+        if (not isinstance(identifier, str) or not ID_RE.fullmatch(identifier)
+                or suffix not in EXTENSIONS or not _valid_identity(identity)
+                or not _valid_size(total) or kind not in KINDS
+                or any(type(n) is not int or n < 0 for n in (season, episode))):
+            raise _error("Neplatná evidence dokončené úlohy.")
+        self._validate_storage(selection)
+        with self._locked():
+            data = self._manifest()
+            existing = next((x for x in data["items"] if x["id"] == identifier), None)
+            if existing:
+                if (existing["storage"] != selection or existing["file_identity"] != identity
+                        or existing["size"] != total or not self._available(existing)):
+                    raise _error("Dokončená úloha neodpovídá evidenci offline videí.")
+                return self._public(existing)
+            directory = self._managed_dir(selection)
+            part = os.path.join(directory, "queue-" + identifier + ".part")
+            target = os.path.join(directory, identifier + suffix)
+            source = target if os.path.lexists(target) else part
+            if source == target and os.path.lexists(part):
+                raise _error("Úlohu nelze bezpečně dokončit; existují dvě pracovní kopie.")
+            try:
+                st = os.stat(source, follow_symlinks=False)
+                if (not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or
+                        [st.st_dev, st.st_ino] != identity or st.st_size != total):
+                    raise _error("Dokončený videosoubor neodpovídá evidenci úlohy.")
+                fd = os.open(source, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0))
+                with os.fdopen(fd, "rb") as f:
+                    checked = os.fstat(f.fileno())
+                    if [checked.st_dev, checked.st_ino] != identity or not _looks_like_video(f.read(min(4096, total)), suffix):
+                        raise _error("Dokončený videosoubor neprošel kontrolou.")
+                if source == part:
+                    if os.path.lexists(target):
+                        raise _error("Cílový videosoubor již existuje.")
+                    os.replace(part, target)
+                item = {"id": identifier, "title": title, "kind": kind,
+                        "series_title": series_title, "season": season, "episode": episode,
+                        "storage": selection, "path": target, "size": total,
+                        "created": int(time.time()), "file_identity": identity}
+                self._validate_item(item)
+                data["items"].append(item)
+                try:
+                    self._save(data)
+                except OfflineError:
+                    # If the final path is still ours, restore staging for a retry.
+                    st = os.stat(target, follow_symlinks=False)
+                    if [st.st_dev, st.st_ino] == identity and not os.path.lexists(part):
+                        os.replace(target, part)
+                    raise
+                return self._public(item)
+            except OfflineError:
+                raise
+            except (OSError, ValueError, TypeError):
+                raise _error("Úlohu nelze bezpečně dokončit v offline knihovně.") from None

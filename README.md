@@ -10,7 +10,7 @@ Hlemist.kino (HK) je komunitní doplněk pro procházení filmů a seriálů. Na
 
 ## Aktuální stav
 
-- **Verze 0.5.2 (ověřte dostupnost v katalogu výše)** · [Stáhnout ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.zip) · [Návod k přehrávání](./docs-dev/NAVOD-prehravani-049.md)
+- **Verze 0.5.2.4 (ověřte dostupnost v katalogu výše)** · [Stáhnout ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.4.zip) · [Návod k přehrávání](./docs-dev/NAVOD-prehravani-049.md)
 - Offline sledování vlastních nebo výslovně povolených video souborů: přímý odkaz nebo místní soubor, průběh a zrušení, výběr zapisovatelného interního úložiště / USB, oddělené seznamy filmů a seriálů. Bez DRM, bez automatického stahování výsledků poskytovatelů. [Návod pro offline sledování](./docs-dev/NAVOD-offline-052.md) · [Audit externích doplňků](./docs-dev/AUDIT-externich-doplnku-052.md) · [Testovací protokol](./docs-dev/TEST-052.md). Stabilizační změny z 0.5.1 zachovány.
 - [Přehled změn](./CHANGELOG.md) · [Audit všech verzí a regresí](./docs-dev/AUDIT-2026-12-26.md) · [Plán vývoje](./ROADMAP.md) · [Podrobný návod k profilům a dětskému kinu](./docs-dev/NAVOD-rodinne-profily.md)
 

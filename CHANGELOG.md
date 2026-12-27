@@ -2,6 +2,9 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.5.2.4 – 27. 12. 2026
+Po volbě Ano se otevře výběr zdroje dalšího dílu. Při prázdném výsledku lze hledání zopakovat nebo se vrátit na seznam dílů. QR hodnocení ČSFD zůstává pouze u filmů. Rozšířena offline knihovna a obnova fronty. Ověření přechodu na Android TV čeká.
+
 ## 0.5.2 – offline sledování (27. 12. 2026)
 - Samostatná offline knihovna běžného profilu: Stažené filmy, Stažené seriály → řady → epizody.
 - Uložení pouze vlastní nebo výslovně povolené kopie přímého video souboru z HTTP(S) nebo místního souboru, po výslovném potvrzení; žádné automatické stahování poskytovatelských výsledků ani obcházení DRM.

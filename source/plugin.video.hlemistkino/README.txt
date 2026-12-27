@@ -1,4 +1,4 @@
-HLEMIST.KINO 0.5.2
+HLEMIST.KINO 0.5.2.4
 Při rozpoznaném CZ/SK zvuku HK nezapíná titulky. Kontrola MP4 čte až 4,75 MiB.
 Úprava filtru názvů a širokoúhlých rozlišení.
 
@@ -6,9 +6,9 @@ Přednost další epizody a sledovanost
 Při dostupném dalším dílu má nabídka další epizody přednost. Obecný skok na konec se v takovém případě nenabízí. Bez značky intra se nabízí pouze výslovně označený posun o 60 s. Skutečné hranice titulků se automaticky nerozpoznávají.
 Ve výběru řad je procento dokončených dílů a souhrn seriálu bez speciálních řad. Zhlédnuté řady jsou žluté. Staré záznamy odstraněné předchozími verzemi nelze obnovit.
 
-HLEMIST.KINO 0.5.2
+HLEMIST.KINO 0.5.2.4
 
-HLEMIST.KINO – RYCHLÝ NÁVOD (0.5.2; intro beta)
+HLEMIST.KINO – RYCHLÝ NÁVOD (0.5.2.4; intro beta)
 
 0. Instalace a aktualizace
 Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Samostatný ZIP nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před testem zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.
@@ -42,7 +42,7 @@ V běžném profilu otevřete seriál, seznam řad a kontextové menu konkrétn�
 Důležité: malé tlačítko nevyžaduje úpravu skinu. Běžný skin Kodi bez úprav značky HK nezobrazí. V resources/skin-integration/ je experimentální fragment pro vlastní skin odvozený z Estuary a volitelná klávesová zkratka F8; podrobný postup je v README-CS.txt. Doplněk sám skin ani klávesy nemění. Zkratku na TV je nutno přiřadit podle ovladače.
 Další epizoda: přibližně minutu před koncem (u kratších epizod později) se při dostupných metadatech zobrazí Ano/Ne. Ano ukončí aktuální video, označí je jako zhlédnuté (pouze při potvrzeném vlastním přehrávání) a otevře výběr zdroje dalšího dílu; doplněk nepouští zdroj automaticky. Ne ponechá aktuální video. Značky, tlačítko intra i nabídka další epizody jsou v dětském kině vypnuté. Vzhled malého tlačítka a funkčnost ovladače i vizuální integrace značek vyžadují reálné ověření na Kodi.
 
-Hodnocení po zhlédnutí na ČSFD: Nastavení → Přehrávání → Nabídnout hodnocení na ČSFD po zhlédnutí (lze vypnout). Po skončení filmu nebo dílu, pokud je znám bezpečný název pro hledání, může Kodi nabídnout QR kód. Naskenujte jej telefonem, vyberte správný titul a ohodnoťte jej na webu ČSFD ve vlastním účtu. HK nepřihlašuje uživatele a žádné hodnocení automaticky nezapisuje. U seriálu odkaz hledá seriál, epizodu lze vybrat na webu. Při potvrzení další epizody se nabídka hodnocení neotevírá; je dostupná později v Moje kino → Zhlédnuté filmy / epizody → kontextová nabídka Ohodnotit na ČSFD (QR). V dětském kině je tato funkce vypnutá.
+Po volbě Ano se otevře výběr zdroje dalšího dílu. Při prázdném výsledku lze hledání zopakovat nebo se vrátit na seznam dílů. QR hodnocení ČSFD zůstává pouze u filmů.
 
 7. Titulky
 V nastavení povolte externí titulky. U filmu s rozpoznaným cizím zvukem otevřete kontextové menu souboru (dlouhý stisk OK) → Přehrát s externími titulky. Běžné přehrání nevyhledává externí titulky a nečeká na dialog. Zrušení přípravy titulků nic nespouští; soubor lze spustit běžným způsobem. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT. Tato změna neprokazuje, že Kodi nemůže zamrznout z jiného důvodu.
@@ -384,3 +384,12 @@ V hlavní nabídce otevřete Stažené filmy a seriály / Offline. Pro uložení
 Úložiště: vyberte interní úložiště HK nebo existující USB složku, kam Android/Kodi skutečně zapisuje. Při ztrátě USB se položka neztratí, ale nelze ji přehrát; znovu připojte stejné úložiště. Přesun úložiště nemění dříve stažená videa. Přímý odkaz musí vést na konkrétní video (se známou délkou), nikoliv playlist, stránku nebo DRM. Nejsou podporovány provider účty, URL s přihlašovacími tokeny ani neověřené vzdálené disky.
 
 Offline knihovna je soukromá v běžném profilu; není dostupná z dětského profilu. Záloha profilů nezahrnuje offline videa ani jejich index. Pokud je chcete zálohovat, soukromě zkopírujte uložená data a index na vlastní disk. Nepoužívejte k neoprávněnému kopírování obsahu.
+
+ROZŠÍŘENÝ OFFLINE REŽIM – 0.5.2.1 RC
+Stahování se zařadí do trvalé soukromé fronty. Kodi lze dál používat. V menu Fronta stahování uvidíte stav, procenta, rychlost, velikost a odhad času, pokud jsou zjistitelné. Úlohy lze pozastavit, obnovit, zrušit a opakovat. Přenos se odkládá při přehrávání videa či hudby, změně profilu nebo ukončení Kodi. Po restartu se trvalá fronta bezpečně obnovuje. HTTP navázání používá pouze platný rozsah a ověřitelné validátory; pokud tento postup zdroj nepodporuje nebo se změní, obnoví se bezpečně od nuly. Zrušenou úlohu (zdroj je odstraněn) lze znovu ručně přidat.
+V kontextovém menu staženého videa můžete upravit název, rok, popis a přidat vlastní místní JPEG/PNG plakát do 3 MiB. Pozice přehrávání se ukládá odděleně v běžném profilu a při dalším spuštění lze zvolit pokračování či začátek. Není zapotřebí síť pro stažené video. Stažená videa, soukromý index, fronta, metadata a plakáty nejsou v běžné záloze profilů. Přímý odkaz nesmí obsahovat žádné tajemství, včetně tokenu v cestě; fronta ho potřebuje v soukromé evidenci jen do dokončení/zrušení. Žádné automatické stahování providerů ani DRM.
+
+
+RC 0.5.2.2 – oprava nabídky další epizody: opakovaný omezený pokus po chybě zobrazení a dočasném přerušení časového vzorku, spolehlivější zachování kontextu dílu v mezisložce/historii. Při skutečně posledním dílu nabídka správně nevzniká. Uložené offline video nepřechází automaticky na online další epizodu. Pomalé offline čtení častěji kontroluje pozastavení. Kandidát čeká na ověření Android TV.
+
+RC 0.5.2.3 – bezpečnější přechod po Ano, přímý výběr dalšího dílu; ověření Android TV čeká.

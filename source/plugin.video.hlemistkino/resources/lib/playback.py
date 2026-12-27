@@ -66,7 +66,7 @@ def find_progress(items, requested, src, same_source_only=False):
     return max(matches, key=lambda i: (number(i, "position") > 5, number(i, "updated"), number(i, "position")), default={})
 
 
-_EPISODE_FIELDS = ("section", "next_q", "next_name", "next_season", "next_episode",
+_EPISODE_FIELDS = ("section", "next_q", "next_name", "next_season", "next_episode", "next_status",
                    "show_tmdb_id", "tmdb_id", "show_name", "search_name", "show_year", "season", "episode")
 
 
