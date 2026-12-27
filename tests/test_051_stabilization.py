@@ -486,6 +486,27 @@ class GuideTests(unittest.TestCase):
             item["verified"]["audio"] = ["EN"]
             self.assertFalse(match(item, code.lower()+"_audio"))
 
+    def test_release_suffixes(self):
+        from resources.lib.providers import _matches_catalog_title as match
+        for suffix in ("1920x1080","Director's.Cut","Directors.Cut","3840x2160.Dolby.Vision"):
+            self.assertTrue(match("Deadpool.2.2018."+suffix+".CZ.mkv",["Deadpool 2"],"2018"))
+
+    def test_unknown_release_group(self):
+        from resources.lib import providers
+        settings = dict(fastshare_enabled="false",webshare_enabled="false")
+        row = dict(source="WebShare",ident="abc",name="Deadpool.2.2018.1080p.CZ.Novaskupina.mkv")
+        with patch.object(providers,"hellspy_search",return_value=[row]):
+            for show in (False,True):
+                rows, _, _ = providers.search_all("Deadpool 2 2018",settings,
+                    strict_titles=["Deadpool 2"],include_uncertain=show)
+                self.assertEqual([r.get("uncertain_movie") for r in rows],[True] if show else [])
+
+    def test_uncertain_rejects_conflicts(self):
+        from resources.lib.providers import _matches_catalog_title as match
+        for suffix in ("3.2018","2018.S01E02","2017.Team","2018.Trailer","2018.Sample",
+                       "2018.Bonus","2018.III","2018.Soundtrack","2018.2x01","2018.Jiny.Film"):
+            self.assertFalse(match("Deadpool.2."+suffix+".CZ.mkv",["Deadpool 2"],"2018",True),suffix)
+
     def test_part_files(self):
         from resources.lib.providers import _matches_catalog_title as match
         self.assertTrue(match("Mesto.1.cast.2010.CZ.mkv",["Město (1)"],"2010"))
@@ -497,13 +518,93 @@ class GuideTests(unittest.TestCase):
         from resources.lib import providers
         settings = dict(fastshare_enabled="false",webshare_enabled="false")
         hit = dict(name="City.2010.CZ.mkv")
-        with patch.object(providers,"hellspy_search",side_effect=[[dict(name="Mesto.2.mkv")],[hit]]) as search:
+        with patch.object(providers,"hellspy_search",side_effect=[[dict(name="Mesto.2.mkv")],[],[hit]]) as search:
             rows, _, _ = providers.search_all("Město 2010",settings,strict_titles=["Město","City"])
-            self.assertEqual([c[0][0] for c in search.call_args_list],["Město","City"])
+            self.assertEqual([c[0][0] for c in search.call_args_list],["Město","Město 2010","City"])
             self.assertEqual([r["name"] for r in rows],[hit["name"]])
         with patch.object(providers,"hellspy_search",return_value=[hit]) as search:
             providers.search_all("Město 2010",settings,strict_titles=["Město","City"])
-            search.assert_called_once()
+            self.assertEqual([c[0][0] for c in search.call_args_list],["Město","Město 2010"])
+
+    def test_reported_matrix_names(self):
+        from resources.lib.providers import _matches_catalog_title as match
+        for name in ("Matrix 1999 1080p CZ dabing mkv","Matrix.1999.CZDabing.mkv",
+                     "Matrix.1999.EXTENDED.CZ.mkv","Matrix 1999 Ultra HD CZ.mkv",
+                     "Matrix (1999) 1920x800 CZ.mkv","Matrix - The Matrix (1999) CZ.mkv"):
+            self.assertTrue(match(name,["Matrix","The Matrix"],"1999"),name)
+        for name in ("Matrix 2 1999","Matrix S01E01","Matrix 2003","Matrix Reloaded 2003"):
+            self.assertFalse(match(name,["Matrix","The Matrix"],"1999",True))
+
+    def test_reported_episode_names(self):
+        from resources.lib import providers as p
+        for show, code, name, aliases, region in (
+            ("Přátelé","S02E05","Přátelé - Friends S02E05 CZ Dabing 2160p.mkv",["Friends"],""),
+            ("Naruto","S03E16","Naruto CZ 03x16.avi",[],""),
+            ("The Office","S02E03","The.Office.US.S02E03.mkv",[],"us"),
+            ("Columbo","S01E04","01x04 - Columbo.mkv",[],"")):
+            self.assertTrue(p._series_filter(show+" "+code,aliases,region=region)(name), name)
+        self.assertTrue(p._episode_name_filter(["Columbo"],"Prázdný rám")("Columbo (Prázdný rám).mkv"))
+        for show, name in (("Naruto","Naruto Shippuden S03E16"),("Arabela","Arabela se vrací S03E16"),
+                           ("The Office","The Office US S03E16"),("Naruto","03x16 Naruto Shippuden.mkv")):
+            self.assertFalse(p._series_filter(show+" S03E16",[],region="gb")(name))
+
+    def test_absolute_requires_metadata(self):
+        from resources.lib import providers as p
+        seasons = [dict(season_number=i,episode_count=52) for i in [0,1,2]]
+        self.assertEqual(p.episode_offset(seasons[:2],3),0)
+        self.assertEqual(p.episode_offset(seasons,3),104)
+        with patch.object(p,"hellspy_search",side_effect=[[],[],[dict(name="Naruto 120.mkv"),dict(name="Naruto 121.mkv")]]) as search:
+            rows, _, _ = p.search_all("Naruto S03E16",dict(fastshare_enabled="false",webshare_enabled="false"),
+                                      series_titles=["Naruto"],absolute_episode=120)
+            self.assertEqual(search.call_args[0][0],"Naruto 120")
+            self.assertEqual([r["name"] for r in rows],["Naruto 120.mkv"])
+
+    def test_dub_filter(self):
+        from resources.lib.providers import language_tags
+        classify = fn("_lang_classes",dict(_track_codes=fn("_track_codes",{})))
+        for language in ("CZ","SK","EN"):
+            self.assertEqual("dub" in classify(dict(tags=language_tags("Film dabing "+language+".mkv"))),language!="EN")
+
+    def test_real_lock_exit(self):
+        import subprocess, tempfile, os
+        from resources.lib.news_lock import locked
+        with tempfile.TemporaryDirectory() as root:
+            path = pathlib.Path(root,"busy.lock")
+            path.mkdir()
+            os.utime(path,(1,1))
+            script = ("import os,sys;sys.path.insert(0,sys.argv[1]);from resources.lib.news_lock import locked;"
+                      "guard=locked(sys.argv[2]);os._exit(0 if guard.__enter__() else 1)")
+            subprocess.run([sys.executable,"-B","-c",script,str(ROOT),str(path)],check=True)
+            with locked(path) as first, locked(path) as second:
+                self.assertTrue(first)
+                self.assertFalse(second)
+
+    def test_movie_page_interruption(self):
+        from resources.lib import providers as p
+        rows = [dict(name="Film.mkv")]*50
+        with patch.object(p,"webshare_search",side_effect=[rows,OSError("offline")]):
+            self.assertEqual(p._webshare_paged("Film","token",2),rows)
+
+    def test_status_cache(self):
+        from resources.lib import maintenance as m
+        values = {}
+        window = types.SimpleNamespace(getProperty=lambda k:values.get(k,""),setProperty=values.__setitem__)
+        with patch.dict(sys.modules,xbmcgui=types.SimpleNamespace(Window=lambda n:window)), patch.object(
+                m.time,"monotonic",side_effect=[1,15,32]),patch.object(m.urllib.request,"urlopen",side_effect=OSError) as request:
+            self.assertFalse(m.is_paused())
+            self.assertFalse(m.is_paused())
+            self.assertFalse(m.is_paused())
+            self.assertEqual(request.call_count,2)
+
+    def test_movie_query_pages(self):
+        from resources.lib import providers as p
+        common = dict(source="WebShare",ident="one",name="Duna.2021.CZ.mkv")
+        with patch.object(p,"webshare_search",side_effect=[[common]*50,[common],[dict(common,ident="two")]]) as search:
+            rows, _, _ = p.search_all("Duna 2021",dict(webshare_token="t",fastshare_enabled="false",hellspy_enabled="false"),
+                                      strict_titles=["Duna"],include_uncertain=True)
+            self.assertEqual([(c.args[0],c.kwargs["offset"]) for c in search.call_args_list],
+                             [("Duna",0),("Duna",50),("Duna 2021",0)])
+            self.assertEqual([r["ident"] for r in rows],["one","two"])
 
     def test_hbo_direct(self):
         search, play = Mock(),Mock()

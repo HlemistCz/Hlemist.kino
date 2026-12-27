@@ -1426,9 +1426,9 @@ def _lang_classes(item):
     c = item.get("verified")
     tags = item.get("tags", [])
     out = set()
-    if (bool(_track_codes(c.get("audio")) & {"CZ", "SK"}) if c else any("dabing" in x for x in tags)):
+    if (bool(_track_codes(c.get("audio")) & {"CZ", "SK"}) if c and "audio" in c else any(x in ("CZ dabing", "SK dabing") for x in tags)):
         out.add("dub")
-    if (bool(_track_codes(c.get("subs")) & {"CZ", "SK"}) if c else any("tit." in x for x in tags)):
+    if (bool(_track_codes(c.get("subs")) & {"CZ", "SK"}) if c and "subs" in c else any(x in ("CZ tit.", "SK tit.") for x in tags)):
         out.add("sub")
     if item.get("czsk"):
         out.add("czsk")
@@ -1616,10 +1616,12 @@ def show_search(params):
     items, errors, note = search_all(
         params.get("q", ""), provider_settings,
         episode_title=params.get("episode_title", ""),
+        absolute_episode=params.get("absolute_episode", 0), region=params.get("region", ""),
         alias_loader=lambda: series_aliases(
             params.get("show_tmdb_id"), tmdb_key()),
         series_titles=[params.get("show_name"), params.get("search_name")] if params.get("section") == "series" else None,
         strict_titles=strict_titles or None,
+        include_uncertain=bool(strict_titles),
         strict_year=params.get("year", ""),
     )
     if params.get("sport_kind") in ("ufc", "oktagon") and params.get("sport_number", "").isdigit():
@@ -1639,7 +1641,7 @@ def show_search(params):
         item["verified"] = c
         item["czsk"] = bool((_track_codes(c.get("audio")) | _track_codes(c.get("subs"))) & {"CZ", "SK"}) if c else any(x.startswith(("CZ", "SK")) for x in item.get("tags", []))
         item["classes"] = sorted(_lang_classes(item))
-    remember_language_news(params, items)
+    remember_language_news(params, [i for i in items if not i.get("uncertain_movie")])
     news_lang = params.get("news_lang", "")
     if news_lang in _NEWS_LANG:
         had_files = bool(items)
@@ -1709,7 +1711,7 @@ def show_search(params):
             return (-size, -qrank, cz_rank)
         # Recommended: Czech/Slovak availability first, then resolution, HDR and audio.
         return (cz_rank, -qrank, -actual_pixels, -hdr_rank, -audio_rank, -size)
-    items = sorted(items, key=lambda item: (_sort_key(item), str(item.get("name") or "").casefold()))
+    items = sorted(items, key=lambda item: (bool(item.get("uncertain_movie")), _sort_key(item), str(item.get("name") or "").casefold()))
     if total:
         sort_labels = {"recommended": "Doporučené", "resolution": "Nejvyšší rozlišení",
                        "audio": "Nejlepší zvuk", "smallest": "Nejmenší soubor", "largest": "Největší soubor"}
@@ -1720,6 +1722,9 @@ def show_search(params):
         xbmcplugin.addDirectoryItem(HANDLE, url_for(**filter_params), xbmcgui.ListItem(label="[COLOR FF01B4E4]" + label + "[/COLOR]"), True)
     if not items and params.get("section") == "movies" and not params.get("sport_kind") and (total or news_lang not in _NEWS_LANG):
         movie_empty_info(total, note, hidden)
+        if strict_titles and not total:
+            add_folder("Hledat bez filtru názvu a roku", action="search", section="movies",
+                       files="1", q=params.get("title") or params.get("q",""), strict="0")
     if not items and params.get("section") == "series" and params.get("files") == "1":
         episode_choices(params)
     if params.get("sport_kind") and not items:
@@ -1748,7 +1753,7 @@ def show_search(params):
     for item in items:
         tags = item.get("tags", [])
         c = item.get("verified")
-        badge = []
+        badge = ["Možná shoda"] if item.get("uncertain_movie") else []
         if item.get("quality"):
             badge.append(item["quality"])
         release_meta = item.get("release_meta") or {}
@@ -2210,6 +2215,7 @@ def show_tv_episodes(params):
     # move to episode 1 of the next regular season (specials are skipped).
     next_season_number = None
     seasons_known = False
+    show_meta = {}
     try:
         show_meta = get_tv_show(tmdb_id, tmdb_key())
         later = sorted(int(x.get("season_number") or 0) for x in (show_meta.get("seasons") or [])
@@ -2226,6 +2232,11 @@ def show_tv_episodes(params):
         cz_titles = serialzone_mod.episode_titles(show_meta, get_imdb_id("tv", tmdb_id, tmdb_key()), xbmcvfs.translatePath(ADDON.getAddonInfo("profile")))
     except Exception:
         pass
+    from resources.lib.providers import episode_offset
+    show_meta = show_meta if isinstance(show_meta, dict) else {}
+    countries = show_meta.get("origin_country") or []
+    region = str(countries[0]).lower() if isinstance(countries, list) and len(countries) == 1 else ""
+    offset = episode_offset(show_meta.get("seasons"), season_number)
     counts = _season_episode_file_counts(search_name, season_number, tmdb_id)
     states = viewing_index(load_completed(), load_progress())
     for episode_index, episode in enumerate(episodes):
@@ -2290,6 +2301,7 @@ def show_tv_episodes(params):
                     name="%s – %02d×%02d %s" % (show_name, season_number, number, title),
                     show_tmdb_id=tmdb_id, show_name=show_name, search_name=search_name, show_year=params.get("show_year", ""),
                     season=season_number, episode=number, episode_title=title,
+                    region=region, absolute_episode=offset + number if offset and number > 0 else 0,
                     next_season=next_season, next_episode=next_episode,
                     next_q=next_q, next_name=next_name,
                     next_status="known" if next_q else ("none" if seasons_known else "unknown")),
@@ -2448,12 +2460,14 @@ def sport_numbers(params):
     if kind not in ("ufc", "oktagon"):
         kind = "ufc"
     prefix, maximum, minimum = ("UFC", 320, 1) if kind == "ufc" else ("OKTAGON", 80, 1)
+    anchor = _page_number(params.get("anchor"), maximum)
+    maximum = min(anchor, 9999)
     page = _page_number(params.get("page", "0"), 0)
     size = 30
     first = maximum - page * size
     if first < minimum:
         add_info("Konec seznamu", "Další čísla nejsou v této testovací nabídce.")
-        add_folder("« Předchozí strana", action="sport_numbers", kind=kind, page=str((maximum - minimum) // size))
+        add_folder("« Předchozí strana", action="sport_numbers", kind=kind, anchor=str(maximum), page=str((maximum - minimum) // size))
         add_folder("⌂ Návrat do menu", action="home")
         return
     last = max(minimum, first - size + 1)
@@ -2461,9 +2475,12 @@ def sport_numbers(params):
         query = "%s %s" % (prefix, number)
         add_folder(query, action="search", q=query, section="movies", sport_kind=kind, sport_number=str(number))
     if page > 0:
-        add_folder("« Předchozí strana", action="sport_numbers", kind=kind, page=str(page - 1))
+        add_folder("« Předchozí strana", action="sport_numbers", kind=kind, anchor=str(maximum), page=str(page - 1))
     if last > minimum:
-        add_folder("Dalších 30 turnajů", action="sport_numbers", kind=kind, page=str(page + 1))
+        add_folder("Dalších 30 turnajů", action="sport_numbers", kind=kind, anchor=str(maximum), page=str(page + 1))
+    if page == 0 and maximum < 9999:
+        add_folder("Vyšší čísla %d–%d · hledat podle čísla" % (maximum+1,min(9999,maximum+size)),
+                   action="sport_numbers", kind=kind, anchor=str(min(9999,maximum+size)), page="0")
     add_folder("Vyhledat jiný název nebo číslo", action="sport_prompt", kind=kind)
     add_folder("⌂ Návrat do menu", action="home")
 

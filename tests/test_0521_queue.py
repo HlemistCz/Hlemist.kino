@@ -297,6 +297,32 @@ class QueueTests(unittest.TestCase):
             self.queue.work_once()
         self.complete(j)
 
+    def test_six_interruptions_with_progress(self):
+        job = self.enqueue(URL)
+        http = Opener([Response(data=VIDEO[:128],size=len(VIDEO))])
+        for offset in range(128,768,128):
+            http.responses.append(Response(VIDEO[offset:offset+128],status=206,size=len(VIDEO)-offset,
+                range_header=f"bytes {offset}-{len(VIDEO)-1}/{len(VIDEO)}"))
+        http.responses.append(Response(VIDEO[768:],status=206,range_header=f"bytes 768-{len(VIDEO)-1}/{len(VIDEO)}"))
+        with patch.object(mod.urllib.request,"build_opener",return_value=http):
+            for attempt in range(7):
+                with patch.object(mod.time,"time",return_value=2000000000+attempt*600):
+                    self.queue.work_once()
+                if attempt < 6:
+                    self.assertEqual(self.state()["state"],"retry")
+                    self.assertEqual(self.state()["done"],128*(attempt+1))
+        self.complete(job)
+
+    def test_nonresumable_stalls_stop(self):
+        self.enqueue(URL)
+        http = Opener([Response(data=VIDEO[:128],size=len(VIDEO),etag=None) for _ in range(5)])
+        with patch.object(mod.urllib.request,"build_opener",return_value=http):
+            for attempt in range(5):
+                with patch.object(mod.time,"time",return_value=2000000000+attempt*600):
+                    self.queue.work_once()
+                self.assertTrue(self.state()["restart_only"])
+        self.assertEqual(self.state()["state"],"failed")
+
     def test_truncated_response_retry(self):
         j=self.enqueue(URL)
         http=Opener([Response(data=VIDEO[:128],size=len(VIDEO))])

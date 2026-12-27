@@ -609,7 +609,12 @@ def split_year(term):
 def _webshare_paged(q, token, pages):
     out = []
     for p in range(max(1, pages)):
-        part = webshare_search(q, token, offset=p * WEBSHARE_PAGE)
+        try:
+            part = webshare_search(q, token, offset=p * WEBSHARE_PAGE)
+        except Exception:
+            if out:
+                break  # Keep a successful page when a later one is unavailable.
+            raise
         out.extend(part)
         if len(part) < WEBSHARE_PAGE:
             break
@@ -653,7 +658,7 @@ def _movie_key(value):
     return re.sub(r"\b([0-9]{1,2}) cast\b", r"\1", _title_key(value))
 
 
-def _matches_catalog_title(filename, titles, year=""):
+def _matches_catalog_title(filename, titles, year="", allow_uncertain=False):
     """Match a catalogue title at the meaningful end of a provider filename.
 
     Keep explicitly labelled recorded theatre performances, but reject incidental
@@ -681,20 +686,36 @@ def _matches_catalog_title(filename, titles, year=""):
     core = _movie_key(stem)
     # Match the title first. Preserve words and sequel numbers inside it.
     theatre = re.search(r"\b(divadlo|j cimrman|jary cimrman|cimrman|divadelni|predstaveni)\b", core)
-    for title in titles or ():
-        key = _movie_key(title)
+    keys = sorted({_movie_key(t) for t in (titles or ()) if t}, key=len, reverse=True)
+    for key in keys:
         if not key:
             continue
         found = re.search(r"\b" + re.escape(key) + r"\b", core)
         if not found or (found.start() and not (theatre and theatre.end() <= found.start())):
             continue
         suffix = core[found.end():].strip()
+        for other in keys:
+            if other and other != key and (suffix == other or suffix.startswith(other + " ")):
+                suffix = suffix[len(other):].strip()
+                break
+        suffix = re.sub(r"\b(?:[1-9]\d{2,3}x[1-9]\d{2,3})\b", " hd ", suffix)
+        suffix = re.sub(r"\b(?:ultra hd|director s cut|directors cut|extended edition|extended cut|final cut|dolby vision|dolby atmos)\b", " ", suffix)
         years = set(re.findall(r"\b(?:19|20)\d{2}\b", suffix))
         if years and (len(years) > 1 or (year and years != {str(year)})):
             continue
         suffix = re.sub(r"\b(?:19|20)\d{2}\b", " ", suffix)
         suffix = re.sub(r"\b(?:web dl|blu ray|full hd|h 26[45]|[57] 1|10 bit|dts hd ma|ddp[57] 1)\b", " ", suffix)
-        if all(token in _RELEASE_TAGS for token in suffix.split()):
+        suffix = re.sub(r"\b(?:mkv|mp4|avi|mov|wmv|ts|m2ts|mpg|mpeg)\s*$", "", suffix)
+        unknown = [word for word in suffix.split() if word not in _RELEASE_TAGS]
+        if not unknown:
+            return True
+        # A single release label is only a candidate, never a confirmed match.
+        if (allow_uncertain and len(unknown) == 1 and len(key.replace(" ", "")) >= 4
+                and (years or any(word in _RELEASE_TAGS for word in suffix.split()))
+                and re.fullmatch(r"[a-z]{3,24}", unknown[0])
+                and unknown[0] not in {"trailer", "teaser", "bonus", "ukazka", "soundtrack",
+                                       "sample", "preview", "extras", "serial", "epizoda",
+                                       "part", "dil", "cast", "iii", "vii", "viii", "xii"}):
             return True
     return False
 
@@ -702,7 +723,7 @@ def _matches_catalog_title(filename, titles, year=""):
 _RELEASE_TAGS = frozenset("""
 480p 576p 720p 1080p 1080i 2160p 4k uhd fhd fullhd hd hdr hdr10 dv
 webdl webrip hdtv dvdrip brrip bdrip bluray remux x264 x265 hevc h264 h265 avc av1 10bit
-cz cze cs sk en eng dab czdab skdab dabing tit titulky aac dts ac3 mh atmos ddp truehd eac3
+cz cze cs sk en eng dab czdab skdab czdabing skdabing extended dabing tit titulky aac dts ac3 mh atmos ddp truehd eac3
 """.split())
 
 
@@ -711,26 +732,65 @@ def _series_key(text):
     return re.sub(r"[\W_]+", " ", "".join(c for c in text if not unicodedata.combining(c))).strip()
 
 
-def _series_filter(term, titles):
+def episode_offset(seasons, season):
+    """Only count complete, unambiguous regular seasons before this one."""
+    if not 1 < season <= 999:
+        return 0
+    counts = {}
+    for row in seasons or ():
+        if not isinstance(row, dict):
+            return 0
+        n, count = row.get("season_number"), row.get("episode_count")
+        if type(n) is not int or not 0 < n < season:
+            continue
+        if n in counts or type(count) is not int or count < 1:
+            return 0
+        counts[n] = count
+    return sum(counts.values()) if len(counts) == season - 1 else 0
+
+
+def _series_filter(term, titles, absolute=0, region=""):
     query = _series_key(term)
     marker = re.search(r" s(\d{1,3})(?: *e(\d{1,4}))?$", query)
     base = query[:marker.start()] if marker else query
     aliases = {_series_key(t) for t in titles} | {base}
     aliases.discard("")
+    code_pattern = r"\b(?:s(\d+) *e|(\d{1,2}) *x) *(\d+)(?:v\d+)?\b"
+    def strip_labels(tail, title):
+        for alias in sorted(aliases, key=len, reverse=True):
+            if alias != title and tail.startswith(alias + " "):
+                tail = tail[len(alias):].strip()
+                break
+        return re.sub(r"^(?:(?:cz|sk|en|dabing|dab|tit|titulky|hd|fullhd|720p|1080p|2160p) +){1,4}", "", tail)
 
     def matches(name):
         # Keep fractional episode markers distinct from whole episodes.
         name = re.sub(r"(?i)(\d)[.,](\d{1,2})(?=$|[\W_])(?![.,]\d\b)", r"\1fraction\2", name or "")
         key = _series_key(re.sub(r"^(?:\s*\[[^]]+\]\s*)+", "", name or ""))
+        leading = re.match(code_pattern, key)
+        if marker and leading:
+            rest = key[leading.end():].strip()
+            for alias in sorted(aliases, key=len, reverse=True):
+                if rest == alias or rest.startswith(alias + " "):
+                    tail = rest[len(alias):].strip()
+                    if not tail or all(t in _RELEASE_TAGS or t in ("mkv","mp4","avi","ts") for t in tail.split()):
+                        key = alias + " " + leading[0] + " " + tail
+                        break
         for title in aliases:
             if not (key + " ").startswith(title + " "):
                 continue
             if not marker:
                 return True
             tail = re.sub(r"^(?:19|20)\d\d ", "", key[len(title):].strip())
+            tail = strip_labels(tail, title)
+            if region and re.fullmatch("[a-z]{2}", region) and tail.startswith(region + " "):
+                tail = tail[3:]
             season, episode = int(marker[1]), int(marker[2] or 0)
             tail = re.sub(r"^(?:season|serie|series) *(\d+) *(?:episode|ep) *", r"s\1e", tail)
-            explicit = r"\b(?:s(\d+) *e|(\d{1,2}) *x) *(\d+)(?:v\d+)?\b"
+            if absolute and season > 1 and episode and re.fullmatch(
+                    r"0*%d(?:v\d+)?(?: (?:cz|sk|en|dabing|tit|hd|720p|1080p|2160p|mkv|avi|mp4))*" % absolute, tail):
+                return True
+            explicit = code_pattern
             codes = list(re.finditer(explicit, tail))
             if any(int(c[1] or c[2]) != season or
                    (marker[2] and int(c[3]) != episode) for c in codes):
@@ -762,7 +822,7 @@ def _episode_name_filter(shows, title):
 
 
 def search_all(term, settings, pages=1, strict_titles=None, strict_year="", series_titles=None, alias_loader=None,
-               episode_title=""):
+               episode_title="", include_uncertain=False, absolute_episode=0, region=""):
     """Return (results, errors, note). note is a short Czech message about year filtering or ''.
     pages > 1 lets WebShare return more than one page (used for counting a whole season).
     strict_titles enables exact catalog-title matching for TMDb-selected movies; ordinary
@@ -773,7 +833,8 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
     if settings.get("fastshare_enabled", "true") == "true":
         providers.append(("FastShare", lambda q: fastshare_search(q, settings.get("fastshare_user", ""), settings.get("fastshare_pass", ""))))
     if settings.get("webshare_enabled", "true") == "true":
-        providers.append(("WebShare", lambda q: _webshare_search_authenticated(q, settings, pages)))
+        depth = max(pages, 2) if strict_titles and include_uncertain else pages
+        providers.append(("WebShare", lambda q: _webshare_search_authenticated(q, settings, depth)))
     if settings.get("hellspy_enabled", "true") == "true":
         providers.append(("HellSpy", lambda q: hellspy_search(q, limit=40, offset=0)))
     # Independent providers run concurrently; collect in original order for stable results.
@@ -793,9 +854,13 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
                     errors.append("%s: %s" % (name, safe_error(exc)))
 
     collect(query)
+    movie_year = str(strict_year or year or "")
+    if strict_titles and re.fullmatch(r"(?:19|20)[0-9]{2}", movie_year) and len(failed) < len(providers):
+        collect(query + " " + movie_year)
     note = ""
     if series_titles is not None:
-        matches = _series_filter(term, series_titles)
+        absolute = int(absolute_episode) if re.fullmatch(r"[1-9][0-9]{0,3}", str(absolute_episode)) else 0
+        matches = _series_filter(term, series_titles, absolute, region)
         def need_more():
             return len(failed) < len(providers) and not any(
                 matches(r.get("name")) and not r.get("protected")
@@ -804,7 +869,7 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
         episode = re.fullmatch(r"(.+) (S(\d{1,3})E(\d{1,4}))", term, re.I)
         if episode and need_more():
             title, code, season, number = episode.groups()
-            # Never drop season information after season one.
+            # Use explicit numbering before any computed absolute number.
             alternate = number if int(season) == 1 else "%dx%02d" % (int(season), int(number))
             collect(title + " " + alternate)
             if need_more():
@@ -817,10 +882,12 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
                 if not alias and alias_loader:
                     alias = choose_alias(alias_loader())
                 if alias:
-                    matches = _series_filter(term, list(series_titles) + [alias])
+                    matches = _series_filter(term, list(series_titles) + [alias], absolute, region)
                     if need_more():
                         collect(alias + " " + (number if int(season) == 1 else code))
-        if episode and episode_title and need_more():
+        if episode and absolute and int(episode[3]) > 1 and need_more():
+            collect(episode[1] + " " + str(absolute))
+        if episode and episode_title:
             by_name = _episode_name_filter(series_titles, episode_title)
             if by_name:
                 by_code = matches
@@ -838,13 +905,20 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
                     and _matches_catalog_title(row.get("name", ""), strict_titles, strict_year or year))
 
         if len(failed) < len(providers) and not any(map(usable_movie, results)):
-            # One extra request at most per healthy provider. Prefer the original title.
+            # Try one distinct localized/original title after the two local queries.
             alternate = next((title for title in strict_titles if _title_key(title)
                               and _title_key(title) != _title_key(query)), None)
             if alternate:
                 collect(alternate)
         before = len(results)
-        results = [r for r in results if _matches_catalog_title(r.get("name", ""), strict_titles, strict_year or year)]
+        selected = []
+        for row in results:
+            args = row.get("name", ""), strict_titles, strict_year or year
+            if _matches_catalog_title(*args):
+                selected.append(row)
+            elif include_uncertain and _matches_catalog_title(*args, allow_uncertain=True):
+                selected.append(dict(row, uncertain_movie=True))
+        results = selected
         removed = before - len(results)
         if removed:
             note = "Vyřazeno %d nesouvisejících výsledků podle názvu a roku." % removed

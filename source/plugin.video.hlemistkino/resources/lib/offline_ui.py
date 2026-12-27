@@ -191,6 +191,8 @@ class OfflineUI:
         if isinstance(eta,(int,float)) and eta >= 0 and speed > 0:
             m,sec=divmod(int(eta),60)
             extra+=" · zbývá %d:%02d" % (m,sec)
+        if job.get("restart_only") and job.get("state") not in ("completed", "cancelled"):
+            extra += " · Po přerušení se bude stahovat od začátku"
         return "%s · %s · %s%s" % (state,pct,size,extra)
 
     def jobs(self):

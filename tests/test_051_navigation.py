@@ -42,6 +42,20 @@ class NavigationTests(unittest.TestCase):
         self.assertEqual([q["page"] for q in nav], ["0","2"])
         self.assertEqual(folders[-1][1], {"action":"home"})
 
+    def test_sport_higher_numbers(self):
+        for kind, last in (("ufc",320),("oktagon",80)):
+            folders.clear()
+            ns["sport_numbers"]({"kind":kind})
+            higher = next(q for label,q in folders if label.startswith("Vyšší čísla"))
+            folders.clear()
+            ns["sport_numbers"](higher)
+            numbers = [int(q["sport_number"]) for _,q in folders if "sport_number" in q]
+            self.assertEqual(numbers,list(range(last+30,last,-1)))
+            older = next(q for label,q in folders if label.startswith("Dalších"))
+            folders.clear()
+            ns["sport_numbers"](older)
+            self.assertEqual(folders[0][1]["sport_number"],str(last))
+
     def test_sport_last_page(self):
         ns["sport_numbers"]({"kind":"oktagon","page":"2"})
         nav = [q for _,q in folders if q.get("action")=="sport_numbers"]

@@ -1,4 +1,6 @@
-# Offline sledování v Hlemist.kino 0.5.2.18
+# Offline sledování v Hlemist.kino 0.5.2.19
+
+Fronta upozorní, pokud server neposkytne údaje potřebné k bezpečné obnově. Po přerušení pak HK začne od začátku. Po pěti pokusech bez obnovitelného pokroku se úloha zastaví.
 
 **Používejte jen vlastní soubory nebo obsah, k jehož kopírování a offline sledování máte skutečné oprávnění.** Předplatné či přístup ke streamu sám o sobě takové oprávnění nezaručuje.
 

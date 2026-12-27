@@ -377,6 +377,7 @@ class OfflineQueue:
     def _public(self, j):
         public = {k: j[k] for k in ("id","state","done","total","speed","eta","title","kind","error","series_title","season","episode")}
         public["percent"] = int(j["done"] * 100 // j["total"]) if j["total"] else 0
+        public["restart_only"] = bool(j["total"] and "://" in (j["source"] or "") and not j["validator"])
         return public
 
     @staticmethod
@@ -719,6 +720,7 @@ class OfflineQueue:
                 job.update(state="running",error="",speed=0,eta=None,updated=now)
                 self._save(data)
             identifier = job["id"]
+            start_done = job["done"]
             try:
                 self._run(job, should_pause)
             except _Interrupted:
@@ -730,10 +732,13 @@ class OfflineQueue:
                 # queue failures deliberately generic and do not expose paths.
                 j = self._current(identifier)
                 if j and j["state"] == "running":
-                    retries = j["retries"]+1
+                    # Count consecutive stalls only. Replaying a first chunk
+                    # after a non-resumable restart is not durable progress.
+                    advanced = j["done"] > start_done and (j["validator"] or j["local_identity"])
+                    retries = 0 if advanced else j["retries"] + 1
                     state = "failed" if retries >= MAX_RETRIES else "retry"
                     self._transition(identifier, ("running",), state, retries=retries,
-                                     retry_at=int(time.time())+min(300,5*(2**(retries-1))),
+                                     retry_at=int(time.time())+min(300,5*(2**max(0,retries-1))),
                                      error="Přenos nebo úložiště není dostupné. Zkuste pokračovat později.")
             except Exception:
                 # Malformed external replies must not crash the Kodi service
