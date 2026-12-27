@@ -36,8 +36,12 @@ def toggle(directory):
 
 def _rpc(kodi, method, **params):
     request = dict(jsonrpc="2.0", id=1, method=method, params=params)
-    reply = json.loads(kodi.executeJSONRPC(json.dumps(request)))
-    if "error" in reply or "result" not in reply:
+    try:
+        reply = json.loads(kodi.executeJSONRPC(json.dumps(request)))
+    except (ValueError,TypeError):
+        raise OfflineError("Nečitelná odpověď knihovny Kodi.") from None
+    if (not isinstance(reply,dict) or "error" in reply or "result" not in reply
+            or (method != "VideoLibrary.Scan" and not isinstance(reply["result"],dict))):
         raise OfflineError("Kodi neodpovědělo na požadavek knihovny.")
     return reply["result"]
 
@@ -76,15 +80,26 @@ def _indexed(kodi, group, base, current):
     start = 0
     while current():
         result = _rpc(kodi, method, properties=["file"], limits=dict(start=start, end=start+250))
-        for item in result.get(key) or []:
-            path = item.get("file") or ""
+        entries = result.get(key, [])
+        if not isinstance(entries,list):
+            raise OfflineError("Neúplná odpověď knihovny Kodi.")
+        for item in entries:
+            if not isinstance(item,dict) or not isinstance(item.get("file"),str):
+                raise OfflineError("Neplatná cesta v odpovědi knihovny Kodi.")
+            path = item["file"]
             if path.lower().endswith(".strm"):
                 expected.discard(normalize(path))
         if not expected:
             return True
-        limits = result.get("limits") or {}
-        end = limits.get("end", 0)
-        if end <= start or end >= limits.get("total", 0):
+        if "limits" not in result:
+            break
+        limits = result["limits"]
+        if not isinstance(limits,dict) or any(type(limits.get(k)) is not int for k in ("end","total")):
+            raise OfflineError("Chybí stránkování knihovny Kodi.")
+        end, total = limits["end"], limits["total"]
+        if end < start or end > total or (end == start and total > start):
+            raise OfflineError("Stránkování knihovny Kodi se zastavilo.")
+        if end == total:
             break
         start = end
     return False

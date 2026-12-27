@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.5.2.19" provider-name="Hlemist">
+<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.5.2.20" provider-name="Hlemist">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
@@ -22,6 +22,6 @@
     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
     <website>https://github.com/HlemistCz/Hlemist.kino</website>
     <source>https://github.com/HlemistCz/Hlemist.kino</source>
-    <news>Filmy se hledají s rokem i bez něj. HK rozpozná více zápisů názvů a epizod. Systém uvolní zámky po ukončení procesu. Při obnovitelném stahování se počítají výpadky bez pokroku.</news>
+    <news>Jazykové novinky používají stejné hledání dílů jako katalog. HK odlišuje odhad dabingu od ověřené stopy a při vypnutých zdrojích nabízí nastavení. Při výpadku zápisu TV programu zobrazí načtená data.</news>
   </extension>
 </addon>

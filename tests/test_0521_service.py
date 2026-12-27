@@ -284,10 +284,26 @@ class ServiceTests(unittest.TestCase):
         self.sync()
         self.assertEqual(self.scans,self.sources[:1])
 
+    def test_bad_library_response_never_requests_scan(self):
+        """Malformed responses do not trigger a scan or mark files indexed."""
+        self.setup_auto()
+        auto_export.toggle(self.root)
+        rpc=self.kodi.executeJSONRPC.side_effect
+        for broken in ("{", "null", '{"result":null}', '{"result":{"movies":[null]}}',
+                       '{"result":{"limits":{"end":0,"total":2}}}'):
+            self.kodi.executeJSONRPC.side_effect=lambda raw: broken if "VideoLibrary.GetMovies" in raw else rpc(raw)
+            with self.assertRaises(auto_export.OfflineError):
+                self.sync()
+            self.assertFalse(self.scans)
+            self.assertFalse(list(self.root.glob("*.verified-v2.stamp")))
+        self.kodi.executeJSONRPC.side_effect=rpc
+        self.sync()
+        self.assertEqual(self.scans,self.sources[:1])
+
     def test_only_native_kodi_dependency(self):
         import xml.etree.ElementTree as ET
         root=ET.parse(ROOT/"addon.xml").getroot()
-        self.assertEqual(root.get("version"),"0.5.2.19")
+        self.assertEqual(root.get("version"),"0.5.2.20")
         self.assertEqual([x.get("addon") for x in root.findall("./requires/import")],["xbmc.python"])
 
     def test_service_run_defers_repository_refresh_during_transfer(self):

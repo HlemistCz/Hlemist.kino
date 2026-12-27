@@ -60,15 +60,17 @@ def main():
             run = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  text=True, timeout=120)
             (args.out / (suite.stem + ".log")).write_text(run.stdout, encoding="utf-8")
-            cases = re.findall(r"^(test\w+) \(([^)]+)\).*?\.\.\. (ok|FAIL|ERROR|skipped.*)$", run.stdout, re.M)
+            cases = re.findall(r"^(test\w+) \(([^)]+)\)(?:\n)?[^\n]*?\.\.\. (ok|FAIL|ERROR|skipped.*)$", run.stdout, re.M)
             count = re.search(r"Ran (\d+) tests?", run.stdout)
             if not cases or not count or len(cases) != int(count[1]) or (run.returncode and all(c[2]=="ok" for c in cases)):
                 print(suite.name, "Incomplete report", len(cases), count and count[1],run.stdout[-350:])
                 failed += 1
+            descriptions = {node.name:ast.get_docstring(node) for node in ast.walk(ast.parse(suite.read_bytes()))
+                            if isinstance(node,ast.FunctionDef) and node.name.startswith("test_")}
             for name, cls, result in cases:
                 test_id = suite.stem + "." + cls.replace("__main__.", "").split(".")[0] + "." + name
-                csvout.writerow([test_id, "python -B tests/" + suite.name + " <plugin> -v / " + name,
-                                 "Všechny kontroly v " + name + " projdou", result,
+                csvout.writerow([test_id, "python -B tests/" + suite.name + " <plugin> -v (" + name + ")",
+                                 descriptions.get(name) or "Ověřit " + name[5:].replace("_"," "), result,
                                  "PASS" if result == "ok" else "NEPROVEDENO" if result.startswith("skipped") else "FAIL"])
                 passed += result == "ok"
                 failed += result != "ok"

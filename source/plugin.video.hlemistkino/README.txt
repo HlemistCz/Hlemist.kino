@@ -1,4 +1,4 @@
-HLEMIST.KINO 0.5.2.19 – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.5.2.20 – RYCHLÝ NÁVOD
 
 V nabídce Stažené filmy a seriály / Offline zvol Exportovat do knihovny Kodi. HK vytvoří odkazy STRM a popisy NFO dostupných videí bez kopírování videí.
 
@@ -23,6 +23,8 @@ Při neúspěšném hledání filmu HK zkusí ještě jeden alternativní název
 U filmu z katalogu může HK projít až dvě stránky Webshare na dotaz. Výsledky označené „Možná shoda“ najdeš na konci. Při prázdném výběru zkus „Hledat bez filtru názvu a roku“. U seriálů HK odvodí průběžné číslo z dostupných počtů epizod předchozích řad. Ve sportu otevřeš další blok přes „Vyšší čísla“. Jde o hledání podle čísla, nikoli potvrzení konání turnaje.
 
 Fronta upozorní, pokud server neposkytne údaje potřebné k bezpečné obnově. Po přerušení pak HK začne od začátku. Po pěti pokusech bez obnovitelného pokroku se úloha zastaví.
+
+Jazykové novinky používají stejné hledání dílů jako katalog. HK odlišuje odhad dabingu od ověřené stopy a při vypnutých zdrojích nabízí nastavení. Při výpadku zápisu TV programu zobrazí načtená data.
 
 TV program bez PVR nabízí české, slovenské a tematické stanice. Zvol skupinu, den a stanici nebo přehled Právě běží či Večer od 20:00. Časy a názvy pořadů se načítají z TV programu iDNES.cz do zařízení s hodinovou platností. Dostupnost se liší podle dne a stanice. Pro zpětné přehrání vyber stanici označenou TV služba Kodi.
 

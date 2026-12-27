@@ -653,7 +653,7 @@ def _title_key(value):
     """Normalize a title for strict, accent-insensitive matching in provider filenames."""
     value = unicodedata.normalize("NFKD", str(value or ""))
     value = "".join(ch for ch in value if not unicodedata.combining(ch)).lower()
-    value = re.sub(r"[^a-z0-9]+", " ", value)
+    value = re.sub(r"[\W_]+", " ", value)
     return re.sub(r"\s+", " ", value).strip()
 
 
