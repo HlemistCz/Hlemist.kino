@@ -1,0 +1,57 @@
+name: Stage opt-in HK 0.5.2.3 RC ZIP
+on:
+  push:
+    branches: ['feature/0.5.2-offline']
+    paths: ['.github/workflows/stage-rc-0523.yml']
+permissions:
+  contents: write
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/feature/0.5.2-offline'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 83bf6141258041469d05b1bdcb76a6a4005e7b8a
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: c1ce8a7925fb6890aa435875f25c823ee02852f4
+          path: staged
+      - name: Build only the opt-in manual candidate
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, pathlib, xml.etree.ElementTree as ET, zipfile
+          root = pathlib.Path('candidate/source/plugin.video.hlemistkino')
+          manifest = ET.parse(root/'addon.xml').getroot()
+          assert manifest.attrib['id']=='plugin.video.hlemistkino'
+          assert manifest.attrib['version']=='0.5.2.3'
+          out=pathlib.Path('staged/docs/rc')
+          out.mkdir()
+          target=out/'plugin.video.hlemistkino-0.5.2.3.zip'
+          with zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED) as z:
+              for f in sorted(root.rglob('*')):
+                  if f.is_file() and not any(p in ('.git','__pycache__') for p in f.parts):
+                      z.write(f,pathlib.Path('plugin.video.hlemistkino')/f.relative_to(root))
+          with zipfile.ZipFile(target) as z:
+              assert z.testzip() is None
+              rows=[n+' '+hashlib.sha256(z.read(n)).hexdigest() for n in sorted(z.namelist())]
+              assert len(rows)==187
+              assert hashlib.sha256(('\n'.join(rows)+'\n').encode()).hexdigest()=='474686a7cbc74923bca9b83939d5e7c45a8a989384ed34bed1dc5cf58a5e25ac'
+          (out/'SHA256-0523.txt').write_text(hashlib.sha256(target.read_bytes()).hexdigest()+'  '+target.name+'\n')
+          (out/'index.html').write_text('<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>Hlemist.kino RC – ruční test</title></head>\n<body><h1>Hlemist.kino 0.5.2.3 RC</h1><p>Pouze ruční test; nejde o stabilní vydání ani automatickou aktualizaci. Před instalací zálohujte data.</p><pre>\n<a href="'+target.name+'">'+target.name+'</a>    '+str(target.stat().st_size)+' B\n<a href="SHA256-0523.txt">SHA256-0523.txt</a>\n</pre></body></html>\n',encoding='utf-8')
+          PY
+      - name: Stage isolated files without publishing to main
+        working-directory: staged
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/rc
+          git diff --cached --name-only
+          test "$(git diff --cached --name-only | wc -l)" = 3
+          test "$(git diff --cached --name-only | grep -c '^docs/rc/')" = 3
+          git commit -m "Stage 0.5.2.3 RC for manual TV installation"
+          git push origin HEAD:refs/heads/staging/rc-0.5.2.3
