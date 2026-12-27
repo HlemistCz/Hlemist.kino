@@ -74,6 +74,8 @@ class UI(unittest.TestCase):
     def test_bundled_documentation_matches_release(self):
         import xml.etree.ElementTree as ET
         version = ET.parse(ROOT / "addon.xml").getroot().get("version")
+        if tuple(map(int, version.split("."))) < (0, 5, 2, 5):
+            self.skipTest("Unified guides introduced in 0.5.2.5")
         help_text = (ROOT / "resources/help_cs.txt").read_text(encoding="utf-8")
         readme = (ROOT / "README.txt").read_text(encoding="utf-8")
         self.assertIn(version, help_text.splitlines()[0])

@@ -58,7 +58,7 @@ V Nastavení a diagnostika lze zobrazit QR kód. Všechny funkce jsou zdarma.
 
 Úplná dokumentace a přehled verzí: https://github.com/HlemistCz/Hlemist.kino
 
-11. Stažené filmy a seriály / Offline
+11. Stažené filmy a seriály / Offline – správa fronty
 V běžném profilu otevřete Vybrat úložiště (interní / USB). Zvolte zapisovatelnou složku a ověřte volné místo. Změna úložiště nepřesune uložená videa.
 Přidejte vlastní místní video nebo oprávněný přímý odkaz HTTP(S) se známou velikostí, bez parametrů, podpisu a přihlašovacích údajů. Playlisty a DRM nejsou podporovány. Potvrďte oprávnění a zadejte údaje filmu nebo epizody.
 Přenos běží na pozadí při spuštěném Kodi. Během přehrávání se odloží. Ve volbě Fronta stahování vyberte položku a podle stavu zvolte Pozastavit, Pokračovat, Opakovat nebo Zrušit přenos. Po restartu zkontrolujte frontu. Obnova od poslední pozice závisí na zdroji.
