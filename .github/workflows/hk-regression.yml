@@ -26,32 +26,3 @@ jobs:
           name: HK-test-and-results
           path: audit-output/
           retention-days: 30
-  manual-package:
-    if: github.ref == 'refs/heads/stabilize/0.5.2.21' && github.event_name == 'push'
-    needs: verify
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - uses: actions/download-artifact@v4
-        with:
-          name: HK-test-and-results
-          path: candidate
-      - name: Save tested package on separate distribution branch
-        run: |
-          set -euo pipefail
-          branch=test-packages/0.5.2.21
-          if git ls-remote --exit-code origin "refs/heads/$branch"; then exit 0; fi
-          file=plugin.video.hlemistkino-0.5.2.21.zip
-          test -f "candidate/$file"
-          (cd candidate && sha256sum --check SHA256.txt)
-          mkdir -p docs/test
-          cp "candidate/$file" candidate/SHA256.txt docs/test/
-          git add -f "docs/test/$file" docs/test/SHA256.txt
-          git config user.name github-actions[bot]
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'HK 0.5.2.21 – ZIP pro ruční ověření, bez změny katalogu'
-          git push origin "HEAD:refs/heads/$branch"
