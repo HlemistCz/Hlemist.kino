@@ -118,13 +118,23 @@ class ServiceTests(unittest.TestCase):
         self.store.download(str(self.fixture),"Test","movies")
         self.sources=["special://profile/HK-main/Filmy/","special://profile/HK-main/Serialy/"]
         self.scans=[]
+        self.indexed=True
+        snapshot={}
         def rpc(raw):
             req=json.loads(raw)
             if req["method"]=="Files.GetSources":
                 return json.dumps({"result":{"sources":[{"file":s} for s in self.sources]}})
+            if req["method"] in ("VideoLibrary.GetMovies","VideoLibrary.GetEpisodes"):
+                movies=req["method"].endswith("Movies")
+                key="movies" if movies else "episodes"
+                paths=snapshot.get("Filmy" if movies else "Serialy", [])
+                files=[dict(file=str(p)) for p in paths] if self.indexed and self.scans else []
+                return json.dumps({"result":{key:files}})
             self.assertEqual(req["method"],"VideoLibrary.Scan")
             self.assertFalse(req["params"]["showdialogs"])
             self.scans.append(req["params"]["directory"])
+            name=self.scans[-1].rstrip("/").split("/")[-1]
+            snapshot[name]=list((self.root/"HK-main"/name).rglob("*.strm"))
             return '{"result":"OK"}'
         self.kodi.executeJSONRPC.side_effect=rpc
         self.kodi.getCondVisibility.return_value=False
@@ -151,6 +161,46 @@ class ServiceTests(unittest.TestCase):
                 self.runtime.close()
         self.assertEqual(self.scans,self.sources[:1])
         self.assertTrue((self.root/"HK-main"/"Filmy"/(job["id"]+".strm")).exists())
+
+    def test_accepted_scan_is_not_completion(self):
+        self.setup_auto()
+        self.indexed=False
+        auto_export.toggle(self.root)
+        (self.root/"auto-export-movies.stamp").write_bytes(b"old")
+        with patch.object(auto_export.time,"monotonic",return_value=100):
+            self.sync()
+            self.sync()
+            self.assertEqual(len(self.scans),1)
+            self.assertFalse(list(self.root.glob("*.verified-v2.stamp")))
+        with patch.object(auto_export.time,"monotonic",return_value=131):
+            self.sync()
+            self.assertEqual(len(self.scans),2)
+        self.indexed=True
+        with patch.object(auto_export.time,"monotonic",return_value=192):
+            self.sync()
+            self.assertTrue(list(self.root.glob("*.verified-v2.stamp")))
+            self.assertEqual(len(self.scans),2)
+
+    def test_interrupted_scan_survives_restart(self):
+        self.setup_auto()
+        self.indexed=False
+        auto_export.toggle(self.root)
+        self.sync()
+        self.runtime.auto_export=auto_export.AutoExport()
+        self.sync()
+        self.assertEqual(len(self.scans),2)
+
+    def test_partial_library_and_pagination(self):
+        self.setup_auto()
+        self.store.download(str(self.fixture),"Druhý film","movies")
+        group=self.store.entries()
+        paths=[dict(file="/local/"+r["id"]+".strm") for r in group]
+        vfs=types.SimpleNamespace(translatePath=lambda p:p)
+        with patch.dict(sys.modules,{"xbmcvfs":vfs}), patch.object(auto_export,"_rpc") as rpc:
+            rpc.return_value={"movies":[paths[0],dict(file="/other/"+group[1]["id"]+".strm")]}
+            self.assertFalse(auto_export._indexed(self.kodi,group,"/local/",lambda:True))
+            rpc.side_effect=[{"movies":paths[:1],"limits":{"end":1,"total":2}},{"movies":paths[1:]}]
+            self.assertTrue(auto_export._indexed(self.kodi,group,"/local/",lambda:True))
 
     def test_auto_opt_in_and_disable(self):
         self.setup_auto()
@@ -220,7 +270,7 @@ class ServiceTests(unittest.TestCase):
     def test_only_native_kodi_dependency(self):
         import xml.etree.ElementTree as ET
         root=ET.parse(ROOT/"addon.xml").getroot()
-        self.assertEqual(root.get("version"),"0.5.2.10")
+        self.assertEqual(root.get("version"),"0.5.2.11")
         self.assertEqual([x.get("addon") for x in root.findall("./requires/import")],["xbmc.python"])
 
     def test_service_run_defers_repository_refresh_during_transfer(self):

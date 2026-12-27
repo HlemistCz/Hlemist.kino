@@ -1,10 +1,10 @@
-HLEMIST.KINO 0.5.2.10 – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.5.2.11 – RYCHLÝ NÁVOD
 
 V nabídce Stažené filmy a seriály / Offline zvol Exportovat do knihovny Kodi. HK vytvoří odkazy STRM a popisy NFO dostupných videí bez kopírování videí.
 
 Ve Videa → Soubory → Přidat videa vlož postupně obě cesty z dialogu. Hlavní profil HK používá special://profile/HK-main/Filmy/ a special://profile/HK-main/Serialy/. Nastav obsah Filmy, respektive Seriály, a použij pouze místní informace. Filmy nejsou v samostatných složkách. Po dalším exportu aktualizuj knihovnu Kodi. Již načtené popisy může být potřeba obnovit ručně.
 
-Po ručním exportu a přidání zdrojů můžeš v nabídce Offline zapnout automatické doplňování knihovny Kodi. Výchozí stav je vypnuto pro každý profil HK. Po dokončení fronty a mimo přehrávání HK doplní odkazy a požádá Kodi o načtení změněné složky. Použij přesné cesty z exportu jako samostatné zdroje, nikoli jejich nadřazenou složku. Vypnutí ponechá dosavadní položky. Nejde o synchronizaci mezi zařízeními. Pro změnu popisu použij ruční export a obnov informace v Kodi.
+Po ručním exportu a přidání zdrojů můžeš v nabídce Offline zapnout automatické doplňování knihovny Kodi. Výchozí stav je vypnuto pro každý profil HK. HK po skenu ověří přítomnost všech očekávaných odkazů v knihovně Kodi. Pokud některý chybí, sken zopakuje i bez dalšího stažení. Interval mezi pokusy roste od 30 sekund do 30 minut. Po dokončení fronty a mimo přehrávání HK doplní odkazy a požádá Kodi o načtení změněné složky. Použij přesné cesty z exportu jako samostatné zdroje, nikoli jejich nadřazenou složku. Vypnutí ponechá dosavadní položky. Nejde o synchronizaci mezi zařízeními. Pro změnu popisu použij ruční export a obnov informace v Kodi.
 
 Názvy a popisy uvidí všichni uživatelé stejného profilu Kodi. Pro soukromé tituly použij oddělený profil Kodi. Přehrání vyžaduje původní aktivní profil HK a dostupné úložiště. Export je jednosměrný, nemaže staré odkazy ani nepropojuje zařízení. Neexportuje oblíbené položky ani výsledky online hledání.
 

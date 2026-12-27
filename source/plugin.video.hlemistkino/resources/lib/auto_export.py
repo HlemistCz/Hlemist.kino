@@ -53,8 +53,46 @@ def _save(path, value):
             os.unlink(tmp)
 
 
+def _indexed(kodi, group, base, current):
+    """Match exact exported STRM paths, not titles or an accepted scan request."""
+    import xbmcvfs
+    movies = group[0]["kind"] == "movies"
+    key = "movies" if movies else "episodes"
+    method = "VideoLibrary.GetMovies" if movies else "VideoLibrary.GetEpisodes"
+
+    def normalize(path):
+        if path.startswith("special://"):
+            path = xbmcvfs.translatePath(path)
+        return os.path.normcase(os.path.normpath(path))
+
+    expected = set()
+    for row in group:
+        name = row["id"] + ".strm"
+        if not movies:
+            show = row.get("series_title") or row["title"]
+            folder = hashlib.sha256(show.encode("utf-8")).hexdigest()[:24]
+            name = "%s/S%02dE%02d-%s" % (folder, row["season"], row["episode"], name)
+        expected.add(normalize(base + name))
+    start = 0
+    while current():
+        result = _rpc(kodi, method, properties=["file"], limits=dict(start=start, end=start+250))
+        for item in result.get(key) or []:
+            path = item.get("file") or ""
+            if path.lower().endswith(".strm"):
+                expected.discard(normalize(path))
+        if not expected:
+            return True
+        limits = result.get("limits") or {}
+        end = limits.get("end", 0)
+        if end <= start or end >= limits.get("total", 0):
+            break
+        start = end
+    return False
+
+
 class AutoExport:
     def __init__(self):
+        self.retries = {}
         self.last = None
         self.next_check = 0
 
@@ -81,14 +119,14 @@ class AutoExport:
         if not root or not os.path.isabs(root):
             return
         rows = store.entries()
-        # The digest records a scan request, never playback history or paths.
+        # v2 invalidates 0.5.2.10 stamps that only recorded an accepted request.
         pending = []
         for kind, name in (("movies", "Filmy"), ("series", "Serialy")):
             group = [r for r in rows if r["kind"] == kind and r["available"]]
             if not group:
                 continue
             digest = hashlib.sha256("".join(sorted(r["id"] for r in group)).encode()).hexdigest().encode()
-            marker = os.path.join(directory, "auto-export-" + kind + ".stamp")
+            marker = os.path.join(directory, "auto-export-" + kind + ".verified-v2.stamp")
             try:
                 if stat.S_ISREG(os.lstat(marker).st_mode):
                     with open(marker, "rb") as f:
@@ -109,10 +147,23 @@ class AutoExport:
                             os.path.normcase(os.path.normpath(s["file"])) == local)), None)
             if not source or not current():
                 continue
-            kodi_export.export(root, group, runtime._library(viewer), current)
+            previous, deadline, delay = self.retries.get(marker, (None, 0, 0))
+            if previous == digest and now < deadline:
+                self.next_check = min(self.next_check, deadline)
+                continue
+            if previous != digest:
+                delay = 0
+                kodi_export.export(root, group, runtime._library(viewer), current)
+            if _indexed(runtime.kodi, group, base, current):
+                if current():
+                    _save(marker, digest)
+                    self.retries.pop(marker, None)
+                continue
             if current() and not runtime.kodi.getCondVisibility("Library.IsScanningVideo"):
                 result = _rpc(runtime.kodi, "VideoLibrary.Scan", directory=source, showdialogs=False)
                 if result == "OK":
-                    _save(marker, digest)
+                    # Poll after 30s, then back off to at most one retry per 30 min.
+                    delay = min(1800, max(30, delay * 2))
+                    self.retries[marker] = (digest, time.monotonic() + delay, delay)
                     self.next_check = now + 5
             return  # Kodi processes one video scan at a time.
