@@ -1016,6 +1016,7 @@ def section_menu(section):
         add_folder("Reality show", action="reality_menu", section="series")
     add_folder("Podle žánru", action="genres", section=section)
     add_folder("Seřadit a filtrovat výsledky", action="filter_prompt", section=section)
+    add_folder("Stažené filmy" if movie else "Stažené seriály", action="offline_list", kind=section)
 
 
 def era_menu(mode, section="movies"):
@@ -2699,11 +2700,41 @@ def exit_child():
         return False
 
 
+def offline_dispatch(action, params):
+    # This route accepts no path or source URL from the plugin query.
+    # Require explicit viewer even for the original profile; never allow children.
+    root = _profile_root()
+    viewer = ACTIVE_PROFILE
+    def current():
+        try:
+            state = profiles.load(root)
+            return state["active"] == viewer and not profiles.is_child(state, viewer)
+        except (OSError, ValueError):
+            return False
+    if params.get("_viewer") != viewer or not current():
+        if action == "offline_play":
+            xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
+            return None
+        return False
+    try:
+        from resources.lib.offline_ui import OfflineUI, OfflineStore
+        directory = profiles.directory(root, viewer)
+        store = OfflineStore(os.path.join(directory, "offline-index.json"), root)
+        return OfflineUI(HANDLE, url_for, add_folder, add_info, set_info, store, root, current).dispatch(action, params)
+    except Exception as exc:
+        xbmc.log("Hlemist.kino offline init: " + type(exc).__name__, xbmc.LOGWARNING)
+        xbmcgui.Dialog().ok("Offline", "Offline knihovnu se nepodařilo načíst. Data nebyla změněna.")
+        if action == "offline_play":
+            xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
+            return None
+        return False
+
+
 def child_dispatch(params):
     action = params.get("action", "")
     # Explicit allowlist is checked before all normal routes, including direct play.
     if not parental.child_route(action) or not profiles.route_allowed(ACTIVE_PROFILE, params.get("_viewer"), action):
-        if action in ("play", "kids_play"):
+        if action in ("play", "kids_play", "offline_play"):
             xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
         elif HANDLE >= 0:
             xbmcplugin.endOfDirectory(HANDLE, succeeded=False, cacheToDisc=False)
@@ -2742,13 +2773,18 @@ def main():
         child_dispatch(params)
         return
     if not profiles.route_allowed(ACTIVE_PROFILE, params.get("_viewer"), action):
-        if action == "play":
+        if action in ("play", "offline_play"):
             xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
         else:
             xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
         xbmcgui.Dialog().notification("Profily", "Nabídka patří jinému profilu. Otevři hlavní menu.")
         return
-    if action == "kids_create":
+    if action in ("offline_menu", "offline_list", "offline_download", "offline_storage", "offline_space", "offline_play", "offline_remove"):
+        result = offline_dispatch(action, params)
+        if result is None:
+            return
+        ok = bool(result)
+    elif action == "kids_create":
         xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
         create_child_dialog()
         xbmc.executebuiltin("Container.Refresh")
@@ -2949,6 +2985,7 @@ def main():
         add_folder("Pro tebe", action="featured", mode="for_you", section="movies")
         add_folder("Právě se stahuje", action="fastshare_top")
         add_folder("Moje kino", action="my_cinema")
+        add_folder("Stažené filmy a seriály / Offline", action="offline_menu")
         add_folder("Nastavení a diagnostika", action="diagnostics_menu")
     xbmcplugin.endOfDirectory(HANDLE, succeeded=ok, cacheToDisc=False)
 
@@ -2962,7 +2999,8 @@ if __name__ == "__main__":
         if len(sys.argv) < 3 or sys.argv[2] in ("", "?"):
             xbmcgui.Dialog().notification("Hlemist.kino", "Automatickou zálohu se nepodařilo vytvořit. Zkontroluj zálohy profilů.", xbmcgui.NOTIFICATION_WARNING, 5000)
     from resources.lib.maintenance import is_paused
-    if is_paused():
+    entry_action = dict(urllib.parse.parse_qsl(sys.argv[2][1:] if len(sys.argv) > 2 else "")).get("action", "")
+    if entry_action not in ("offline_menu", "offline_list", "offline_download", "offline_storage", "offline_space", "offline_play", "offline_remove") and is_paused():
         xbmcgui.Dialog().ok("Hlemist.kino", "Provoz doplňku je dočasně pozastaven. Zkuste to později.")
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
     else:

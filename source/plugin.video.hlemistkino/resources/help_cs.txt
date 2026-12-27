@@ -63,3 +63,6 @@ Dobrovolná podpora autora: https://ko-fi.com/hlemist
 V Nastavení a diagnostika lze zobrazit QR kód. Všechny funkce jsou zdarma.
 
 Úplná dokumentace a přehled verzí: https://github.com/HlemistCz/Hlemist.kino
+
+OFFLINE – STAŽENÉ FILMY A SERIÁLY
+V hlavní nabídce otevřete Offline. Zvolte výchozí interní úložiště nebo existující zapisovatelnou složku/USB. Přidejte vlastní místní video nebo přímý oprávněný odkaz HTTP(S) na konkrétní video soubor se známou velikostí. Potvrďte oprávnění, vyplňte název a druh videa. Přenos lze zrušit; nedokončené video se neobjeví ve Stažených. Přímý odkaz nesmí obsahovat přihlašovací údaje, podpis ani parametry; DRM a playlisty nejsou podporovány. Hotové video přehrajete bez internetu v seznamu Stažené filmy nebo Stažené seriály. Po odpojení USB zůstane položka v seznamu nedostupná. Dětský profil nemá přístup. Offline soubory a jejich index standardní záloha profilů nezahrnuje.

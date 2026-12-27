@@ -7,7 +7,10 @@ Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. 
 | 0.4.7 | Jazykové novinky CZ/SK, stabilita titulků, rychlost a opravy |
 | 0.4.8 | Rodinné profily a dětský režim |
 | 0.4.9 | Přeskočení intra, další epizoda, pokračování |
-| 0.5.0 | Synchronizace se SIMKL (volitelná) |
+| 0.5.0 | Rozšířené vyhledávání a úpravy přehrávání |
+| 0.5.1 | Stabilizace, nativní kontrola aktualizací, katalogy |
+| 0.5.2 | Offline knihovna pro vlastní / výslovně povolená videa |
+| Budoucí, verze neurčena | Synchronizace se SIMKL (volitelná, neověřená integrace) |
 | 0.6.0 | Ovládání a vyhledávání z mobilu |
 | 0.7.0 | Kalendář, kolekce a trailery |
 | 1.0.0 | Stabilní vydání, kompletní audit a dokumentace |
@@ -50,6 +53,16 @@ Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. 
 - [ ] Zpřesnit ČSFD párování názvu, roku i typu; obnovit nabídku uživatelského hodnocení po dokončení bezpečným odkazem.
 - [ ] Ověřit konkrétní TV/telefon a provést regresní scénáře podle [úplného auditu](docs-dev/AUDIT-2026-12-26.md).
 - [x] 77 původních + 18 doplňkových offline testů současného veřejného sestavení prošlo; checklist živého Kodi zůstává otevřený.
+
+## 0.5.1 a 0.5.2 – stabilizace a offline knihovna
+- [x] 0.5.1: 156 regresních testů, veřejný katalog a balíček ověřeny; Marek potvrdil funkčnost na Android TV.
+- [x] 0.5.2: místní video nebo přímý oprávněný HTTP(S) odkaz; progress, zrušení, kontrola disku a oddělené seznamy filmů / seriálů.
+- [x] Samostatný audit externích doplňků, bez nových povinných závislostí či automatické instalace.
+- [x] 200 offline regresních testů z rozbaleného instalačního ZIPu; skutečný lokální HTTP přenos vlastního zkušebního videa, kontrola formátu, změna úložiště, zrušení a simulace odpojení/připojení.
+- [x] Návod, nápověda, changelog a [protokol testů](docs-dev/TEST-052.md).
+- [ ] Potvrdit automatický přechod 0.5.1 → 0.5.2 na skutečné Android TV bez ruční instalace.
+- [ ] Potvrdit zapisovatelné USB a přehrání staženého vlastního videa po vypnutí Wi-Fi.
+- [ ] Při případných regresích dodržet opravu před dalším rozšiřováním.
 
 ## Povinná dokumentace každé verze
 - [ ] Aktualizovat veřejné README: správné číslo a stav veřejné/testovací verze, instalace, nové funkce a omezení.

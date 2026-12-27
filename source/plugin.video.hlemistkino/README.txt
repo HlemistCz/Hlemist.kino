@@ -1,4 +1,4 @@
-HLEMIST.KINO 0.5.1
+HLEMIST.KINO 0.5.2
 Při rozpoznaném CZ/SK zvuku HK nezapíná titulky. Kontrola MP4 čte až 4,75 MiB.
 Úprava filtru názvů a širokoúhlých rozlišení.
 
@@ -6,9 +6,9 @@ Přednost další epizody a sledovanost
 Při dostupném dalším dílu má nabídka další epizody přednost. Obecný skok na konec se v takovém případě nenabízí. Bez značky intra se nabízí pouze výslovně označený posun o 60 s. Skutečné hranice titulků se automaticky nerozpoznávají.
 Ve výběru řad je procento dokončených dílů a souhrn seriálu bez speciálních řad. Zhlédnuté řady jsou žluté. Staré záznamy odstraněné předchozími verzemi nelze obnovit.
 
-HLEMIST.KINO 0.5.1
+HLEMIST.KINO 0.5.2
 
-HLEMIST.KINO – RYCHLÝ NÁVOD (0.5.1; intro beta)
+HLEMIST.KINO – RYCHLÝ NÁVOD (0.5.2; intro beta)
 
 0. Instalace a aktualizace
 Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Samostatný ZIP nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před testem zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.
@@ -376,3 +376,11 @@ V Nastavení a diagnostika lze zobrazit QR kód. Všechny funkce jsou zdarma.
 - Ověř v Kodi na vlastní/licencované epizodě, která má známý následující díl:
   přetoč na 1:10 před koncem, spusť přehrávání a čekej na malý dialog vpravo dole.
   Vyzkoušej zvlášť Ne (pokračuje) a Ano (otevře výběr další epizody).
+
+OFFLINE – STAŽENÉ FILMY A SERIÁLY (0.5.2)
+
+V hlavní nabídce otevřete Stažené filmy a seriály / Offline. Pro uložení použijte vlastní místní video nebo přímý odkaz HTTP(S) na výslovně povolený video soubor. Potvrďte oprávnění ke kopii, vyberte film nebo epizodu a zadejte název. Pro seriál vyplňte řadu a díl. Průběh ukazuje procenta a velikost; tlačítkem Zrušit přenos ukončíte. Nedokončené video se neobjeví ve Stažených.
+
+Úložiště: vyberte interní úložiště HK nebo existující USB složku, kam Android/Kodi skutečně zapisuje. Při ztrátě USB se položka neztratí, ale nelze ji přehrát; znovu připojte stejné úložiště. Přesun úložiště nemění dříve stažená videa. Přímý odkaz musí vést na konkrétní video (se známou délkou), nikoliv playlist, stránku nebo DRM. Nejsou podporovány provider účty, URL s přihlašovacími tokeny ani neověřené vzdálené disky.
+
+Offline knihovna je soukromá v běžném profilu; není dostupná z dětského profilu. Záloha profilů nezahrnuje offline videa ani jejich index. Pokud je chcete zálohovat, soukromě zkopírujte uložená data a index na vlastní disk. Nepoužívejte k neoprávněnému kopírování obsahu.

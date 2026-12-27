@@ -2,6 +2,15 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.5.2 – offline sledování (27. 12. 2026)
+- Samostatná offline knihovna běžného profilu: Stažené filmy, Stažené seriály → řady → epizody.
+- Uložení pouze vlastní nebo výslovně povolené kopie přímého video souboru z HTTP(S) nebo místního souboru, po výslovném potvrzení; žádné automatické stahování poskytovatelských výsledků ani obcházení DRM.
+- Ukazatel přenesených dat a procent, zrušení, neúplný soubor se nepublikuje do knihovny.
+- Volba existující zapisovatelné místní složky nebo USB, kontrola volného místa a bezpečná práce s odpojeným médiem.
+- Přehrávání uloženého souboru přímo z jeho místní cesty, bez dotazů na katalog nebo poskytovatele.
+- Oddělení od rodičovských profilů, bez ukládání zdrojového odkazu či přihlašovacích údajů. Předchozí stabilizační opravy a nativní aktualizace z 0.5.1 zachovány.
+- [Návod na offline režim](docs-dev/NAVOD-offline-052.md) a [audit externích doplňků](docs-dev/AUDIT-externich-doplnku-052.md). Skutečná instalace 0.5.2, USB a přehrávání offline na Android TV vyžadují ověření na zařízení.
+
 ## 0.5.1 – stabilizační vydání (27. 12. 2026)
 - Kodi požádá o standardní kontrolu repozitářů po 20 s od startu služby; při přehrávání odloží kontrolu, při vypnutých aktualizacích ji neprovádí. Žádné přímé stahování ani změna nastavení Kodi.
 - Diagnostika porovnává skutečný veřejný katalog Kodi s jeho SHA-256, nikoliv seznam pracovních balíčků.
