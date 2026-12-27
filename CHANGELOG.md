@@ -2,6 +2,10 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.5.2.17 – 27. 12. 2026
+
+TV program rozlišuje zápisy (1) a 1. část jako tentýž díl. Při výpadku nabídne označený uložený program pro daný den. Poškozená data načte znovu. U filmů HK vysvětlí prázdný výsledek. Zapnutá automatická indexace po šesti hodinách znovu ověří položky v Kodi.
+
 ## 0.5.2.16 – 27. 12. 2026
 
 TV program zobrazuje rok výroby, pokud je uveden u filmu. Při jediné přesné shodě názvu a roku se otevře rovnou výběr zdrojů. Bez roku nebo při více shodách vyber správný titul. Podobné názvy zobrazí až volba Hledat ručně v katalogu.

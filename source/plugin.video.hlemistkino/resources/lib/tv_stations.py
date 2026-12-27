@@ -2,6 +2,7 @@
 import datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 import html
+from http.client import IncompleteRead
 import json
 import os
 import re
@@ -46,29 +47,71 @@ def parse(page, day):
     return stations
 
 
+class SavedSchedule(dict):
+    """Last successful response for this station group and calendar date."""
+
+
+def valid_schedule(data):
+    if not isinstance(data, dict):
+        return False
+    found = False
+    for code, entry in data.items():
+        if not isinstance(code, str) or not code.isdigit() or not isinstance(entry, list) or len(entry) != 2:
+            return False
+        name, rows = entry
+        if not isinstance(name, str) or not name.strip() or not isinstance(rows, list):
+            return False
+        for row in rows:
+            if (not isinstance(row, list) or len(row) not in (4, 5)
+                    or type(row[0]) is not int or not 0 <= row[0] < 1440
+                    or type(row[1]) is not int or row[1] < 0
+                    or not isinstance(row[2], str) or not row[2].strip()
+                    or type(row[3]) is not bool
+                    or (len(row) == 5 and not (isinstance(row[4], str) and re.fullmatch(r"[0-9]{4}", row[4])))):
+                return False
+            found = True
+    return found
+
+
+def saved_notice(stations, info):
+    if isinstance(stations, SavedSchedule):
+        info("Uložený TV program", "Aktualizace se nezdařila. Časy pořadů se mohly změnit.")
+
+
 def schedule(root, group, day):
     if group not in GROUPS or not -5 <= (day-dt.date.today()).days <= 14:
         raise ValueError("Invalid guide")
     cache = os.path.join(root, "tv-stations-v3")
     os.makedirs(cache, exist_ok=True)
     file = os.path.join(cache, group + "-" + day.isoformat() + ".json")
+    saved = None
     try:
-        if time.time()-os.path.getmtime(file) < 3600:
-            with open(file, encoding="utf-8") as f:
-                return json.load(f)
-    except (OSError, ValueError):
+        with open(file, encoding="utf-8") as f:
+            data = json.load(f)
+        if valid_schedule(data):
+            saved = data
+            if 0 <= time.time()-os.path.getmtime(file) < 3600:
+                return saved
+    except (OSError, ValueError, RecursionError):
         pass
-    url = "https://tvprogram.idnes.cz/%s?dt=%d.%d.%d" % (group, day.day, day.month, day.year)
-    with urllib.request.urlopen(url,timeout=12) as response:
-        data = response.read(6000000)
-    stations = parse(data.decode("utf-8" if b"charset=\"utf-8\"" in data[:2000].lower() else "cp1250","replace"), day)
+    try:
+        url = "https://tvprogram.idnes.cz/%s?dt=%d.%d.%d" % (group, day.day, day.month, day.year)
+        with urllib.request.urlopen(url,timeout=12) as response:
+            data = response.read(6000000)
+        stations = parse(data.decode("utf-8" if b"charset=\"utf-8\"" in data[:2000].lower() else "cp1250","replace"), day)
+        if not valid_schedule(stations):
+            raise ValueError("Invalid schedule")
+    except (OSError, ValueError, IncompleteRead):
+        if saved:
+            return SavedSchedule(saved)
+        raise ValueError("Schedule unavailable")
     with tempfile.NamedTemporaryFile(dir=cache,delete=False,mode="w",encoding="utf-8") as f:
         json.dump(stations, f, ensure_ascii=False)
     os.replace(f.name,file)
     for name in os.listdir(cache):
         if name.endswith(".json") and name.split("-")[0] in GROUPS:
             try:
-                if time.time()-os.path.getmtime(os.path.join(cache,name)) > 86400:
+                if time.time()-os.path.getmtime(os.path.join(cache,name)) > 21 * 86400:
                     os.unlink(os.path.join(cache,name))
             except OSError:
                 pass
@@ -81,6 +124,7 @@ def display(params, root, group, day, folder, info):
     except (OSError, ValueError):
         info("Program se nepodařilo načíst", "Zdroj TV program iDNES.cz nemá ověřená data pro tento den. Zkus jiný den nebo PVR.")
         return
+    saved_notice(stations, info)
     now = dt.datetime.now()
     minute = now.hour*60 + now.minute if day == now.date() else -1
     selected = params.get("station")
@@ -111,7 +155,9 @@ def films(params, root, day, folder, info):
     station = params.get("station")
     if group and station:
         try:
-            name, rows = schedule(root, group, day)[station]
+            stations = schedule(root, group, day)
+            name, rows = stations[station]
+            saved_notice(stations, info)
         except (KeyError, OSError, ValueError):
             info("Program stanice není dostupný", "Vrať se na seznam stanic a zkus to znovu.")
             return
@@ -144,17 +190,25 @@ def films(params, root, day, folder, info):
                     continue
                 count = sum(1 for start,_,_,movie,*_extra in rows if movie and 0 <= start <= 1380)
                 seen.add(code)
-                folder(name + "  ·  " + str(count), action="tvguide", channel="films",
+                folder(name + (" (uloženo)" if isinstance(stations, SavedSchedule) else "") + "  ·  " + str(count), action="tvguide", channel="films",
                            day=day.isoformat(),group=key,station=code)
     if failed:
         info("Nedostupné skupiny", ", ".join(failed))
+
+def part_title(title):
+    match = re.search(r"\s+(?:\((\d{1,2})\)|(\d{1,2})\.\s*část)\s*$", title, re.I)
+    if match:
+        return title[:match.start()], str(int(match[1] or match[2]))
+    return title, ""
+
 
 def exact_movies(items, title, year):
     import unicodedata
 
     def key(text):
+        text, part = part_title(text or "")
         value = unicodedata.normalize("NFKD", text or "").casefold()
-        return "".join(c for c in value if c.isalnum())
+        return "".join(c for c in value if c.isalnum()) + part
 
     wanted = key(title)
     return [row for row in items if wanted

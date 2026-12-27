@@ -1582,6 +1582,17 @@ def episode_choices(params):
                    search_name=params.get("search_name", ""), show_year=params.get("show_year", ""))
 
 
+def movie_empty_info(total, note, hidden):
+    if total:
+        add_info("Filtry skryly všechny soubory", "Otevři Filtr výsledků a zruš omezení.")
+    elif note:
+        add_info("Hledání bez výsledků", str(note))
+    elif hidden:
+        add_info("Soubory nelze přehrát", "U nalezených souborů chybí přímý odkaz.")
+    else:
+        add_info("Žádný odpovídající soubor", "Zapnuté zdroje pro tento film nic nevrátily. Zkus ruční hledání.")
+
+
 def show_search(params):
     play_meta = _episode_play_metadata(params)
     if params.get("section") == "series":
@@ -1702,6 +1713,8 @@ def show_search(params):
         filter_params = dict(params)
         filter_params.update({"action": "result_filter"})
         xbmcplugin.addDirectoryItem(HANDLE, url_for(**filter_params), xbmcgui.ListItem(label="[COLOR FF01B4E4]" + label + "[/COLOR]"), True)
+    if not items and params.get("section") == "movies" and not params.get("sport_kind") and (total or news_lang not in _NEWS_LANG):
+        movie_empty_info(total, note, hidden)
     if not items and params.get("section") == "series" and params.get("files") == "1":
         episode_choices(params)
     if params.get("sport_kind") and not items:
@@ -1928,6 +1941,11 @@ def show_movie_search(params):
         from_tv = params.get("from_tv") == "1"
         year_hint = params.get("tv_year", "") if from_tv else ""
         lookup = query + (" (%s)" % year_hint if year_hint else "")
+        if from_tv:
+            from resources.lib.tv_stations import part_title
+            base, part = part_title(query)
+            if part:
+                lookup = base + (" (%s)" % year_hint if year_hint else "")
         items, more = search_movies(lookup, tmdb_key(), page)
     except Exception as exc:
         xbmcgui.Dialog().ok("Hlemist.kino", "Filmy se nepodařilo vyhledat: %s" % safe_error(exc))

@@ -425,6 +425,51 @@ class GuideTests(unittest.TestCase):
                 '<h3>Město</h3><p>Krimidrama USA (2010).</p></div></a>')
         self.assertEqual(tv.parse(page,dt.date(2026,12,27))["5"][1][0][-1],"2010")
 
+    def test_hbo_parts(self):
+        search, play = Mock(), Mock()
+        search.return_value = ([dict(name="Město: 1. část",year="2010",tmdb_id=1),
+                                dict(name="Město: 2. část",year="2010",tmdb_id=2)], False)
+        run = fn("show_movie_search",dict(search_movies=search,tmdb_key=lambda:"key",_page_number=lambda x:1,
+                                         show_search=play,add_folder=Mock()))
+        run(dict(from_tv="1",tv_year="2010",q="Město (1)"))
+        search.assert_called_once_with("Město (2010)", "key", 1)
+        self.assertEqual(play.call_args[0][0]["tmdb_id"], "1")
+
+    def test_empty_explanation(self):
+        info = Mock()
+        run = fn("movie_empty_info",dict(add_info=info))
+        for args in [(0,"",0),(1,"",0),(0,"Chyba",0),(0,"",1)]:
+            run(*args)
+        self.assertEqual(len({c[0][0] for c in info.call_args_list}), 4)
+
+    def test_saved_guide(self):
+        import tempfile, os, json
+        from pathlib import Path
+        from resources.lib import tv_stations as tv
+        day = dt.date.today()
+        with tempfile.TemporaryDirectory() as root, patch.object(tv.urllib.request,"urlopen",side_effect=OSError):
+            file = Path(root,"tv-stations-v3","filmove-"+day.isoformat()+".json")
+            file.parent.mkdir()
+            file.write_text(json.dumps({"1":["HBO",[[100,90,"Film",True,"2010"]]]}))
+            os.utime(file,(1,1))
+            self.assertIsInstance(tv.schedule(root,"filmove",day),tv.SavedSchedule)
+            with self.assertRaises(ValueError):
+                tv.schedule(root,"filmove",day+dt.timedelta(days=1))
+
+    def test_corrupt_guide(self):
+        import tempfile
+        from pathlib import Path
+        from resources.lib import tv_stations as tv
+        day = dt.date.today()
+        with tempfile.TemporaryDirectory() as root, patch.object(tv.urllib.request,"urlopen",side_effect=OSError):
+            file = Path(root,"tv-stations-v3","filmove-"+day.isoformat()+".json")
+            file.parent.mkdir()
+            for data in ['[]','{"1":["HBO",[[1]]]}','{']:
+                file.write_text(data)
+                info = Mock()
+                tv.display({},root,"filmove",day,Mock(),info)
+                info.assert_called_once()
+
     def test_hbo_direct(self):
         search, play = Mock(),Mock()
         search.return_value=([dict(name="Město",year="2010",tmdb_id=1),

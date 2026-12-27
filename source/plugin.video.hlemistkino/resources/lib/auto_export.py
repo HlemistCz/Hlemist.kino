@@ -130,7 +130,9 @@ class AutoExport:
             try:
                 if stat.S_ISREG(os.lstat(marker).st_mode):
                     with open(marker, "rb") as f:
-                        if f.read(65) == digest:
+                        # Kodi may have cleaned the library since verification.
+                        age = time.time() - os.fstat(f.fileno()).st_mtime
+                        if 0 <= age < 6 * 3600 and f.read(65) == digest:
                             continue
             except FileNotFoundError:
                 pass

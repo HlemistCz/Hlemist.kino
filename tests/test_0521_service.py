@@ -162,6 +162,23 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.scans,self.sources[:1])
         self.assertTrue((self.root/"HK-main"/"Filmy"/(job["id"]+".strm")).exists())
 
+    def test_cleaned_library(self):
+        import os
+        self.setup_auto()
+        auto_export.toggle(self.root)
+        with patch.object(auto_export.time,"monotonic",return_value=100):
+            self.sync()
+        with patch.object(auto_export.time,"monotonic",return_value=131):
+            self.sync()
+        self.assertTrue(list(self.root.glob("*.verified-v2.stamp")))
+        self.indexed = False
+        self.sync()
+        self.assertEqual(len(self.scans), 1)
+        for marker in self.root.glob("*.verified-v2.stamp"):
+            os.utime(marker, (1, 1))
+        self.sync()
+        self.assertEqual(len(self.scans), 2)
+
     def test_accepted_scan_is_not_completion(self):
         self.setup_auto()
         self.indexed=False
@@ -270,7 +287,7 @@ class ServiceTests(unittest.TestCase):
     def test_only_native_kodi_dependency(self):
         import xml.etree.ElementTree as ET
         root=ET.parse(ROOT/"addon.xml").getroot()
-        self.assertEqual(root.get("version"),"0.5.2.16")
+        self.assertEqual(root.get("version"),"0.5.2.17")
         self.assertEqual([x.get("addon") for x in root.findall("./requires/import")],["xbmc.python"])
 
     def test_service_run_defers_repository_refresh_during_transfer(self):
