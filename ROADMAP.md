@@ -1,5 +1,7 @@
 # Hlemist.kino – plán vývoje
 
+0.5.2.14 – Na TV ověřit české i slovenské skupiny, večerní přehled a archiv PVR.
+
 0.5.2.13 – Na Android TV ověřit krajní dny TV programu, přehrání z PVR a hlášení při chybějícím archivu.
 
 0.5.2.12 – Ověřit na TV hledání podle dvojice názvů. Stejnojmenný film bez názvu seriálu se nesmí objevit. Samostatné mapování průběžných čísel zůstává otevřené.

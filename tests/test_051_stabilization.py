@@ -404,8 +404,32 @@ class GuideTests(unittest.TestCase):
         folder,info=Mock(),Mock()
         with patch.object(guide,"rpc",side_effect=ValueError()):
             guide.show({},None,"",folder,info,None)
-        self.assertEqual(folder.call_count,6)
+        self.assertEqual(folder.call_count,15)
         info.assert_called_once()
+
+    def test_multi_channel_date(self):
+        from resources.lib import tv_stations as tv
+        page = ('<li class="act archived"><a href="/ceske?dt=22.12.2026">'
+                '<img class="tvlogo" title="Nova" data-channel="3">'
+                '<a data-channel="3" data-show="1" data-start="1200" data-length="35"><h3>A &amp; B</h3></a>'
+                '<a data-channel="3" data-show="2" data-start="1440"><h3>Tomorrow</h3></a>')
+        self.assertEqual(tv.parse(page,dt.date(2026,12,22)),{"3":["Nova",[[1200,35,"A & B"]]]})
+        with self.assertRaises(ValueError):
+            tv.parse(page,dt.date(2026,12,23))
+
+    def test_evening(self):
+        from resources.lib import tv_stations as tv
+        info=Mock()
+        with patch.object(tv,"schedule",return_value={"3":["Nova",[[1199,20,"A"],[1200,60,"B"]]],"4":["Prima",[[1220,60,"C"]]]}):
+            tv.display({"station":"evening"},"","ceske",dt.date.today(),Mock(),info)
+        self.assertEqual(info.call_count,2)
+        self.assertIn("Nova",info.call_args_list[0][0][0])
+        self.assertIn("Prima",info.call_args_list[1][0][0])
+
+    def test_unknown_group(self):
+        from resources.lib import tv_stations as tv
+        with self.assertRaises(ValueError):
+            tv.schedule("", "../",dt.date.today())
 
     def test_archive(self):
         now=dt.datetime.now().astimezone()

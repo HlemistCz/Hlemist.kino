@@ -106,7 +106,10 @@ def ct_day(root, channel, day):
 def show(params, kodi, root, folder, info, item):
     today = dt.date.today()
     channel = params.get("channel","")
+    from . import tv_stations
     if not channel:
+        for group, label in tv_stations.GROUPS.items():
+            folder(label + " stanice", action="tvguide", channel=group)
         for key, label in CT.items():
             folder(label + "  ·  program ČT", action="tvguide", channel=key)
         try:
@@ -127,6 +130,8 @@ def show(params, kodi, root, folder, info, item):
     if day not in dates:
         info("Datum je mimo rozsah", "Vyber den znovu.")
         return
+    if channel in tv_stations.GROUPS:
+        return tv_stations.display(params,root,channel,day,folder,info)
     if channel in CT:
         rows, note = ct_day(root,channel,day)
         if note:
