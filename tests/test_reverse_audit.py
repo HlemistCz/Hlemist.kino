@@ -167,6 +167,10 @@ class ReproducedFindings(unittest.TestCase):
               "xbmcplugin": types.SimpleNamespace(addDirectoryItem=lambda h, q, *a: opened.append(q),
                                                   setContent=lambda *a: None),
               "HANDLE": 1, "url_for": lambda **q: q, "set_info": lambda *a: None}
+        ns["_mylist_path"] = lambda:"fixture"
+        ns["profile_rows"] = types.SimpleNamespace(edit=lambda path,change:ns["_save_mylist"](change(saved[:])))
+        if any(isinstance(n,ast.FunctionDef) and n.name=="_list_identity" for n in DEFAULT.body):
+            fn("_list_identity",ns)
         fn("mylist_add", ns)({"section":"series", "name":"Test", "q":"Test", "tmdb_id":"101", "year":"2020"})
         self.assertEqual(len(saved), 1)
         self.assertNotIn("tmdb_id", saved[0])

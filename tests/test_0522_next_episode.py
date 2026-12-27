@@ -312,15 +312,18 @@ class MetadataTests(unittest.TestCase):
 
 
     def test_search_history_keeps_verified_episode_identity(self):
-        rows=[];saved=[]
+        from resources.lib import profile_rows
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path=pathlib.Path(tmp.name)/"history.json"
         ns={"_EPISODE_TEXT":("show_tmdb_id","show_name","search_name","show_year","year","original_title","next_q","next_name"),
             "_EPISODE_NUMBERS":("season","episode","next_season","next_episode"),
-            "load_history":lambda:rows.copy(),"atomic_json":lambda _,data:saved.extend(data),"_hist_path":lambda:"fixture",
+            "load_history":lambda:profile_rows.read(path),"profile_rows":profile_rows,"_hist_path":lambda:path,
             "xbmc":Mock(),"safe_error":lambda e:type(e).__name__}
         extract(DEFAULT,"_episode_identity",ns)
         f=extract(DEFAULT,"add_history",ns)
         f("Fixture S01E02","series","Fixture E02",{"show_tmdb_id":"55","season":"1","episode":"2","next_q":"Fixture S01E03","next_episode":"3","next_status":"known"})
-        rows.extend(saved)
+        self.assertEqual(len(profile_rows.read(path)),1)
         added=[];ns["add_folder"]=lambda label,**q:added.append(q)
         extract(DEFAULT,"show_history",ns)("series")
         self.assertEqual(added[0]["episode"],"2")

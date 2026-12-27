@@ -24,34 +24,37 @@ NEXT_DIALOG_RETRY_SECONDS = 1.0
 
 
 def load_items(viewer):
+    from resources.lib import profile_rows
     try:
-        with open(profiles.personal_path(PROFILE, viewer, "progress.json"), encoding="utf-8") as f:
-            data = json.load(f)
-        return data if isinstance(data, list) and all(isinstance(item, dict) for item in data) else []
-    except Exception:
+        return profile_rows.read(profiles.personal_path(PROFILE,viewer,"progress.json"))
+    except (OSError,ValueError,RecursionError):
         return []
 
 
-def save_items(items, viewer):
+def save_items(items, viewer, original=None, completed=None):
+    from resources.lib import profile_rows
+    def merge(rows):
+        if original is None:
+            return items + [r for r in rows if not any(playback.same_progress_item(i,r) for i in items)]
+        if original not in rows:
+            return None
+        if completed is not None:
+            record_completed(completed,viewer)
+            return [r for r in rows if r != original]
+        return [items[0] if r == original else r for r in rows]
     try:
-        playback.write_progress(profiles.personal_path(PROFILE, viewer, "progress.json"), items)
+        return profile_rows.edit(profiles.personal_path(PROFILE,viewer,"progress.json"), merge, 150)
     except Exception as exc:
-        xbmc.log("Hlemist.kino progress service: %s" % safe_error(exc), xbmc.LOGWARNING)
+        xbmc.log("Hlemist.kino progress service: " + type(exc).__name__, xbmc.LOGWARNING)
+        return False
 
 
 def record_completed(item, viewer):
+    from resources.lib import profile_rows
     path = profiles.personal_path(PROFILE, viewer, "completed.json")
-    try:
-        with open(path, encoding="utf-8") as f:
-            entries = json.load(f)
-        if not isinstance(entries, list):
-            entries = []
-    except (OSError, ValueError):
-        entries = []
     entry = {k: v for k, v in item.items() if k not in ("play_src", "play_key")}
     entry["t"] = time.time()
-    entries = [e for e in entries if not playback.same_progress_item(e, entry)]
-    playback.write_progress(path, [entry] + entries, limit=None)
+    profile_rows.edit(path,lambda rows:[entry]+[e for e in rows if not playback.same_progress_item(e,entry)])
 
 
 def _clean_url(value):
@@ -421,21 +424,16 @@ class Player(xbmc.Player):
         next_key = getattr(self, "next_completed_key", None)
         explicit_next = bool(stopped and next_key and next_key == (self.session, self.owned_key))
         completed = not failed and (ended or explicit_next or (stopped and total > 0 and pos >= total * 0.92))
-        completed_item = None
+        original = dict(match)
         if completed:
-            try:
-                record_completed(match, self.viewer)
-            except Exception as exc:
-                xbmc.log("Hlemist.kino completed history: %s" % safe_error(exc), xbmc.LOGWARNING)
-            else:
-                completed_item = dict(match)
-                items = [i for i in items if not playback.same_progress_item(i, match, same_source_only=self.viewer_is_child())]
+            if save_items([], self.viewer, original=original, completed=match):
+                return dict(match)
         elif total > 0 and not (failed and pos < 5 and match.get("position", 0) > 5):
             match["position"] = int(pos)
             match["total"] = int(total)
             match["updated"] = now
-        save_items(items, self.viewer)
-        return completed_item
+            save_items([match], self.viewer, original=original)
+        return None
 
     def queue_rating(self, item):
         if item.get("section") != "movies":

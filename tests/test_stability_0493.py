@@ -148,22 +148,27 @@ class FixedPaths(unittest.TestCase):
         self.assertTrue(all(q["action"] == "era_menu" for _, q in rows))
 
     def test_mylist_identity_and_season_navigation(self):
-        saved, opened = [], []
+        import tempfile
+        from resources.lib import profile_rows
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = pathlib.Path(tmp.name)/"mylist.json"
+        opened = []
         class LI:
             def __init__(self, **kw): pass
             def setArt(self, *args): pass
             def addContextMenuItems(self, *args): pass
-        ns = {"load_mylist": lambda: saved[:], "_save_mylist": lambda items: saved.__setitem__(slice(None), items),
+        ns = {"load_mylist": lambda: profile_rows.read(path), "_mylist_path":lambda:path,"profile_rows":profile_rows,
               "xbmcgui": types.SimpleNamespace(Dialog=lambda: types.SimpleNamespace(notification=lambda *a: None),
                                                NOTIFICATION_INFO=1, ListItem=LI),
               "xbmcplugin": types.SimpleNamespace(addDirectoryItem=lambda h, q, *a: opened.append(q), setContent=lambda *a: None),
               "HANDLE": 1, "url_for": lambda **q: q, "set_info": lambda *a: None}
         fn("_list_identity", ns)
         add = fn("mylist_add", ns)
-        saved.append({"section":"series", "name":"Test", "q":"Test"})
+        profile_rows.edit(path,lambda rows:[{"section":"series", "name":"Test", "q":"Test"}])
         for ident in ("101", "102"):
             add({"section":"series", "name":"Test", "q":"Test", "tmdb_id":ident, "year":"2020"})
-        self.assertEqual(len(saved), 3) # two distinct IDs plus untouched legacy
+        self.assertEqual(len(profile_rows.read(path)), 3) # two distinct IDs plus untouched legacy
         fn("show_mylist", ns)("series")
         self.assertEqual([x["action"] for x in opened], ["tv_seasons", "tv_seasons", "search"])
         self.assertEqual([x["tmdb_id"] for x in opened[:2]], ["102", "101"])
@@ -241,15 +246,23 @@ class FixedPaths(unittest.TestCase):
         import time
         item = {"src":"https://example.invalid/fixture.mp4","play_key":playback.media_key("https://example.invalid/fixture.mp4")}
         for marker, expected in (((1,item["play_key"]),True),((2,item["play_key"]),False),(None,False)):
-            saved, completed = Mock(), Mock()
+            import tempfile
+            from resources.lib import profile_rows
+            tmp = tempfile.TemporaryDirectory()
+            self.addCleanup(tmp.cleanup)
+            path = pathlib.Path(tmp.name)/"progress.json"
+            profile_rows.edit(path,lambda rows:[item])
+            completed = Mock()
             player = types.SimpleNamespace(owned_key=item["play_key"], session=1, next_completed_key=marker,
                 viewer_is_child=lambda:False, resume_target=0,last_save=0,viewer="main",
                 getPlayingFile=lambda:item["src"],getTime=lambda:250.0,getTotalTime=lambda:300.0)
             ns = {"time":time,"playback":playback,"_clean_url":lambda u:u,"load_items":lambda v:[dict(item)],
-                  "save_items":saved,"record_completed":completed}
+                  "PROFILE":tmp.name,"profiles":Mock(personal_path=lambda *args:path),
+                  "xbmc":Mock(),"record_completed":completed}
+            fn("save_items",ns,SERVICE)
             fn("capture",ns,SERVICE)(player,force=True,stopped=True)
             self.assertEqual(completed.called,expected)
-            self.assertEqual(len(saved.call_args.args[0]),0 if expected else 1)
+            self.assertEqual(len(profile_rows.read(path)),0 if expected else 1)
 
     def test_normal_play_never_calls_subtitle_search(self):
         node=next(n for n in DEFAULT.body if getattr(n,"name","")=="play_item")

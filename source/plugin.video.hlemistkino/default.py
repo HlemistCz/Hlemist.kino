@@ -19,7 +19,7 @@ from resources.lib import probe as probe_mod
 from resources.lib import ratings as ratings_mod
 from resources.lib import qr as qr_mod
 from resources.lib import checks as checks_mod
-from resources.lib import playback, menu_art, profiles, parental, intro_markers, intro_osd, rating_offer
+from resources.lib import profile_rows, playback, menu_art, profiles, parental, intro_markers, intro_osd, rating_offer
 from resources.lib.cache_io import atomic_json, prune
 from resources.lib import serialzone as serialzone_mod
 
@@ -246,29 +246,24 @@ def _progress_path():
 
 def load_progress():
     try:
-        with open(_progress_path(), encoding="utf-8") as f:
-            data = json.load(f)
-        return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
-    except Exception:
+        return profile_rows.read(_progress_path())
+    except (OSError,ValueError,RecursionError) as exc:
+        xbmc.log("HK progress: " + type(exc).__name__, xbmc.LOGWARNING)
         return []
-
-
-def save_progress(items):
-    try:
-        playback.write_progress(_progress_path(), items)
-    except Exception as exc:
-        xbmc.log("Hlemist.kino pokračování: %s" % safe_error(exc), xbmc.LOGWARNING)
 
 
 def mark_progress_watched_silent(src):
     key = str(src or "").split("|", 1)[0]
-    save_progress([i for i in load_progress()
-                   if str(i.get("src") or "").split("|", 1)[0] != key])
+    profile_rows.edit(_progress_path(), lambda rows: [
+        i for i in rows if str(i.get("src") or "").split("|", 1)[0] != key])
 
 
 def mark_progress_watched(src):
-    items = [i for i in load_progress() if i.get("src") != src]
-    save_progress(items)
+    try:
+        mark_progress_watched_silent(src)
+    except (OSError,ValueError,RecursionError):
+        xbmcgui.Dialog().ok("Hlemist.kino", "Rozkoukané položky nelze bezpečně změnit.")
+        return
     xbmcgui.Dialog().notification("Hlemist.kino", "Položka odebrána z rozkoukaných.", xbmcgui.NOTIFICATION_INFO, 2500)
     xbmc.executebuiltin("Container.Refresh")
 
@@ -349,21 +344,18 @@ def show_continue(section):
 
 def load_watched():
     try:
-        with open(_watch_path(), encoding="utf-8") as f:
-            data = json.load(f)
-            return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
-    except Exception:
+        return profile_rows.read(_watch_path())
+    except (OSError,ValueError,RecursionError) as exc:
+        xbmc.log("HK watched: " + type(exc).__name__, xbmc.LOGWARNING)
         return []
 
 
 def add_watched(section, name, src, q, tmdb_id="", episode_meta=None):
-    items = [i for i in load_watched() if i.get("src") != src]
     entry = {"section": section, "name": name, "src": src, "q": q,
              "tmdb_id": tmdb_id, "t": time.time()}
     entry.update(episode_meta or {})
-    items.insert(0, entry)
     try:
-        atomic_json(_watch_path(), items[:150])
+        profile_rows.edit(_watch_path(),lambda rows:[entry]+[i for i in rows if i.get("src") != src],150)
     except Exception as exc:
         xbmc.log("Hlemist.kino historie přehrávání: %s" % safe_error(exc), xbmc.LOGWARNING)
 
@@ -646,8 +638,17 @@ def play_item(params, child=False):
         "total": _safe_history_seconds(previous.get("total", 0)) if resume else 0, "updated": time.time()
     }
     entry.update(identity)
-    save_progress([entry] + [i for i in progress
-                             if not playback.same_progress_item(i, entry, same_source_only=child)])
+    def start_playback(rows):
+        latest = playback.find_progress(rows, params, stable_src, same_source_only=child)
+        if latest != previous:
+            return None
+        return [entry] + [i for i in rows if not playback.same_progress_item(i, entry, same_source_only=child)]
+    try:
+        saved = profile_rows.edit(_progress_path(), start_playback, 150)
+    except (OSError, ValueError, RecursionError):
+        saved = False
+    if not saved:
+        xbmcgui.Dialog().notification("Hlemist.kino", "Pozici nelze bezpečně uložit. Zkontroluj rozkoukané položky.", xbmcgui.NOTIFICATION_WARNING, 5000)
 
     # Give Kodi a proper video ListItem instead of a bare path. Kodi's native
     # player then exposes the audio-track and subtitle menus for tracks present
@@ -794,31 +795,27 @@ def show_csfd_qr(params):
 
 def load_history():
     try:
-        with open(_hist_path(), encoding="utf-8") as f:
-            data = json.load(f)
-            return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
-    except Exception:
+        return profile_rows.read(_hist_path())
+    except (OSError,ValueError,RecursionError) as exc:
+        xbmc.log("HK history: " + type(exc).__name__, xbmc.LOGWARNING)
         return []
 
 
 def add_history(q, section, name, episode_meta=None):
-    items = [i for i in load_history() if i.get("q") != q or i.get("section") != section]
     record = {"q": q, "section": section, "name": name}
     if section == "series" and isinstance(episode_meta,dict):
         record.update(_episode_identity(dict(episode_meta,section=section)))
-    items.insert(0, record)
     try:
-        atomic_json(_hist_path(), items[:40])
+        profile_rows.edit(_hist_path(), lambda rows:[record]+[i for i in rows if i.get("q") != q or i.get("section") != section],40)
     except Exception as exc:
         xbmc.log("Hlemist.kino historie: %s" % safe_error(exc), xbmc.LOGWARNING)
 
 
 def load_completed():
     try:
-        with open(_personal_path("completed.json"), encoding="utf-8") as f:
-            data = json.load(f)
-            return data if isinstance(data, list) else []
-    except Exception:
+        return profile_rows.read(_personal_path("completed.json"))
+    except (OSError,ValueError,RecursionError) as exc:
+        xbmc.log("HK completed: " + type(exc).__name__, xbmc.LOGWARNING)
         return []
 
 
@@ -910,15 +907,10 @@ def _mylist_path():
 
 def load_mylist():
     try:
-        with open(_mylist_path(), encoding="utf-8") as f:
-            data = json.load(f)
-            return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
-    except Exception:
+        return profile_rows.read(_mylist_path())
+    except (OSError,ValueError,RecursionError) as exc:
+        xbmc.log("HK mylist: " + type(exc).__name__, xbmc.LOGWARNING)
         return []
-
-
-def _save_mylist(items):
-    atomic_json(_mylist_path(), items)
 
 
 def _list_identity(item):
@@ -937,19 +929,18 @@ def mylist_add(params):
         if params.get(field):
             entry[field] = str(params[field])
     # Legacy rows without an ID are retained; never guess a remake identity.
-    items = [i for i in load_mylist() if _list_identity(i) != _list_identity(entry)]
-    items.insert(0, entry)
     try:
-        _save_mylist(items)
+        profile_rows.edit(_mylist_path(), lambda rows: [entry]+[
+            i for i in rows if _list_identity(i) != _list_identity(entry)])
         xbmcgui.Dialog().notification("Hlemist.kino", "Přidáno do Mého seznamu: %s" % name[:40], xbmcgui.NOTIFICATION_INFO, 2500)
     except Exception as exc:
         xbmcgui.Dialog().ok("Hlemist.kino", "Seznam se nepodařilo uložit: %s" % safe_error(exc))
 
 
 def mylist_remove(params):
-    items = [i for i in load_mylist() if _list_identity(i) != _list_identity(params)]
     try:
-        _save_mylist(items)
+        profile_rows.edit(_mylist_path(),lambda rows:[
+            i for i in rows if _list_identity(i) != _list_identity(params)])
     except Exception as exc:
         xbmcgui.Dialog().ok("Hlemist.kino", "Seznam se nepodařilo uložit: %s" % safe_error(exc))
     xbmc.executebuiltin("Container.Refresh")
@@ -3025,7 +3016,10 @@ def main():
     elif action == "clear_search_history":
         section = params.get("section", "movies")
         if xbmcgui.Dialog().yesno("Historie", "Vymazat historii hledání v této sekci?"):
-            playback.write_progress(_hist_path(), [i for i in load_history() if i.get("section") != section])
+            try:
+                profile_rows.edit(_hist_path(),lambda rows:[i for i in rows if i.get("section") != section])
+            except (OSError,ValueError,RecursionError):
+                xbmcgui.Dialog().ok("Historie", "Historii nelze bezpečně změnit.")
         search_menu(section)
     elif action == "completed":
         show_watched(params.get("section", "movies"), completed=True)
