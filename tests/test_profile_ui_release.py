@@ -71,6 +71,16 @@ class UI(unittest.TestCase):
         self.assertTrue(profiles.route_allowed("abc",None,"check_sources"))
         self.assertFalse(profiles.route_allowed("abc",None,"profile_switch"))
         self.assertFalse(profiles.route_allowed("abc","main","profile_manage"))
+    def test_bundled_documentation_matches_release(self):
+        import xml.etree.ElementTree as ET
+        version = ET.parse(ROOT / "addon.xml").getroot().get("version")
+        help_text = (ROOT / "resources/help_cs.txt").read_text(encoding="utf-8")
+        readme = (ROOT / "README.txt").read_text(encoding="utf-8")
+        self.assertIn(version, help_text.splitlines()[0])
+        self.assertTrue(readme.startswith(help_text))
+        self.assertNotRegex(help_text, r"\bRC\b")
+        self.assertIn("Fronta stahování", help_text)
+
     def test_help(self):
         content=(ROOT/"resources/help_cs.txt").read_text()
         self.assertIn("Rodinné profily",content)

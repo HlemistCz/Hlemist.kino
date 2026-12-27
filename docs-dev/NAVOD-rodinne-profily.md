@@ -1,12 +1,12 @@
 # Uživatelský návod Hlemist.kino – rodinné profily a dětské kino
 
-Veřejný katalog Kodi k 26. 12. 2026 nabízí **0.4.8.4**. Rodinné profily jsou součástí tohoto vydání; dětské kino zůstává beta funkcí. Pokud máte stejnou testovací verzi 0.4.8.4, Kodi ji automaticky nepřeinstaluje; veřejný ZIP lze nainstalovat ručně.
+Ve verzi **0.5.2.5** má každý běžný profil vlastní offline knihovnu a frontu. Dětské kino je zatím ve zkušebním režimu a nemá přístup ke staženým videím.
 
 ## 1. Instalace a aktualizace
 - Veřejné vydání: postup [instalace přímo v Kodi](../README.md#instalace-přímo-v-kodi) nebo z [repozitáře](https://hlemistcz.github.io/Hlemist.kino/).
-- Testovací sestavení: stáhněte ZIP poskytnutý autorem, nerozbalujte jej. V Kodi zvolte Nastavení → Doplňky → Instalovat ze souboru ZIP. Podle potřeby povolte Neznámé zdroje, instalujte jen důvěryhodný soubor.
+- Při ruční instalaci použijte ZIP odkazovaný v [README](../README.md). Archiv nerozbalujte.
 - Při aktualizaci přes existující doplněk jej neodinstalovávejte a nemažte uživatelská data. Úplně zavřete Kodi, znovu jej otevřete a zkontrolujte číslo verze v Moje doplňky → Video doplňky → Hlemist.kino.
-- Před instalací testu si při ukončeném Kodi zazálohujte celý adresář uživatelských dat doplňku (userdata/addon_data/plugin.video.hlemistkino). Zálohu uchovejte soukromě, obsahuje nastavení a může obsahovat údaje účtů. Nepřepisujte novější stav starší verzí bez zálohy.
+- Před aktualizací si při ukončeném Kodi zazálohujte celý adresář uživatelských dat doplňku (userdata/addon_data/plugin.video.hlemistkino). Zálohu uchovejte soukromě, obsahuje nastavení a může obsahovat údaje účtů. Nepřepisujte novější stav starší verzí bez zálohy.
 
 ## 2. První kroky
 V HK otevřete **Nastavení a diagnostika → Průvodce nastavením**. Nastavte vlastní účty, jazyk a ověřte dostupnost služeb. Průvodce nabízí také Rodinné profily a nápovědu. Používejte pouze zdroje a obsah, ke kterým máte oprávnění.
@@ -38,7 +38,7 @@ Otevřete **Rodinné profily → Správa profilů a PINu**.
 **Omezení:** automatické věkové hodnocení není implementováno. FastShare nelze schvalovat, protože trvalý identifikátor souboru není v používané odpovědi ověřen. Dětský režim nenabízí volné vyhledávání, náhradní zdroje, externí titulky ani další epizodu. Kontrola se týká HK, nikoli celého Kodi, jeho historie nebo ostatních doplňků. Rodič vždy ověřuje obsah; zdroj se může změnit. PIN nemá v této beta funkci samoobslužné obnovení.
 
 ## 5. Když něco nefunguje
-- **Profily nevidíte:** zkontrolujte verzi 0.4.8 nebo novější vydání, ukončete Kodi a znovu otevřete hlavní menu HK.
+- **Profily nevidíte:** zkontrolujte nainstalovanou verzi doplňku, ukončete Kodi a znovu otevřete hlavní menu HK.
 - **Přepnutí nefunguje:** nejprve zastavte přehrávání; případně otevřete nové hlavní menu místo staré nabídky.
 - **Dětský seznam je prázdný:** v dospělém profilu ověřte, že byl konkrétní soubor schválen správnému dítěti.
 - **Schválený soubor není dostupný:** rodič musí zkontrolovat nový soubor a znovu schválit. Režim nevybere náhradní soubor sám.

@@ -112,7 +112,7 @@ class ServiceTests(unittest.TestCase):
     def test_only_native_kodi_dependency(self):
         import xml.etree.ElementTree as ET
         root=ET.parse(ROOT/"addon.xml").getroot()
-        self.assertEqual(root.get("version"),"0.5.2.4")
+        self.assertEqual(root.get("version"),"0.5.2.5")
         self.assertEqual([x.get("addon") for x in root.findall("./requires/import")],["xbmc.python"])
 
     def test_service_run_defers_repository_refresh_during_transfer(self):

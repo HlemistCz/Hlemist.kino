@@ -270,9 +270,9 @@ msgid "Shown once during the marked intro. Playback continues until you choose S
 msgstr "Zobrazí se jednou během označeného intra. Bez potvrzení přehrávání pokračuje."
 
 msgctxt "#30066"
-msgid "Offer ČSFD rating after watching"
-msgstr "Nabídnout hodnocení na ČSFD po zhlédnutí"
+msgid "Offer ČSFD rating after watching a movie"
+msgstr "Nabídnout hodnocení na ČSFD po zhlédnutí filmu"
 
 msgctxt "#30067"
-msgid "Offers a QR code to search for the title after playback. Never posts to your account."
-msgstr "Po přehrání nabídne QR kód pro vyhledání titulu. Hodnocení se do účtu nezapisuje automaticky."
+msgid "Offers a QR code for movies only. Never posts to your account."
+msgstr "QR kód se nabízí jen u filmů. Hodnocení se do účtu nezapisuje automaticky."

@@ -270,9 +270,9 @@ msgid "Shown once during the marked intro. Playback continues until you choose S
 msgstr "Shown once during the marked intro. Playback continues until you choose Skip."
 
 msgctxt "#30066"
-msgid "Offer ČSFD rating after watching"
-msgstr "Offer ČSFD rating after watching"
+msgid "Offer ČSFD rating after watching a movie"
+msgstr "Offer ČSFD rating after watching a movie"
 
 msgctxt "#30067"
-msgid "Offers a QR code to search for the title after playback. Never posts to your account."
-msgstr "Offers a QR code to search for the title after playback. Never posts to your account."
+msgid "Offers a QR code for movies only. Never posts to your account."
+msgstr "Offers a QR code for movies only. Never posts to your account."

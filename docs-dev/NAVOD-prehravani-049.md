@@ -1,6 +1,6 @@
-# Hlemist.kino 0.4.9.2 – průvodce přehráváním
+# Hlemist.kino 0.5.2.5 – průvodce přehráváním
 
-Veřejné vydání 0.4.9.2 (intro beta). Aktualizujte z repozitáře Hlemist.kino nebo použijte veřejný ZIP; nerozbalujte. Pokud máte ruční testovací ZIP 0.4.9.2, Kodi stejnou verzi automaticky znovu nenabídne. Před testem zazálohujte celý adresář uživatelských dat doplňku, neodinstalovávejte ho.
+[Návod k instalaci a aktualizaci](../README.md). Nastavení najdete v **Moje doplňky → Video doplňky → Hlemist.kino → Nastavit → Přehrávání**.
 
 ## Nastavení přeskočení intra
 1. Otevřete **Seriály**, najděte seriál a zobrazte jeho řady.
@@ -15,17 +15,23 @@ Veřejné vydání 0.4.9.2 (intro beta). Aktualizujte z repozitáře Hlemist.kin
 ## Integrace do časové osy
 Malé tlačítko nevyžaduje úpravu skinu. Vestavěný skin se automaticky nemění, bez integrace v něm značky neuvidíte. V instalačním ZIP je `resources/skin-integration/README-CS.txt`, experimentální XML fragment `estuary-intro-range.xml` pro vlastní skin a volitelný `hlemist-intro-keymap.xml` pro F8. U TV je třeba zvolit konkrétní nepoužívanou klávesu ovladače. Skutečné zobrazení a ovládání musí být ověřeno na Kodi. Nejde o hotové univerzální řešení všech skinů.
 
+## Když čas intra chybí
+
+Na začátku delší epizody se může objevit **Posunout o 60 s**. Jde o pevný skok po potvrzení. Pokud tlačítko necháte zmizet, přehrávání pokračuje bez posunu.
+
 ## Další epizoda
-Přibližně 60 sekund před koncem (u kratších epizod později, podle dosavadního omezení na čtvrtinu délky) se u seriálu s dostupnými metadaty zobrazí **Vybrat další epizodu? Ano/Ne**. Ano zastaví nynější přehrávání a otevře výběr zdroje dalšího dílu. Ne zachová přehrávání. Nejde o automatické přehrání nového zdroje.
 
-## Nastavení a omezení
-**Nastavení doplňku → Přehrávání** umožňuje vypnout přeskočení intra a značky, malé tlačítko i nabídku další epizody. Dětský režim tyto funkce zakazuje. Funkce přeskočení intra vyžaduje zadaná data a schopnost Kodi přejít na konkrétní čas v přehrávaném souboru.
+U online seriálu se známým následujícím dílem se nabídka obvykle objeví minutu před koncem. U krátkých epizod se objeví později.
 
-## Co ověřit v Kodi po aktualizaci
-- Nastavení a odstranění intra, profilová izolace, seriál bez další epizody.
-- Rychlý povel, žádný povel, uplynutí intervalu a pokračování od rozkoukané pozice (žádný nevyžádaný skok).
-- Další epizoda v běžné řadě a na hranici řad, odmítnutí, chyba zdroje.
-- Vypnutí obou voleb a dětský režim.
-- Zobrazení značek v kompatibilním skinu, skok na TV a Androidu, zachování běžného ovládání. 77 offline testů prošlo, reálné chování zatím neověřeno.
+- **Ano** zastaví aktuální díl a otevře výběr zdroje další epizody. Vyberte soubor, který chcete přehrát.
+- **Ne** ponechá aktuální díl běžet.
+- Pokud Kodi hledání neotevře, doplněk se v aktivním okně videí pokusí otevřít výběr ještě jednou.
+- Pokud hledání nenajde soubor, zvolte **Hledat znovu bez filtrů**. Při známém seriálu a řadě lze zvolit i **Zpět na seznam epizod**.
 
-[README](../README.md) · [Přehled verzí](../CHANGELOG.md) · [Hlášení chyb](https://github.com/HlemistCz/Hlemist.kino/issues)
+Nabídku další epizody a tlačítko intra lze v nastavení přehrávání vypnout samostatně. V dětském režimu jsou vypnuté.
+
+## Hodnocení na ČSFD
+
+QR kód pro hodnocení se nabízí pouze u filmů. Po naskenování vyberte správný film a hodnocení odešlete na ČSFD sami. Nabídku po přehrání lze vypnout v nastavení. QR kód pro dobrovolnou podporu vývoje je samostatná funkce.
+
+[Offline sledování](NAVOD-offline-052.md) · [Hlášení chyb](https://github.com/HlemistCz/Hlemist.kino/issues)

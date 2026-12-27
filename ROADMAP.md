@@ -60,7 +60,8 @@ Schválené pořadí k 26. 12. 2026. Termíny vydání nejsou zatím stanoveny. 
 - [x] Samostatný audit externích doplňků, bez nových povinných závislostí či automatické instalace.
 - [x] 200 offline regresních testů z rozbaleného instalačního ZIPu; skutečný lokální HTTP přenos vlastního zkušebního videa, kontrola formátu, změna úložiště, zrušení a simulace odpojení/připojení.
 - [x] Návod, nápověda, changelog a [protokol testů](docs-dev/TEST-052.md).
-- [ ] Ověřit volbu Ano v 0.5.2.4 na Android TV.
+- [x] 0.5.2.5 – sjednocení dokumentace a textů nastavení ČSFD.
+- [ ] Ověřit na Android TV aktualizaci na 0.5.2.5 a volbu Ano u další epizody.
 - [x] Potvrdit automatický přechod 0.5.1 → 0.5.2 na skutečné Android TV bez ruční instalace.
 - [ ] Potvrdit zapisovatelné USB a přehrání staženého vlastního videa po vypnutí Wi-Fi.
 - [ ] Při případných regresích dodržet opravu před dalším rozšiřováním.
