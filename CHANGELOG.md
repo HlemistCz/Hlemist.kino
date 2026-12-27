@@ -2,6 +2,14 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.5.2.23 BETA – vývojová větev
+
+Ochrana přesunu mezi rozkoukanými a zhlédnutými, ověření poslední revize při obnově poškozených profilových seznamů, rozšířená lokální záloha offline dat a testovací matice včetně Pythonu 3.8. Určeno pro komunitní ověření až po úspěšných testech. Veřejný katalog 0.5.2.19 nebyl změněn. [Kritéria](docs-dev/BETA-05223.md).
+
+## 0.5.2.22 BETA – oddělené kanály
+
+Samostatný katalog beta, kontrola návratového ZIPu, diagnostika služeb a ukončování Kodi. [Předchozí kritéria](docs-dev/BETA-05222.md).
+
 ## 0.5.2.21 – pouze ruční test
 
 Souběžné zápisy oblíbených, historie a rozkoukaných pořadů se řadí za sebe. Pozdní zápis služby nesmí obnovit smazaný záznam. Pokud existuje poslední čitelná místní kopie, HK ji použije při poškození JSON. Filmy bez očekávaného roku se zobrazí jako možné shody. [Postup instalace a ověření](docs-dev/STABILIZACE-05221.md).

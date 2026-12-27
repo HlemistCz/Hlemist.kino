@@ -303,12 +303,14 @@ class ServiceTests(unittest.TestCase):
     def test_only_native_kodi_dependency(self):
         import xml.etree.ElementTree as ET
         root=ET.parse(ROOT/"addon.xml").getroot()
-        self.assertEqual(root.get("version"),"0.5.2.22")
+        self.assertEqual(root.get("version"),"0.5.2.23")
         self.assertEqual([x.get("addon") for x in root.findall("./requires/import")],["xbmc.python"])
 
     def test_service_run_defers_repository_refresh_during_transfer(self):
         import ast
         import types
+        # Import before patch.dict restores sys.modules on older Python.
+        from resources.lib import startup_update
         service=ast.parse((ROOT/"service.py").read_text())
         node=next(n for n in service.body if isinstance(n,ast.FunctionDef) and n.name=="run")
         player=Mock();player.isPlaying.return_value=False
@@ -319,7 +321,7 @@ class ServiceTests(unittest.TestCase):
             runtime=Mock();runtime.is_busy.return_value=busy
             updater=Mock()
             ns={"Player":lambda:player,"xbmc":kodi,"PROFILE":str(self.root)}
-            with patch.dict(sys.modules,{"news_service":news}),                  patch("resources.lib.offline_service.OfflineRuntime",return_value=runtime),                  patch("resources.lib.startup_update.StartupUpdate",return_value=updater):
+            with patch.dict(sys.modules,{"news_service":news}),                  patch("resources.lib.offline_service.OfflineRuntime",return_value=runtime),                  patch.object(startup_update,"StartupUpdate",return_value=updater):
                 exec(compile(ast.Module(body=[node],type_ignores=[]),"<fixture>","exec"),ns)
                 ns["run"]()
             runtime.start.assert_called_once()

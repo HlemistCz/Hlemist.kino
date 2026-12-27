@@ -252,16 +252,15 @@ class FixedPaths(unittest.TestCase):
             self.addCleanup(tmp.cleanup)
             path = pathlib.Path(tmp.name)/"progress.json"
             profile_rows.edit(path,lambda rows:[item])
-            completed = Mock()
             player = types.SimpleNamespace(owned_key=item["play_key"], session=1, next_completed_key=marker,
                 viewer_is_child=lambda:False, resume_target=0,last_save=0,viewer="main",
                 getPlayingFile=lambda:item["src"],getTime=lambda:250.0,getTotalTime=lambda:300.0)
             ns = {"time":time,"playback":playback,"_clean_url":lambda u:u,"load_items":lambda v:[dict(item)],
                   "PROFILE":tmp.name,"profiles":Mock(personal_path=lambda *args:path),
-                  "xbmc":Mock(),"record_completed":completed}
+                  "xbmc":Mock()}
             fn("save_items",ns,SERVICE)
             fn("capture",ns,SERVICE)(player,force=True,stopped=True)
-            self.assertEqual(completed.called,expected)
+            self.assertEqual(bool(profile_rows.read(path.with_name("completed.json"))), expected)
             self.assertEqual(len(profile_rows.read(path)),0 if expected else 1)
 
     def test_normal_play_never_calls_subtitle_search(self):

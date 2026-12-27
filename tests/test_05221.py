@@ -1,6 +1,7 @@
 """Profile persistence and archive matching regression checks."""
 import ast
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -108,6 +109,122 @@ for i in range(20):
         with patch.object(store.os,"replace",side_effect=OSError("disk full")), self.assertRaises(OSError):
             store.edit(self.path,lambda rows:[])
         self.assertEqual(store.read(self.path),[self.orig])
+
+    def test_complete_rejects_journal_write_failure(self):
+        """Before the durable commit, neither list changes."""
+        store.edit(self.path,lambda rows:[self.orig])
+        with patch.object(store.os,"replace",side_effect=OSError("disk full")):
+            self.assertFalse(self.ns["save_items"]([],"main",original=self.orig,completed=self.orig))
+        self.assertEqual(store.read(self.path),[self.orig])
+        self.assertFalse((self.root/"completed.json").exists())
+        self.assertFalse((self.root/store._JOURNAL).exists())
+
+    def test_complete_after_primary_write_failure(self):
+        """Committed move is still one logical item during a write fault."""
+        store.edit(self.path,lambda rows:[self.orig])
+        done=self.root/"completed.json"
+        original_write=store._write
+        def fail_progress(path,rows):
+            if os.fspath(path)==str(self.path):
+                raise OSError("disk full")
+            return original_write(path,rows)
+        with patch.object(store,"_write",side_effect=fail_progress):
+            self.assertTrue(self.ns["save_items"]([],"main",original=self.orig,completed=self.orig))
+            self.assertEqual(store.read(self.path),[])
+            self.assertEqual(len(store.read(done)),1)
+            self.assertTrue((self.root/store._JOURNAL).exists())
+            with self.assertRaises(OSError):
+                store.edit(self.path,lambda rows:[self.orig])
+            with self.assertRaises(OSError):
+                store.playback_snapshot(self.root)
+        self.assertEqual(store.read(self.path),[])
+        self.assertEqual(len(store.read(done)),1)
+        self.assertFalse((self.root/store._JOURNAL).exists())
+
+    def test_complete_restarts_after_process_death(self):
+        """A killed service after progress removal replays its durable journal."""
+        store.edit(self.path,lambda rows:[self.orig])
+        code="""import os,sys
+sys.path.insert(0,sys.argv[1])
+from resources.lib import profile_rows as s
+from resources.lib import playback
+path=sys.argv[2]; original=s.read(path)[0]; write=s._write
+from unittest.mock import patch
+def crash(p,rows):
+    if p.endswith('completed.json'):
+        os._exit(37)
+    return write(p,rows)
+with patch.object(s,'_write',side_effect=crash):
+    s.complete(path,original,dict(src='local'),playback.same_progress_item)
+"""
+        env=dict(os.environ)
+        # playback module imports Kodi GUI; fixture uses stub in subprocess.
+        code=code.replace('from resources.lib import playback','import types; sys.modules["xbmcgui"]=types.SimpleNamespace()\nfrom resources.lib import playback')
+        proc=subprocess.run([sys.executable,"-B","-c",code,str(ROOT),str(self.path)],env=env,timeout=20)
+        self.assertEqual(proc.returncode,37)
+        self.assertTrue((self.root/store._JOURNAL).exists())
+        self.assertEqual(json.loads(self.path.read_text()),[])
+        self.assertEqual(store.read(self.root/"completed.json"),[dict(src="local")])
+        self.assertEqual(store.read(self.path),[])
+        self.assertFalse((self.root/store._JOURNAL).exists())
+
+    def test_legacy_replacement_cannot_revive_old_mirror(self):
+        """Stable .19 write_progress uses os.replace, leaving old mirror generation."""
+        store.edit(self.path,lambda rows:[self.orig])
+        new=dict(self.orig,position=72)
+        playback.write_progress(str(self.path),[new])
+        self.path.write_text("{broken")
+        with self.assertRaises(ValueError):
+            store.read(self.path)
+        self.assertEqual(self.path.read_text(),"{broken")
+        # Once the valid newer generation is observed, it becomes recoverable.
+        playback.write_progress(str(self.path),[new])
+        self.assertEqual(store.read(self.path),[new])
+        self.path.write_text("{broken")
+        self.assertEqual(store.read(self.path),[new])
+
+    def test_no_hardlink_support_fails_closed(self):
+        """Unsupported profile filesystems remain writable, not stale-recoverable."""
+        with patch.object(store.os,"link",side_effect=OSError("unsupported")):
+            self.assertTrue(store.edit(self.path,lambda rows:[self.orig]))
+            self.assertEqual(store.read(self.path),[self.orig])
+        self.path.write_text("{broken")
+        with self.assertRaises(ValueError):
+            store.read(self.path)
+        self.assertEqual(self.path.read_text(),"{broken")
+
+    def test_mirror_anchor_unlink_failure_preserves_successful_primary(self):
+        store.edit(self.path,lambda rows:[self.orig])
+        newer=dict(self.orig,position=10)
+        unlink=store.os.unlink
+        def fail_anchor(path,*args,**kwargs):
+            if os.fspath(path).endswith(".anchor"):
+                raise PermissionError("synthetic anchor failure")
+            return unlink(path,*args,**kwargs)
+        with patch.object(store.os,"unlink",side_effect=fail_anchor):
+            self.assertTrue(store.edit(self.path,lambda rows:[newer]))
+            self.assertEqual(store.read(self.path),[newer])
+            self.path.write_text("{broken")
+            with self.assertRaises(ValueError):
+                store.read(self.path)
+        self.assertEqual(self.path.read_text(),"{broken")
+
+    def test_pending_journal_refuses_newer_legacy_rows(self):
+        """A rollback while a transaction is unresolved cannot erase new writes."""
+        store.edit(self.path,lambda rows:[self.orig])
+        original_write=store._write
+        def fail_completed(path,rows):
+            if os.fspath(path).endswith("completed.json"):
+                raise OSError("disk full")
+            return original_write(path,rows)
+        with patch.object(store,"_write",side_effect=fail_completed):
+            self.assertTrue(self.ns["save_items"]([],"main",original=self.orig,completed=self.orig))
+        new=dict(src="new",position=33)
+        playback.write_progress(str(self.path),[new])
+        with self.assertRaises(ValueError):
+            store.read(self.path)
+        self.assertEqual(json.loads(self.path.read_text()),[new])
+        self.assertTrue((self.root/store._JOURNAL).exists())
 
     def test_year_uncertain(self):
         """A missing year is uncertain, an explicit conflicting year is excluded."""

@@ -4,7 +4,7 @@
 
 # Hlemist.kino pro Kodi
 
-**Testovací větev 0.5.2.21** · [Postup instalace, ověření a návratu](docs-dev/STABILIZACE-05221.md). Veřejná verze zůstává 0.5.2.19.
+**Vývojová větev 0.5.2.23 BETA** · [Postup ověření a návratu](docs-dev/BETA-05223.md). Veřejný katalog zůstává 0.5.2.19. Beta zatím není nasazena.
 
 V nabídce Stažené filmy a seriály / Offline zvol Exportovat do knihovny Kodi. HK vytvoří odkazy STRM a popisy NFO dostupných videí bez kopírování videí. [Postup přidání zdrojů](docs-dev/NAVOD-offline-052.md).
 

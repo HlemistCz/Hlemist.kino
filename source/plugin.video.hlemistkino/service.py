@@ -38,12 +38,14 @@ def save_items(items, viewer, original=None, completed=None):
             return items + [r for r in rows if not any(playback.same_progress_item(i,r) for i in items)]
         if original not in rows:
             return None
-        if completed is not None:
-            record_completed(completed,viewer)
-            return [r for r in rows if r != original]
         return [items[0] if r == original else r for r in rows]
     try:
-        return profile_rows.edit(profiles.personal_path(PROFILE,viewer,"progress.json"), merge, 150)
+        path = profiles.personal_path(PROFILE,viewer,"progress.json")
+        if completed is not None:
+            entry = {k: v for k, v in completed.items() if k not in ("play_src", "play_key")}
+            entry["t"] = time.time()
+            return profile_rows.complete(path, original, entry, playback.same_progress_item)
+        return profile_rows.edit(path, merge, 150)
     except Exception as exc:
         xbmc.log("Hlemist.kino progress service: " + type(exc).__name__, xbmc.LOGWARNING)
         return False

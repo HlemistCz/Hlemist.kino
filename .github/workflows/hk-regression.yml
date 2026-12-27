@@ -11,13 +11,15 @@ jobs:
       fail-fast: false
       matrix:
         python: ['3.8', '3.11', '3.12']
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # runner with support for Python 3.8 via setup-python
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - name: Verify selected Python runtime
+        run: python -c "import sys; assert '{0}.{1}'.format(*sys.version_info[:2]) == '${{ matrix.python }}'; print(sys.version)"
       - name: Current Kodi plugin suites
         run: python tools/regression.py
       - name: Stage isolated beta and verify rollback archive

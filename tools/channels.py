@@ -13,7 +13,7 @@ PLUGIN = "plugin.video.hlemistkino"
 REPO = "repository.hlemistkino"
 BASE = "https://hlemistcz.github.io/Hlemist.kino/"
 STABLE = "0.5.2.19"
-MIN_BETA = "0.5.2.21"
+MIN_BETA = "0.5.2.22"
 ROLLBACK = "b79a0745e5fb13f08239e4da89d54d25f7bf5bf00ab8d77c2e53604ad3d0bb99"
 
 
