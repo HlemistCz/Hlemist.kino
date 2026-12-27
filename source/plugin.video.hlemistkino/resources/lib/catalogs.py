@@ -343,7 +343,8 @@ def get_imdb_id(kind, tmdb_id, key):
     endpoint = "tv" if kind in ("tv", "series") else "movie"
     try:
         value = _tmdb("%s/%s/external_ids" % (endpoint, urllib.parse.quote(str(tmdb_id))), key, {}).get("imdb_id") or ""
-        return str(value).removeprefix("tt")
+        text = str(value)
+        return text[2:] if text.startswith("tt") else text
     except Exception:
         return ""
 

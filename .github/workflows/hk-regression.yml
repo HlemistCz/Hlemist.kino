@@ -7,13 +7,17 @@ permissions:
   contents: read
 jobs:
   verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.8', '3.11', '3.12']
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: ${{ matrix.python }}
       - name: Current Kodi plugin suites
         run: python tools/regression.py
       - name: Historical suites (diagnostic only)
@@ -23,6 +27,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: HK-test-and-results
+          name: HK-test-and-results-${{ matrix.python }}
           path: audit-output/
           retention-days: 30

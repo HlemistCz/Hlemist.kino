@@ -1,5 +1,6 @@
 """Small profile-owned JSON lists. Writers serialize the full read/change/replace."""
 import json
+import math
 import os
 import tempfile
 import time
@@ -21,11 +22,19 @@ def _exclusive(path):
     raise OSError("Seznam je zaneprázdněný. Zkus akci znovu.")
 
 
+def _finite_number(token):
+    # Reject both non-standard JSON constants and overflowing exponents.
+    number = float(token)
+    if not math.isfinite(number):
+        raise ValueError("Neplatná číselná hodnota profilu.")
+    return number
+
+
 def _read(path):
     if os.path.islink(path):
         raise OSError("Neplatná cesta seznamu.")
     with open(path, encoding="utf-8") as stream:
-        rows = json.load(stream)
+        rows = json.load(stream, parse_float=_finite_number, parse_constant=_finite_number)
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         raise ValueError("Poškozený seznam.")
     return rows

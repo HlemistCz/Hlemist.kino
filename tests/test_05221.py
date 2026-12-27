@@ -16,6 +16,22 @@ sys.modules.setdefault("xbmcgui",types.SimpleNamespace())
 from resources.lib import playback, profile_rows as store, providers
 
 class Rows(unittest.TestCase):
+    def test_invalid_number_recovers_mirror(self):
+        for token in ("NaN", "Infinity", "-Infinity", "1e999"):
+            with self.subTest(token=token):
+                store.edit(self.path, lambda rows: [self.orig])
+                raw = '[{"position":' + token + '}]'
+                self.path.write_text(raw)
+                self.assertEqual(store.read(self.path), [self.orig])
+                self.assertIn(raw, [p.read_text() for p in self.root.glob("*.damaged-*")])
+
+    def test_invalid_mirror_cannot_replace_broken_primary(self):
+        self.path.write_text("[")
+        Path(str(self.path)+".good").write_text('[{"position":NaN}]')
+        with self.assertRaises(ValueError):
+            store.edit(self.path, lambda rows: [])
+        self.assertEqual(self.path.read_text(), "[")
+
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

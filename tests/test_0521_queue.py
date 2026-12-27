@@ -492,7 +492,7 @@ class QueueTests(unittest.TestCase):
             def do_GET(self):
                 range_h=self.headers.get("Range")
                 received.append((range_h,self.headers.get("If-Range")))
-                start=int(range_h.removeprefix("bytes=").removesuffix("-")) if range_h else 0
+                start=int(range_h[6:-1]) if range_h else 0
                 body=VIDEO[start:]
                 self.send_response(206 if range_h else 200)
                 self.send_header("Content-Type","video/mp4")
