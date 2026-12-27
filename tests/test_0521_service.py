@@ -1,6 +1,7 @@
 """Integration checks of the service worker and local playback adapter, no Kodi."""
 from pathlib import Path
 import tempfile
+import json
 import threading
 import time
 import sys
@@ -11,6 +12,7 @@ from unittest.mock import Mock,patch
 ROOT=Path(sys.argv.pop(1)).resolve()
 sys.path.insert(0,str(ROOT))
 from resources.lib.offline_service import OfflineRuntime
+from resources.lib import auto_export
 from resources.lib.offline_store import OfflineStore
 from resources.lib.offline_queue import OfflineQueue
 
@@ -109,10 +111,116 @@ class ServiceTests(unittest.TestCase):
             self.runtime.tick()
             self.assertIs(self.runtime.library,ready)
 
+    def setup_auto(self):
+        self.fixture=self.root/"owned.mp4"
+        self.fixture.write_bytes(b"\0\0\0\x18ftypisom"+b"0"*2048)
+        self.store=self.runtime._store("main")
+        self.store.download(str(self.fixture),"Test","movies")
+        self.sources=["special://profile/HK-main/Filmy/","special://profile/HK-main/Serialy/"]
+        self.scans=[]
+        def rpc(raw):
+            req=json.loads(raw)
+            if req["method"]=="Files.GetSources":
+                return json.dumps({"result":{"sources":[{"file":s} for s in self.sources]}})
+            self.assertEqual(req["method"],"VideoLibrary.Scan")
+            self.assertFalse(req["params"]["showdialogs"])
+            self.scans.append(req["params"]["directory"])
+            return '{"result":"OK"}'
+        self.kodi.executeJSONRPC.side_effect=rpc
+        self.kodi.getCondVisibility.return_value=False
+
+    def sync(self):
+        vfs=types.SimpleNamespace(translatePath=lambda p:p.replace("special://profile/",str(self.root)+"/"))
+        with patch.dict(sys.modules,{"xbmcvfs":vfs}):
+            self.runtime.auto_export.next_check=0
+            self.runtime.auto_export.run(self.runtime,"main",self.store)
+
+    def test_worker_exports_completed_queue(self):
+        self.setup_auto()
+        queue=OfflineQueue(self.root/"offline-queue.json",self.store)
+        job=queue.enqueue(str(self.fixture),"Další film","movies")
+        auto_export.toggle(self.root)
+        vfs=types.SimpleNamespace(translatePath=lambda p:p.replace("special://profile/",str(self.root)+"/"))
+        with patch.dict(sys.modules,{"xbmcvfs":vfs}):
+            self.runtime.start()
+            try:
+                end=time.monotonic()+7
+                while not self.scans and time.monotonic()<end:
+                    time.sleep(0.08)
+            finally:
+                self.runtime.close()
+        self.assertEqual(self.scans,self.sources[:1])
+        self.assertTrue((self.root/"HK-main"/"Filmy"/(job["id"]+".strm")).exists())
+
+    def test_auto_opt_in_and_disable(self):
+        self.setup_auto()
+        self.sync()
+        self.kodi.executeJSONRPC.assert_not_called()
+        self.assertTrue(auto_export.toggle(self.root))
+        self.sync()
+        self.assertFalse(auto_export.toggle(self.root))
+        self.store.download(str(self.fixture),"Test 2","movies")
+        self.sync()
+        self.assertEqual(self.scans,self.sources[:1])
+        self.assertEqual(len(list(self.root.rglob("*.strm"))),1)
+
+    def test_auto_idle_increment_and_restart(self):
+        self.setup_auto()
+        auto_export.toggle(self.root)
+        self.sync()
+        self.runtime.auto_export=auto_export.AutoExport()
+        self.sync()
+        self.assertEqual(self.scans,self.sources[:1])
+        self.store.download(str(self.fixture),"Test 2","movies")
+        self.sync()
+        self.assertEqual(self.scans,self.sources[:1]*2)
+        self.assertEqual(len(list(self.root.rglob("*.strm"))),2)
+
+    def test_auto_no_foreign_scan(self):
+        self.setup_auto()
+        auto_export.toggle(self.root)
+        self.sources=["special://profile/HK-other/Filmy/","/video/",""]
+        self.sync()
+        self.assertFalse(self.scans)
+        self.assertFalse(list(self.root.rglob("*.strm")))
+
+    def test_auto_respects_activity(self):
+        self.setup_auto()
+        auto_export.toggle(self.root)
+        self.player.playing=True
+        self.sync()
+        self.player.playing=False
+        with patch.object(self.runtime,"_active",return_value=None):
+            self.sync()
+        self.kodi.getCondVisibility.return_value=True
+        self.sync()
+        self.kodi.executeJSONRPC.assert_not_called()
+
+    def test_auto_queues_two_sources(self):
+        self.setup_auto()
+        self.store.download(str(self.fixture),"Díl","series",series_title="Test",season=2,episode=3)
+        auto_export.toggle(self.root)
+        self.sync()
+        self.assertEqual(self.scans,self.sources[:1])
+        self.sync()
+        self.assertEqual(self.scans,self.sources)
+        self.assertTrue(list(self.root.rglob("S02E03*.strm")))
+
+    def test_auto_retries_after_rpc_failure(self):
+        self.setup_auto()
+        auto_export.toggle(self.root)
+        rpc=self.kodi.executeJSONRPC.side_effect
+        self.kodi.executeJSONRPC.side_effect=lambda raw: '{"error":{}}' if 'VideoLibrary.Scan' in raw else rpc(raw)
+        with self.assertRaises(auto_export.OfflineError):
+            self.sync()
+        self.kodi.executeJSONRPC.side_effect=rpc
+        self.sync()
+        self.assertEqual(self.scans,self.sources[:1])
+
     def test_only_native_kodi_dependency(self):
         import xml.etree.ElementTree as ET
         root=ET.parse(ROOT/"addon.xml").getroot()
-        self.assertEqual(root.get("version"),"0.5.2.9")
+        self.assertEqual(root.get("version"),"0.5.2.10")
         self.assertEqual([x.get("addon") for x in root.findall("./requires/import")],["xbmc.python"])
 
     def test_service_run_defers_repository_refresh_during_transfer(self):

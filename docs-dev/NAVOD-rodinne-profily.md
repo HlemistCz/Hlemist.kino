@@ -1,6 +1,6 @@
 # Uživatelský návod Hlemist.kino – rodinné profily a dětské kino
 
-Ve verzi **0.5.2.9** má každý běžný profil vlastní offline knihovnu a frontu. Dětské kino je zatím ve zkušebním režimu a nemá přístup ke staženým videím.
+Ve verzi **0.5.2.10** má každý běžný profil vlastní offline knihovnu a frontu. Dětské kino je zatím ve zkušebním režimu a nemá přístup ke staženým videím.
 
 ## 1. Instalace a aktualizace
 - Veřejné vydání: postup [instalace přímo v Kodi](../README.md#instalace-přímo-v-kodi) nebo z [repozitáře](https://hlemistcz.github.io/Hlemist.kino/).

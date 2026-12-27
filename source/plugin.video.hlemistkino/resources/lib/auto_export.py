@@ -1,0 +1,118 @@
+"""Opt-in incremental offline export, scoped to one HK viewer and Kodi profile."""
+import hashlib
+import json
+import os
+import stat
+import tempfile
+import time
+
+from . import kodi_export
+from .offline_store import OfflineError
+
+
+def _flag(directory):
+    return os.path.join(directory, "auto-export.enabled")
+
+
+def enabled(directory):
+    try:
+        path = _flag(directory)
+        if not stat.S_ISREG(os.lstat(path).st_mode):
+            return False
+        with open(path, "rb") as f:
+            return f.read(12) == b"HK-auto-v1"
+    except OSError:
+        return False
+
+
+def toggle(directory):
+    if enabled(directory):
+        os.unlink(_flag(directory))
+        return False
+    with open(_flag(directory), "xb") as f:
+        f.write(b"HK-auto-v1")
+    return True
+
+
+def _rpc(kodi, method, **params):
+    request = dict(jsonrpc="2.0", id=1, method=method, params=params)
+    reply = json.loads(kodi.executeJSONRPC(json.dumps(request)))
+    if "error" in reply or "result" not in reply:
+        raise OfflineError("Kodi neodpovědělo na požadavek knihovny.")
+    return reply["result"]
+
+
+def _save(path, value):
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(value)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+class AutoExport:
+    def __init__(self):
+        self.last = None
+        self.next_check = 0
+
+    def run(self, runtime, viewer, store):
+        directory = os.path.dirname(store.manifest_path)
+        if not enabled(directory):
+            self.last = None
+            return
+        try:
+            st = os.stat(store.manifest_path)
+        except FileNotFoundError:
+            return
+        stamp = viewer, st.st_mtime_ns, st.st_size, os.stat(_flag(directory)).st_mtime_ns
+        now = time.monotonic()
+        if self.last == stamp and now < self.next_check:
+            return
+        self.last, self.next_check = stamp, now + 60
+        current = lambda: enabled(directory) and not runtime._defer(viewer)
+        if not current() or runtime.kodi.getCondVisibility("Library.IsScanningVideo"):
+            self.next_check = now + 5
+            return
+        import xbmcvfs
+        root = xbmcvfs.translatePath("special://profile/")
+        if not root or not os.path.isabs(root):
+            return
+        rows = store.entries()
+        # The digest records a scan request, never playback history or paths.
+        pending = []
+        for kind, name in (("movies", "Filmy"), ("series", "Serialy")):
+            group = [r for r in rows if r["kind"] == kind and r["available"]]
+            if not group:
+                continue
+            digest = hashlib.sha256("".join(sorted(r["id"] for r in group)).encode()).hexdigest().encode()
+            marker = os.path.join(directory, "auto-export-" + kind + ".stamp")
+            try:
+                if stat.S_ISREG(os.lstat(marker).st_mode):
+                    with open(marker, "rb") as f:
+                        if f.read(65) == digest:
+                            continue
+            except FileNotFoundError:
+                pass
+            pending.append((name, group, marker, digest))
+        if not pending:
+            self.next_check = now + 300
+            return
+        sources = _rpc(runtime.kodi, "Files.GetSources", media="video").get("sources") or []
+        for name, group, marker, digest in pending:
+            base = "special://profile/" + kodi_export.folder(viewer) + "/" + name + "/"
+            local = os.path.normcase(os.path.normpath(xbmcvfs.translatePath(base)))
+            source = next((s["file"] for s in sources if s.get("file") and
+                           (s["file"].rstrip("/") == base.rstrip("/") or
+                            os.path.normcase(os.path.normpath(s["file"])) == local)), None)
+            if not source or not current():
+                continue
+            kodi_export.export(root, group, runtime._library(viewer), current)
+            if current() and not runtime.kodi.getCondVisibility("Library.IsScanningVideo"):
+                result = _rpc(runtime.kodi, "VideoLibrary.Scan", directory=source, showdialogs=False)
+                if result == "OK":
+                    _save(marker, digest)
+                    self.next_check = now + 5
+            return  # Kodi processes one video scan at a time.

@@ -15,7 +15,7 @@ from .offline_store import OfflineStore, OfflineError, DownloadCancelled
 from .offline_queue import OfflineQueue
 from .offline_library import OfflineLibrary
 
-ACTIONS = frozenset(("offline_menu", "offline_export", "offline_list", "offline_download",
+ACTIONS = frozenset(("offline_menu", "offline_export", "offline_auto", "offline_list", "offline_download",
                      "offline_storage", "offline_space", "offline_play", "offline_remove",
                      "offline_jobs", "offline_job", "offline_job_control", "offline_metadata"))
 TITLE = "Hlemist.kino | Offline"
@@ -61,12 +61,29 @@ class OfflineUI:
         self._item("Zkopírovat vlastní video ze souboru", "offline_download", source="file")
         self._item("Vybrat úložiště (interní / USB)", "offline_storage")
         self._item("Exportovat do knihovny Kodi", "offline_export")
+        from . import auto_export
+        active = auto_export.enabled(os.path.dirname(self.store.manifest_path))
+        self._item(("Vypnout" if active else "Zapnout") + " automatické doplňování knihovny Kodi", "offline_auto")
         self._item("Aktuální úložiště a volné místo", "offline_space")
         self.add_info("Offline sledování: pouze vlastní nebo oprávněný obsah",
                       "Přímé video soubory bez DRM, nebo vlastní místní video. "
                       "Položky providerů se nestahují automaticky. Přenos probíhá na pozadí a lze jej spravovat ve frontě.")
         self.add_folder("⌂ Návrat do menu", action="home")
         return True
+
+    def auto_library(self):
+        from . import auto_export
+        directory = os.path.dirname(self.store.manifest_path)
+        if not auto_export.enabled(directory):
+            if not self.dialog.yesno(TITLE, "Automaticky přidávat stažená videa tohoto profilu? "
+                    "Nejdřív proveď ruční export a přidej obě složky do Kodi. "
+                    "Názvy a popisy uvidí i děti ve stejném profilu Kodi."):
+                return
+        if self.is_current():
+            on = auto_export.toggle(directory)
+            self.dialog.ok(TITLE, "Zapnuto pro přidané zdroje HK. Při přehrávání doplňování počká."
+                           if on else "Vypnuto. Dosavadní odkazy zůstávají.")
+            xbmc.executebuiltin("Container.Refresh")
 
     def export_library(self):
         from . import kodi_export
@@ -406,7 +423,9 @@ class OfflineUI:
                 return self.list(params)
             if action == "offline_jobs":
                 return self.jobs()
-            if action == "offline_export":
+            if action == "offline_auto":
+                self.auto_library()
+            elif action == "offline_export":
                 self.export_library()
             elif action == "offline_storage":
                 self.storage()

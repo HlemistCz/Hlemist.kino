@@ -2,6 +2,10 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.5.2.10 – 27. 12. 2026
+
+Po ručním exportu a přidání zdrojů můžeš v nabídce Offline zapnout automatické doplňování knihovny Kodi. Výchozí stav je vypnuto pro každý profil HK. Po dokončení fronty a mimo přehrávání HK doplní odkazy a požádá Kodi o načtení změněné složky. Použij přesné cesty z exportu jako samostatné zdroje, nikoli jejich nadřazenou složku. Vypnutí ponechá dosavadní položky. Nejde o synchronizaci mezi zařízeními. Pro změnu popisu použij ruční export a obnov informace v Kodi.
+
 ## 0.5.2.9 – 27. 12. 2026
 
 V nabídce Stažené filmy a seriály / Offline zvol Exportovat do knihovny Kodi. HK vytvoří odkazy STRM a popisy NFO dostupných videí bez kopírování videí. Export je ruční a ponechává starší odkazy.

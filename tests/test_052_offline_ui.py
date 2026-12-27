@@ -52,7 +52,7 @@ class UI(unittest.TestCase):
         self.progress=Mock()
         self.progress.iscanceled.return_value=False
         xbmcgui.DialogProgress.return_value=self.progress
-        self.store=Mock()
+        self.store=Mock(manifest_path="/fixture/offline-index.json")
         self.store.storage.return_value="/fixture"
         self.store.free_bytes.return_value=1024**3
         self.rows=[]
@@ -308,7 +308,7 @@ class LibraryExport(unittest.TestCase):
 
 class Routing(unittest.TestCase):
     def test_child_cannot_call_offline_routes(self):
-        for action in ("offline_menu","offline_export","offline_list","offline_download","offline_play","offline_remove","offline_storage","offline_jobs","offline_job","offline_job_control","offline_metadata"):
+        for action in ("offline_menu","offline_auto","offline_export","offline_list","offline_download","offline_play","offline_remove","offline_storage","offline_jobs","offline_job","offline_job_control","offline_metadata"):
             self.assertFalse(parental.child_route(action))
         ns=dict(parental=parental,profiles=profiles,ACTIVE_PROFILE="main",xbmcplugin=xbmcplugin,xbmcgui=xbmcgui,HANDLE=1)
         fn("child_dispatch",ns)({"action":"offline_play","_viewer":"main","id":"forged"})
@@ -330,7 +330,7 @@ class Routing(unittest.TestCase):
                   any(isinstance(c,ast.Name) and c.id=="entry_action" for c in ast.walk(n.test)))
         pred=compile(ast.Expression(node.test),"<fixture>","eval")
         paused=Mock(return_value=True)
-        for action in ("offline_list","offline_play","offline_menu","offline_export"):
+        for action in ("offline_list","offline_play","offline_menu","offline_auto","offline_export"):
             self.assertFalse(eval(pred,{"entry_action":action,"is_paused":paused}))
         paused.assert_not_called()
         self.assertTrue(eval(pred,{"entry_action":"home","is_paused":paused}))

@@ -1,4 +1,4 @@
-# Offline sledování v Hlemist.kino 0.5.2.9
+# Offline sledování v Hlemist.kino 0.5.2.10
 
 **Používejte jen vlastní soubory nebo obsah, k jehož kopírování a offline sledování máte skutečné oprávnění.** Předplatné či přístup ke streamu sám o sobě takové oprávnění nezaručuje.
 
@@ -7,6 +7,8 @@
 V nabídce Stažené filmy a seriály / Offline zvol Exportovat do knihovny Kodi. HK vytvoří odkazy STRM a popisy NFO dostupných videí bez kopírování videí.
 
 Ve Videa → Soubory → Přidat videa vlož postupně obě cesty z dialogu. Hlavní profil HK používá special://profile/HK-main/Filmy/ a special://profile/HK-main/Serialy/. Nastav obsah Filmy, respektive Seriály, a použij pouze místní informace. Filmy nejsou v samostatných složkách. Po dalším exportu aktualizuj knihovnu Kodi. Již načtené popisy může být potřeba obnovit ručně.
+
+Po ručním exportu a přidání zdrojů můžeš v nabídce Offline zapnout automatické doplňování knihovny Kodi. Výchozí stav je vypnuto pro každý profil HK. Po dokončení fronty a mimo přehrávání HK doplní odkazy a požádá Kodi o načtení změněné složky. Použij přesné cesty z exportu jako samostatné zdroje, nikoli jejich nadřazenou složku. Vypnutí ponechá dosavadní položky. Nejde o synchronizaci mezi zařízeními. Pro změnu popisu použij ruční export a obnov informace v Kodi.
 
 Názvy a popisy uvidí všichni uživatelé stejného profilu Kodi. Pro soukromé tituly použij oddělený profil Kodi. Přehrání vyžaduje původní aktivní profil HK a dostupné úložiště. Export je jednosměrný, nemaže staré odkazy ani nepropojuje zařízení. Neexportuje oblíbené položky ani výsledky online hledání.
 

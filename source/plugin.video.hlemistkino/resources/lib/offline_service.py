@@ -3,6 +3,7 @@ import os
 import threading
 import time
 from . import profiles
+from .auto_export import AutoExport
 from .offline_store import OfflineStore
 from .offline_queue import OfflineQueue
 from .offline_library import OfflineLibrary, OfflineTracker
@@ -15,6 +16,7 @@ class OfflineRuntime:
         self.root, self.player, self.monitor, self.kodi = root, player, monitor, kodi
         self.stop_event = threading.Event()
         self.busy_event = threading.Event()
+        self.auto_export = AutoExport()
         self.thread = None
         self.tracker = None
         self.viewer = None
@@ -72,6 +74,8 @@ class OfflineRuntime:
                 queue=self._queue(viewer)
                 self.busy_event.set()
                 processed=queue.work_once(should_pause=lambda:self._defer(viewer))
+                if not processed and not self._defer(viewer):
+                    self.auto_export.run(self, viewer, queue.store)
                 self.busy_event.clear()
                 self.stop_event.wait(0.5 if processed else 2.0)
             except Exception as exc:
