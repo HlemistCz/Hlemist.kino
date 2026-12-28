@@ -37,7 +37,7 @@ def clean(row):
 def reconcile(path, movie, settings, rows, errors, now=None):
     """Only restore failed providers. Successful empty searches invalidate old results."""
     now = int(time.time() if now is None else now)
-    if not str(movie).isdigit():
+    if not re.fullmatch(r"[0-9]+(?::[0-9]+:[0-9]+)?", str(movie)):
         return rows
     with closing(sqlite3.connect(path, timeout=0.25)) as db, db:
         version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -75,3 +75,85 @@ def reconcile(path, movie, settings, rows, errors, now=None):
                 db.execute("DELETE FROM hits WHERE k=?", (key,))
         db.execute("DELETE FROM hits WHERE k IN (SELECT k FROM hits ORDER BY stamp DESC,rowid DESC LIMIT -1 OFFSET ?)",(LIMIT,))
         return result
+
+SOURCES = ("FastShare", "WebShare", "HellSpy")
+FIELDS = ("section","q","name","title","original_title","year","strict","tmdb_id",
+          "show_tmdb_id","show_name","search_name","show_year","season","episode",
+          "episode_title","absolute_episode","region")
+
+
+def identity(p):
+    if p.get("section") == "movies" and p.get("strict") == "1":
+        parts = [p.get("tmdb_id")]
+    elif p.get("section") == "series":
+        parts = [p.get(k) for k in ("show_tmdb_id","season","episode")]
+    else:
+        return ""
+    if not all(re.fullmatch(r"[1-9][0-9]{0,11}", str(v)) for v in parts):
+        return ""
+    return ":".join(map(str,parts))
+
+
+def scopes(settings):
+    for src in SOURCES:
+        key = src.lower()
+        if settings.get(key+"_enabled") == "true":
+            account = settings.get(key+"_user") or ""
+            yield src, hashlib.sha256(json.dumps([src,account]).encode()).hexdigest()
+
+
+def availability(path, settings, section, params=None, rows=(), errors=(), now=None):
+    """Update a single scan or read a profile's recent discoveries. No playback URLs."""
+    now = int(time.time() if now is None else now)
+    enabled = dict(scopes(settings))
+    if not enabled or section not in ("movies","series"):
+        return []
+    with closing(sqlite3.connect(path,timeout=.25)) as db, db:
+        if db.execute("PRAGMA user_version").fetchone()[0] not in (0,1):
+            return []
+        db.execute("""CREATE TABLE IF NOT EXISTS discoveries (
+            section TEXT, title_id TEXT, scope TEXT, first INTEGER, stamp INTEGER,
+            payload TEXT, PRIMARY KEY(section,title_id,scope))""")
+        db.execute("CREATE INDEX IF NOT EXISTS discovery_age ON discoveries(stamp)")
+        if params is not None:
+            key = identity(params)
+            if not key or params.get("section") != section or not params.get("q"):
+                return []
+            payload = json.dumps({k:params[k] for k in FIELDS if k in params
+                                  and isinstance(params[k],(int,str))},ensure_ascii=False)
+            if len(payload)>4096:
+                return []
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("DELETE FROM discoveries WHERE stamp<=?",(now-TTL,))
+            for source, scope in enabled.items():
+                found = any(r.get("source")==source and not r.get("cached_at")
+                            and not r.get("uncertain_movie") and not r.get("protected")
+                            and r.get("url") and "/free/" not in r["url"] for r in rows)
+                args = (section,key,scope)
+                if found:
+                    db.execute("INSERT OR IGNORE INTO discoveries VALUES(?,?,?,?,?,?)",
+                               args+(now,now,payload))
+                    db.execute("UPDATE discoveries SET stamp=?,payload=? WHERE section=? AND title_id=? AND scope=?",
+                               (now,payload)+args)
+                elif not any(str(e).startswith(source+":") for e in errors):
+                    db.execute("DELETE FROM discoveries WHERE section=? AND title_id=? AND scope=?",args)
+            db.execute("DELETE FROM discoveries WHERE rowid IN (SELECT rowid FROM discoveries ORDER BY stamp DESC,rowid DESC LIMIT -1 OFFSET ?)",(LIMIT,))
+            return []
+        names = {scope:src for src,scope in enabled.items()}
+        result = {}
+        for key,scope,first,stamp,raw in db.execute(
+                "SELECT title_id,scope,first,stamp,payload FROM discoveries WHERE section=? AND stamp>? AND stamp<=? ORDER BY stamp DESC",
+                (section,now-TTL,now)):
+            if scope not in names:
+                continue
+            try:
+                p = json.loads(raw)
+                if not isinstance(p,dict) or identity(p)!=key or p.get("section")!=section or not p.get("q"):
+                    continue
+            except (TypeError,ValueError):
+                continue
+            item = result.setdefault(key,dict(params={k:p[k] for k in FIELDS if k in p},
+                                              first=first,stamp=stamp,sources=[]))
+            item["first"] = min(first,item["first"])
+            item["sources"].append(names[scope])
+        return sorted(result.values(),key=lambda x:x["first"],reverse=True)
