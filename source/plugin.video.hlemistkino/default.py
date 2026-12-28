@@ -1009,6 +1009,20 @@ def christmas_menu():
     add_folder("Vánoční filmy – zahraniční", action="era_menu", mode="christmas_foreign", section="movies")
 
 
+def _movie_cache(params, settings, rows, errors, background=False):
+    if params.get("section") != "movies" or params.get("strict") != "1" or not params.get("tmdb_id"):
+        return rows
+    try:
+        from resources.lib.news_db import reconcile
+        root = _profile_root()
+        viewer = profiles.active(root) if background else ACTIVE_PROFILE
+        path = os.path.join(profiles.directory(root, viewer), "news-cache-v1.sqlite")
+        return reconcile(path, params["tmdb_id"], settings, rows, errors)
+    except Exception as exc:
+        xbmc.log("HK news cache unavailable: " + type(exc).__name__, xbmc.LOGWARNING)
+        return rows
+
+
 def _news_files(section, period="", lang=""):
     # Reuse the initial provider response instead of querying again on folder entry.
     return "1" if section == "movies" and (lang or period in ("week", "month", "genre")) else "0"
@@ -1329,6 +1343,8 @@ def _scan_language_news(section, background=False, cancelled=None):
                     rows, errs, _ = search_all(params["q"], settings, series_titles=[name,original],
                         episode_title=params["episode_title"], absolute_episode=params["absolute_episode"],
                         region=params["region"])
+                if section == "movies" and "_movie_cache" in globals() and not dialog.iscanceled():
+                    _movie_cache(params, settings, rows, errs, background)
                 errors += len(errs)
                 if len(errs) >= enabled:
                     continue
@@ -1660,6 +1676,8 @@ def show_search(params):
         include_uncertain=bool(strict_titles),
         strict_year=params.get("year", ""),
     )
+    if "_movie_cache" in globals():
+        items = _movie_cache(params, provider_settings, items, errors)
     if params.get("sport_kind") in ("ufc", "oktagon") and params.get("sport_number", "").isdigit():
         items = [item for item in items if _sport_name_matches(
             item.get("name", ""), params["sport_kind"], params["sport_number"])]
@@ -1680,7 +1698,7 @@ def show_search(params):
         if "czsk" not in item["classes"] and ("dub" in item["classes"] or "sub" in item["classes"]):
             item["classes"].append("czsk")
             item["czsk"] = True
-    remember_language_news(params, [i for i in items if not i.get("uncertain_movie")])
+    remember_language_news(params, [i for i in items if not i.get("uncertain_movie") and not i.get("cached_at")])
     news_lang = params.get("news_lang", "")
     if news_lang in _NEWS_LANG:
         had_files = bool(items)
@@ -1801,6 +1819,8 @@ def show_search(params):
         tags = item.get("tags", [])
         c = item.get("verified")
         badge = ["Možná shoda"] if item.get("uncertain_movie") else []
+        if item.get("cached_at"):
+            badge.append("Dříve nalezeno " + time.strftime("%d.%m. %H:%M", time.localtime(item["cached_at"])))
         if item.get("quality"):
             badge.append(item["quality"])
         release_meta = item.get("release_meta") or {}
