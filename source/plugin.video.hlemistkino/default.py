@@ -1469,7 +1469,10 @@ def result_filter(params):
             data = json.load(f)
     except Exception:
         data = {"items": []}
-    items = data.get("items", [])
+    if not isinstance(data, dict) or data.get("q") != params.get("q"):
+        data = {}
+    items = data.get("items") or []
+    items = [i for i in items if isinstance(i, dict)] if isinstance(items, list) else []
     dlg = xbmcgui.Dialog()
     qualities = sorted({i["quality"] for i in items if i.get("quality")}, key=lambda q: -_QRANK.get(q, 0))
     q_opts = ["Všechny kvality"] + ["%s (%d)" % (q, sum(1 for i in items if i.get("quality") == q)) for q in qualities]
@@ -1596,8 +1599,8 @@ def _sport_name_matches(name, kind, number):
 
 
 def episode_choices(params):
-    add_info("Žádný dostupný zdroj pro tento díl", params.get("name") or params.get("q", ""))
-    retry = dict(params, action="search", fq="", fl="", fy="")
+    add_info("Žádný dostupný zdroj pro tento díl" if params.get("episode") else "Žádné dostupné soubory", params.get("name") or params.get("q", ""))
+    retry = dict(params, action="search", files="1", fq="", fl="", fy="")
     retry.pop("news_lang", None)
     add_folder("Hledat znovu bez filtrů", **retry)
     if params.get("show_tmdb_id") and params.get("season"):
@@ -1747,6 +1750,10 @@ def show_search(params):
         filter_params = dict(params)
         filter_params.update({"action": "result_filter"})
         xbmcplugin.addDirectoryItem(HANDLE, url_for(**filter_params), xbmcgui.ListItem(label="[COLOR FF01B4E4]" + label + "[/COLOR]"), True)
+    if errors:
+        xbmcgui.Dialog().notification("Hlemist.kino", errors[0][:100], xbmcgui.NOTIFICATION_WARNING, 6000)
+        for error in errors:
+            xbmc.log("Hlemist.kino: " + error, xbmc.LOGWARNING)
     if errors and not items and not total:
         add_info("Vyhledávání není úplné", " | ".join(errors))
     elif not items and params.get("section") == "movies" and not params.get("sport_kind") and (total or news_lang not in _NEWS_LANG):
@@ -1754,7 +1761,7 @@ def show_search(params):
         if strict_titles and not total:
             add_folder("Hledat bez filtru názvu a roku", action="search", section="movies",
                        files="1", q=params.get("title") or params.get("q",""), strict="0")
-    if not items and params.get("section") == "series" and params.get("files") == "1":
+    if not items and params.get("section") == "series":
         episode_choices(params)
     if params.get("sport_kind") and not items:
         add_info("Žádný odpovídající záznam", "Pro tento turnaj nebyl v zapnutých zdrojích nalezen soubor s odpovídajícím názvem a číslem. Neznamená to, že turnaj neexistuje.")
@@ -1874,10 +1881,6 @@ def show_search(params):
         else:
             li.setProperty("Hlemist.ident", item.get("ident", ""))
             xbmcplugin.addDirectoryItem(HANDLE, url_for(action="unavailable", source=source), li, False)
-    if errors:
-        xbmcgui.Dialog().notification("Hlemist.kino", errors[0][:100], xbmcgui.NOTIFICATION_WARNING, 6000)
-        for error in errors:
-            xbmc.log("Hlemist.kino: " + error, xbmc.LOGWARNING)
     xbmcplugin.setContent(HANDLE, "songs" if params.get("section") == "music" else "videos")
 
 
@@ -2034,6 +2037,19 @@ def show_movie_search(params):
     return True
 
 
+def series_recovery(params, message):
+    add_info("Katalog seriálů", message)
+    title = (params.get("show_name") or params.get("name") or params.get("q")
+             or params.get("search_name") or "").strip()
+    if title:
+        add_folder("Hledat soubory celého seriálu ve zdrojích", action="search",
+                   section="series", q=title, files="1", show_name=title,
+                   search_name=params.get("search_name") or title)
+    else:
+        add_folder("Návrat do menu", action="home")
+    return True
+
+
 def show_series_search(params):
     """Show matching TV series first; the next screen is seasons, then episodes."""
     query = (params.get("q") or "").strip()
@@ -2047,10 +2063,9 @@ def show_series_search(params):
     try:
         items, more = search_tv_shows(query, tmdb_key(), page)
     except Exception as exc:
-        xbmcgui.Dialog().ok("Hlemist.kino", "Seriály se nepodařilo vyhledat: %s" % safe_error(exc))
-        return False
+        return series_recovery(params, "Seriály se nepodařilo vyhledat: %s" % safe_error(exc))
     if not items:
-        add_info("Seriál nenalezen", "Zkus upravit název nebo zadat originální název seriálu.")
+        series_recovery(params, "Seriál nenalezen. Zkus také originální název.")
     for item in items:
         label = item["name"] + (" (%s)" % item["year"] if item.get("year") else "")
         li = xbmcgui.ListItem(label=label)
@@ -2110,8 +2125,7 @@ def show_tv_seasons(params):
     try:
         show = get_tv_show(tmdb_id, tmdb_key())
     except Exception as exc:
-        xbmcgui.Dialog().ok("Hlemist.kino", "Řady seriálu se nepodařilo načíst: %s" % safe_error(exc))
-        return False
+        return series_recovery(params, "Řady seriálu se nepodařilo načíst: %s" % safe_error(exc))
     show_name = show.get("name") or params.get("name", "Seriál")
     original_name = show.get("original_name") or ""
     search_name = params.get("search_name") or original_name or show_name
@@ -2121,7 +2135,7 @@ def show_tv_seasons(params):
     seasons = show.get("seasons") or []
     seasons = sorted(seasons, key=lambda x: int(x.get("season_number", 0)))
     if not seasons:
-        add_info("Žádné řady", "TMDb u tohoto seriálu neeviduje žádné řady.")
+        return series_recovery(dict(params, show_name=show_name), "TMDb nevrátilo žádné řady.")
     states = viewing_index(load_completed(), [])
     summary = series_completion(states, tmdb_id, seasons)
     if summary:
@@ -2243,9 +2257,10 @@ def show_tv_episodes(params):
     try:
         season = get_tv_season(tmdb_id, season_number, tmdb_key())
     except Exception as exc:
-        xbmcgui.Dialog().ok("Hlemist.kino", "Díly řady se nepodařilo načíst: %s" % safe_error(exc))
-        return False
+        return series_recovery(params, "Díly řady se nepodařilo načíst: %s" % safe_error(exc))
     episodes = sorted(season.get("episodes") or [], key=lambda e: int(e.get("episode_number") or 0))
+    if not episodes:
+        return series_recovery(params, "TMDb nevrátilo žádné díly.")
     # Determine the next episode from TMDb metadata. At the end of a season,
     # move to episode 1 of the next regular season (specials are skipped).
     next_season_number = None

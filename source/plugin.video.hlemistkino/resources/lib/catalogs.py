@@ -139,7 +139,11 @@ def _tmdb_catalog(section, period, genre, page, key, year="", sort=""):
     )
     english = _english_discover_names(kind, p, key) if needs_english_fallback else {}
     items = []
+    wanted = set(str(p.get("with_genres", "")).split("|")) if genre and "with_genres" in p else set()
     for r in results:
+        ids = r.get("genre_ids") or english.get(str(r.get("id")), {}).get("genre_ids")
+        if wanted and ids and wanted.isdisjoint(map(str, ids)):
+            continue
         # Recheck the requested period locally: reject missing, future or stale dates.
         if period in ("week", "month"):
             raw_date = r.get("release_date") if kind == "movie" else r.get("first_air_date")
@@ -210,6 +214,12 @@ def _cinemeta_catalog(section, period, genre, page, key, year="", sort=""):
             continue
         if not m.get("name"):
             continue
+        tags = m.get("genres")
+        if genre and isinstance(tags, list) and tags:
+            def normalized(tag):
+                return str(tag).casefold().replace("-", "").replace(" ", "")
+            if normalized(CINEMETA_GENRES[genre]) not in {normalized(t) for t in tags}:
+                continue
         release = str(m.get("releaseInfo") or m.get("released") or "")
         if date_window:
             # Do not pretend a year-only value is a weekly/monthly release date.
