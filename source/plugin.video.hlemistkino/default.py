@@ -1009,18 +1009,79 @@ def christmas_menu():
     add_folder("Vánoční filmy – zahraniční", action="era_menu", mode="christmas_foreign", section="movies")
 
 
-def _movie_cache(params, settings, rows, errors, background=False):
-    if params.get("section") != "movies" or params.get("strict") != "1" or not params.get("tmdb_id"):
-        return rows
+def _news_path(viewer):
+    return os.path.join(profiles.directory(_profile_root(), viewer), "news-cache-v1.sqlite")
+
+
+def _news_settings():
+    return {k: ADDON.getSetting(k) for k in (
+        "fastshare_enabled","webshare_enabled","hellspy_enabled","fastshare_user",
+        "fastshare_pass","webshare_user","webshare_pass","webshare_token")}
+
+
+def _movie_cache(params, settings, rows, errors, background=False, scan=False, viewer=None):
     try:
-        from resources.lib.news_db import reconcile
-        root = _profile_root()
-        viewer = profiles.active(root) if background else ACTIVE_PROFILE
-        path = os.path.join(profiles.directory(root, viewer), "news-cache-v1.sqlite")
-        return reconcile(path, params["tmdb_id"], settings, rows, errors)
+        from resources.lib.news_db import reconcile, identity, availability
+        key = identity(params)
+        if not key:
+            return rows
+        path = _news_path(viewer or (profiles.active(_profile_root()) if background else ACTIVE_PROFILE))
+        if scan or params.get("discovery") == "1":
+            availability(path,settings,params["section"],params,rows,errors)
+        return reconcile(path,key,settings,rows,errors)
     except Exception as exc:
         xbmc.log("HK news cache unavailable: " + type(exc).__name__, xbmc.LOGWARNING)
         return rows
+
+
+def available_news(section, refresh=False):
+    if refresh:
+        scan_language_news(section)
+    add_folder("Prověřit další tituly", action="available_news", section=section, refresh="1")
+    try:
+        from resources.lib.news_db import availability
+        hits = availability(_news_path(ACTIVE_PROFILE),_news_settings(),section)
+    except Exception:
+        add_info("Přehled zdrojů nelze načíst", "Zkus otevřít celý katalog.")
+        hits = []
+    if not hits:
+        add_info("Zatím žádný nález za 24 hodin", "Zkontroluj zapnuté zdroje a zvol Prověřit další tituly.")
+    for hit in hits:
+        p = hit["params"]
+        when = time.strftime("%d.%m. %H:%M",time.localtime(hit["stamp"]))
+        label = (p.get("name") or p["q"]) + " · " + ", ".join(hit["sources"]) + " · " + when
+        add_folder(label,action="search",files="1",discovery="1",**p)
+    add_folder("Celý katalog za poslední měsíc",action="catalog_notice",section=section,period="month")
+
+
+def recheck_news(section, cancelled):
+    from resources.lib.news_db import availability
+    root = _profile_root()
+    viewer = profiles.active(root)
+    settings = _news_settings()
+    hits = availability(_news_path(viewer), settings, section)
+    due = sorted((h for h in hits if time.time()-h["stamp"] >= 6*3600),key=lambda h:h["stamp"])
+    if not due:
+        return
+    # Rotate through stale hits even if the oldest provider remains offline.
+    start = (int(time.time()//900)*2) % len(due)
+    for hit in (due[start:]+due[:start])[:2]:
+        if cancelled() or profiles.active(root)!=viewer:
+            return
+        p = hit["params"]
+        if section == "movies":
+            opts = dict(strict_titles=[p.get("title") or p["q"],p.get("original_title") or p["q"]],
+                        strict_year=p.get("year",""))
+        else:
+            opts = dict(series_titles=[p.get("show_name"),p.get("search_name")],
+                        episode_title=p.get("episode_title",""),absolute_episode=p.get("absolute_episode",0),
+                        region=p.get("region",""))
+        rows, errors, _ = search_all(p["q"],settings,**opts)
+        if cancelled() or profiles.active(root)!=viewer:
+            return
+        _movie_cache(p,settings,rows,errors,True,True,viewer)
+        if rows:
+            remember_language_news(p,rows)
 
 
 def _news_files(section, period="", lang=""):
@@ -1029,6 +1090,7 @@ def _news_files(section, period="", lang=""):
 
 
 def news_menu(section):
+    add_folder("Nalezené zdroje za 24 hodin", action="available_news", section=section)
     for label, lang in (("Novinky s českým dabingem", "cz_audio"), ("Novinky se slovenským dabingem", "sk_audio"), ("Novinky s českými titulky", "cz_sub")):
         add_folder(label, action="language_news", section=section, lang=lang)
     add_folder("Poslední týden", action="catalog_notice", section=section, period="week")
@@ -1285,6 +1347,7 @@ def _scan_language_news(section, background=False, cancelled=None):
         "fastshare_enabled", "webshare_enabled", "hellspy_enabled"))
     path = language_news_path() + ".scan"
     state = load_language_scan_state()
+    scan_viewer = profiles.active(_profile_root()) if background and "profiles" in globals() else None
     cursor = int(state.get(section, 0))
     # Alternate recent releases and popular older titles; rotate through pages.
     period = "month" if cursor % 2 == 0 else "filter"
@@ -1343,8 +1406,10 @@ def _scan_language_news(section, background=False, cancelled=None):
                     rows, errs, _ = search_all(params["q"], settings, series_titles=[name,original],
                         episode_title=params["episode_title"], absolute_episode=params["absolute_episode"],
                         region=params["region"])
-                if section == "movies" and "_movie_cache" in globals() and not dialog.iscanceled():
-                    _movie_cache(params, settings, rows, errs, background)
+                if "_movie_cache" in globals() and not dialog.iscanceled():
+                    if background and profiles.active(_profile_root()) != scan_viewer:
+                        return completed, errors
+                    _movie_cache(params, settings, rows, errs, background, True, scan_viewer)
                 errors += len(errs)
                 if len(errs) >= enabled:
                     continue
@@ -3176,6 +3241,8 @@ def main():
     elif action == "unavailable":
         xbmcgui.Dialog().ok("Hlemist.kino", "Výsledek byl nalezen, ale přehrávací odkaz zatím není zapojen.")
         ok = False
+    elif action == "available_news":
+        available_news(params.get("section","movies"), params.get("refresh")=="1")
     elif action == "news_menu":
         news_menu(params.get("section", "movies"))
     elif action == "language_news":
