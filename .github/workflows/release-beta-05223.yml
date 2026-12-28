@@ -1,0 +1,48 @@
+name: HK beta 05223
+on:
+  push:
+    branches: ['release/beta-05223']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: HK-test-and-results-3.12
+          run-id: 52187585693
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Check tested build and prepare beta files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 52187585693 --json headSha --jq .headSha)" = "24d7e375af2e009df6221e81637a4d3db10b4069"
+          cd candidate/channels
+          sha256sum -c SHA256.txt
+          echo "d3d11094e7662f98d48fde2e0d2860a97d6bb6361c42a68bd2e400a625dd10d9  beta/addons.xml" | sha256sum -c -
+          echo "b79a0745e5fb13f08239e4da89d54d25f7bf5bf00ab8d77c2e53604ad3d0bb99  plugin.video.hlemistkino-0.5.2.19.zip" | sha256sum -c -
+          cd ../..
+          python - <<'PY'
+          import zipfile,pathlib
+          root=pathlib.Path('source/plugin.video.hlemistkino')
+          with zipfile.ZipFile('candidate/channels/beta/plugin.video.hlemistkino/plugin.video.hlemistkino-0.5.2.23.zip') as z:
+              assert not z.testzip()
+              expected={p.relative_to(root.parent).as_posix():p for p in root.rglob('*') if p.is_file()}
+              assert len(z.namelist())==len(expected) and all(z.read(k)==v.read_bytes() for k,v in expected.items())
+          PY
+          cp -r candidate/channels/beta docs/beta
+          cd docs/beta
+          sha256sum plugin.video.hlemistkino/*.zip repository.hlemistkino.beta-0.1.0.zip addons.xml > SHA256.txt
+          cat SHA256.txt
+          cd ../..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/beta
+          git commit -m "Ověřený katalog pro testery HK 0.5.2.23"
+          git push origin HEAD:refs/heads/test-packages/0.5.2.23
+          gh release create v0.5.2.23-beta --target 24d7e375af2e009df6221e81637a4d3db10b4069 --prerelease --title "Hlemist.kino 0.5.2.23 BETA" --notes-file beta-notes.md docs/beta/plugin.video.hlemistkino/*.zip docs/beta/repository.hlemistkino.beta-0.1.0.zip docs/beta/SHA256.txt
