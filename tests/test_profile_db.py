@@ -68,7 +68,7 @@ class Migration(unittest.TestCase):
         self.assertEqual(self.file.read_text(),"[")
 
     def test_failed_backup(self):
-        with patch.object(db,"_initial",side_effect=OSError(28,"full")):
+        with self.assertLogs(lists.__name__), patch.object(db,"_initial",side_effect=OSError(28,"full")):
             self.assertEqual(lists.read(self.file),self.old)
             self.assertFalse(self.database.exists())
         self.assertEqual(lists.read(self.file),self.old)
@@ -76,7 +76,7 @@ class Migration(unittest.TestCase):
 
     def test_interrupted_transaction(self):
         lists.read(self.file)
-        with patch.object(db,"_load",side_effect=sqlite3.OperationalError("disk full")):
+        with self.assertLogs(lists.__name__), patch.object(db,"_load",side_effect=sqlite3.OperationalError("disk full")):
             lists.edit(self.file,lambda rows:[{"id":3}])
         self.assertEqual(self.stored(),self.old)
         self.assertEqual(lists.read(self.file),[{"id":3}])
@@ -85,14 +85,30 @@ class Migration(unittest.TestCase):
     def test_future_version(self):
         with closing(sqlite3.connect(self.database)) as con:
             con.execute("PRAGMA user_version=9")
-        self.assertEqual(lists.read(self.file),self.old)
+        with self.assertLogs(lists.__name__):
+            self.assertEqual(lists.read(self.file),self.old)
         with closing(sqlite3.connect(self.database)) as con:
             self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0],9)
 
     def test_corrupt_database(self):
         self.database.write_bytes(b"broken"*200)
-        lists.edit(self.file,lambda rows:rows+[{"id":5}])
-        self.assertEqual(lists.read(self.file),self.old+[{"id":5}])
+        with self.assertLogs(lists.__name__):
+            lists.edit(self.file,lambda rows:rows+[{"id":5}])
+            self.assertEqual(lists.read(self.file),self.old+[{"id":5}])
+
+    def test_fast_path_validates_legacy_change(self):
+        lists.edit(self.file, lambda rows:rows)
+        self.assertEqual(db.read_matching(str(self.file),lists._finite_number),self.old)
+        self.file.write_text('[{"id":7}]')
+        self.assertIsNone(db.read_matching(str(self.file),lists._finite_number))
+        self.assertEqual(lists.read(self.file),[{"id":7}])
+
+    def test_tampered_sql_rows(self):
+        lists.edit(self.file,lambda rows:rows)
+        with closing(sqlite3.connect(self.database)) as con, con:
+            con.execute("DELETE FROM entries")
+        self.assertEqual(lists.read(self.file),self.old)
+        self.assertEqual(self.stored(),self.old)
 
     def test_completion(self):
         p = self.root/"progress.json"
