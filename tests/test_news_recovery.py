@@ -71,3 +71,8 @@ class Recovery(unittest.TestCase):
 
     def test_disabled(self):
         self.assertEqual(self.service(False, "false")[1], [])
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and not sys.argv[1].startswith("-"):
+        ROOT = Path(sys.argv.pop(1))
+    unittest.main()
