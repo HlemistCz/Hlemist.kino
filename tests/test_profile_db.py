@@ -126,6 +126,21 @@ class Migration(unittest.TestCase):
         self.assertEqual(lists.read(second),[{"id":7}])
         self.assertEqual(self.stored(),self.old)
 
+    def test_slow_writer(self):
+        from threading import Event
+        import time
+        entered = Event()
+        def slow(rows):
+            entered.set()
+            time.sleep(1.15)
+            return rows + [{"id":30}]
+        with ThreadPoolExecutor(2) as pool:
+            writer = pool.submit(lists.edit,self.file,slow)
+            self.assertTrue(entered.wait(4))
+            self.assertTrue(lists.edit(self.file,lambda rows:rows+[{"id":31}]))
+            self.assertTrue(writer.result())
+        self.assertEqual(self.stored(),self.old+[{"id":30},{"id":31}])
+
     def test_concurrent_lists(self):
         def append(i):
             p = self.root/("history.json" if i%2 else "progress.json")
