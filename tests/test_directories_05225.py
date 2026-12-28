@@ -1,7 +1,6 @@
 """Replay Kodi URLs in separate interpreters with persistent profile and offline services."""
 import json
 from pathlib import Path
-import runpy
 import subprocess
 import sys
 import tempfile
@@ -63,7 +62,9 @@ def open_url(root, profile, url, mode):
     catalogs._get = get
     providers.fastshare_search = fast
     providers.hellspy_search = hell
-    runpy.run_path(str(Path(root) / "default.py"), run_name="__main__")
+    entry = Path(root) / "default.py"
+    exec(compile(entry.read_bytes(), str(entry), "exec"), {"__name__": "__main__", "__file__": str(entry)})
+    assert all(row[0].startswith(BASE) for row in rows), rows
     print(json.dumps(dict(rows=rows, calls=calls, end=str(xbmcplugin.endOfDirectory.call_args),
                           alerts=str(xbmcgui.Dialog().notification.call_args_list),
                           choices=str(xbmcgui.Dialog().select.call_args_list))))
