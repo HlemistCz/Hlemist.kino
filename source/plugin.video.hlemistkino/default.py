@@ -1290,6 +1290,9 @@ def _scan_language_news(section, background=False, cancelled=None):
             return 0, 0
         candidates, more = get_catalog(section, period, "", page, tmdb_key(), sort="popular")
         batch = candidates[offset:offset+5]
+        # Backup rows lack TMDb identities. Retry the same batch after recovery.
+        if getattr(candidates, "notice", "") or (not candidates and page == 1):
+            return 0, 1
         for i, item in enumerate(batch):
             if dialog.iscanceled():
                 break
