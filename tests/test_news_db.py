@@ -135,5 +135,37 @@ class Database(unittest.TestCase):
         self.cfg["webshare_user"]="another"
         self.assertFalse(self.hits())
 
+    def test_background_refresh_and_link(self):
+        import ast
+        import os
+        import time
+        from unittest.mock import Mock
+        tree = ast.parse((root/"default.py").read_bytes())
+        tree.body = [f for f in tree.body if getattr(f,"name","") in
+                     ("recheck_news","available_news","_movie_cache","_news_path")]
+        directory = str(self.path.parent)
+        ns = dict(ACTIVE_PROFILE="main", _profile_root=lambda:directory, profiles=Mock(),
+                  os=os, time=time, xbmc=Mock(), _news_settings=lambda:self.cfg,
+                  add_folder=Mock(), add_info=Mock(), remember_language_news=Mock(), search_all=Mock())
+        ns["profiles"].directory.return_value = directory
+        ns["profiles"].active.return_value = "main"
+        exec(compile(tree,"default","exec"),ns)
+        self.path = ns["_news_path"]("main")
+        for section in ("movies","series"):
+            self.discover(section=section, show_tmdb_id="2", season=1, episode=2,
+                          show_name="Demo", search_name="Demo", now=int(time.time())-23000)
+            ns["available_news"](section)
+            route = ns["add_folder"].call_args_list[-2].kwargs
+            self.assertEqual((route["action"],route["files"],route["discovery"]),("search","1","1"))
+            ns["search_all"].reset_mock()
+            ns["recheck_news"](section,lambda:True)
+            ns["search_all"].assert_not_called()
+            ns["search_all"].return_value = ([],self.err,"")
+            ns["recheck_news"](section,lambda:False)
+            self.assertEqual(len(self.hits(section,now=None)),1)
+            ns["search_all"].return_value = ([],[],"")
+            ns["recheck_news"](section,lambda:False)
+            self.assertFalse(self.hits(section,now=None))
+
 if __name__=="__main__":
     unittest.main()
