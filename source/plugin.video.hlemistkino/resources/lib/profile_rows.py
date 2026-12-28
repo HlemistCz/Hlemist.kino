@@ -24,13 +24,18 @@ def _exclusive(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     pair = _pair_paths(path)
     lock_path = pair[0] + '.completion' if pair else path
-    for attempt in range(51):
+    # A burst of fsyncs by other Kodi processes can exceed one second.
+    # Retry only lock acquisition, never replay a user's edit callback.
+    deadline = time.monotonic() + 4.0
+    while True:
         with locked(lock_path + '.rows') as acquired:
             if acquired:
                 yield
                 return
-        if attempt < 50:
-            time.sleep(.02)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        time.sleep(min(.01, remaining))
     raise OSError('Seznam je zaneprázdněný. Zkus akci znovu.')
 
 
