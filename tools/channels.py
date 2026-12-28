@@ -10,9 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = "plugin.video.hlemistkino"
 REPO = "repository.hlemistkino"
 BASE = "https://hlemistcz.github.io/Hlemist.kino/"
-STABLE = "0.5.2.24"
+STABLE = "0.5.2.25"
 MIN_BETA = "0.5.2.23"
-ROLLBACK = "719128d940d58d84464b137bbdf0449199e2add26efbbc5c35a8a41111e959dd"
+ROLLBACK = "e7ef8b66709b2708dc9b63d4118a55abcd343cec8241d7018546ffe057a875b4"
 
 
 def require(condition, message):

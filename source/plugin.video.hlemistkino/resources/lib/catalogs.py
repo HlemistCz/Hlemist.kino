@@ -43,6 +43,50 @@ def _get(url, headers=None):
         return json.loads(r.read().decode("utf-8-sig"))
 
 
+def _number(value, default=None):
+    if isinstance(value, str) and value.isascii() and value.isdigit() and len(value) <= 10:
+        value = int(value)
+    return value if type(value) is int and 0 <= value <= 2147483647 else default
+
+
+def _metadata(row):
+    clean = dict(row)
+    if "id" in clean and not _number(clean["id"]):
+        clean["id"] = None
+    for field in ("name", "title", "original_name", "original_title", "overview",
+                  "poster_path", "backdrop_path", "still_path", "air_date",
+                  "first_air_date", "release_date", "original_language"):
+        if field in clean and not isinstance(clean[field], str):
+            clean[field] = ""
+    for field in ("episode_count", "runtime", "vote_count"):
+        if field in clean:
+            clean[field] = _number(clean[field])
+    if "vote_average" in clean:
+        score = clean["vote_average"]
+        if type(score) not in (int, float) or not 0 <= score <= 10:
+            clean["vote_average"] = None
+    if "genre_ids" in clean:
+        ids = clean["genre_ids"]
+        clean["genre_ids"] = [_number(i) for i in ids if _number(i)] if isinstance(ids, list) else []
+    return clean
+
+
+def _numbered_rows(rows, field):
+    if not isinstance(rows, list):
+        return []
+    valid = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        number = _number(row.get(field))
+        if number is None or (field == "episode_number" and number == 0):
+            continue
+        item = _metadata(row)
+        item[field] = number
+        valid.append(item)
+    return valid
+
+
 def _tmdb(path, key, params, language="cs-CZ"):
     params = dict(params, language=language, include_adult="false")
     headers = {}
@@ -58,6 +102,13 @@ def _tmdb(path, key, params, language="cs-CZ"):
     if data.get("success") is False or (path.startswith(("discover/", "trending/", "search/"))
                                         and not isinstance(data.get("results"), list)):
         raise CatalogError("TMDb nevrátil platný katalog.")
+    if path.startswith(("discover/", "trending/", "search/")):
+        raw = data["results"]
+        items = [_metadata(row) for row in raw if isinstance(row, dict)]
+        items = [row for row in items if (row.get("name") or row.get("title") or _number(row.get("id")))]
+        if raw and not items:
+            raise CatalogError("TMDb nevrátil čitelné položky katalogu.")
+        data = dict(data, results=items, total_pages=_number(data.get("total_pages"), 1))
     return data
 
 
@@ -390,19 +441,22 @@ def get_tv_show(tmdb_id, key):
     if not key or not tmdb_id:
         raise CatalogError("Detail seriálu vyžaduje TMDb identifikátor.")
     path = "tv/%s" % urllib.parse.quote(str(tmdb_id))
-    data = _tmdb(path, key, {})
+    data = _metadata(_tmdb(path, key, {}))
+    data["seasons"] = _numbered_rows(data.get("seasons"), "season_number")
     localized_name = data.get("name") or ""
     data["original_name"] = data.get("original_name") or localized_name
     if not localized_name or _has_asian_script(localized_name):
         try:
-            english = _tmdb(path, key, {}, language="en-US")
+            english = _metadata(_tmdb(path, key, {}, language="en-US"))
             if english.get("name"):
                 data["name"] = english["name"]
             if not data.get("overview") and english.get("overview"):
                 data["overview"] = english["overview"]
         except Exception:
             pass
-    data["genres_cz"] = _genre_names([g.get("id") for g in data.get("genres", [])])
+    genres = data.get("genres")
+    data["genres_cz"] = _genre_names([_number(g.get("id")) for g in genres
+                                      if isinstance(g, dict)]) if isinstance(genres, list) else []
     return data
 
 
@@ -413,11 +467,12 @@ def get_tv_season(tmdb_id, season_number, key):
     path = "tv/%s/season/%s" % (
         urllib.parse.quote(str(tmdb_id)), urllib.parse.quote(str(season_number)))
     data = _tmdb(path, key, {})
-    episodes = data.get("episodes") or []
+    episodes = _numbered_rows(data.get("episodes"), "episode_number")
+    data = dict(data, episodes=episodes)
     if any(not (e.get("name") or "") or _has_asian_script(e.get("name") or "") for e in episodes):
         try:
             english = _tmdb(path, key, {}, language="en-US")
-            english_episodes = {int(e.get("episode_number") or 0): e for e in english.get("episodes", [])}
+            english_episodes = {int(e.get("episode_number") or 0): e for e in _numbered_rows(english.get("episodes"), "episode_number")}
             for episode in episodes:
                 fallback = english_episodes.get(int(episode.get("episode_number") or 0), {})
                 current_name = episode.get("name") or ""

@@ -41,6 +41,20 @@ def open_url(root, profile, url, mode):
         if "cinemeta" in u:
             return {"metas": [{"name": "DramaOne", "genres": ["Drama"]},
                               {"name": "ComedyTwo", "genres": ["Comedy"]}]}
+        if mode == "broken_genre":
+            return {"results": [None, {"title": "GoodDrama", "genre_ids": [18, {}],
+                                        "overview": {}, "id": 17}], "total_pages": None}
+        if mode == "broken_page":
+            return {"results": [None, "bad"]}
+        if mode.startswith("broken") and "/tv/42" in u:
+            if "/season/" in u:
+                return {"episodes": [{"episode_number": "?", "name": "Bad"},
+                                     {"episode_number": 2, "name": "GoodEpisode",
+                                      "runtime": {}, "still_path": 12, "air_date": []}]}
+            if mode == "broken_empty":
+                return {"name": TITLE, "seasons": [None, {}, {"season_number": -1}]}
+            return {"name": TITLE, "seasons": [None, {"season_number": "bad"},
+                    {"season_number": 1, "episode_count": "?", "poster_path": {}}]}
         if mode == "401":
             raise HTTPError(u, 401, "Unauthorized", {}, None)
         if "/season/" in u:
@@ -102,6 +116,28 @@ class Directories(unittest.TestCase):
             if all(route(url).get(k) == v for k, v in match.items()):
                 return url
         self.fail(str(page)[:900])
+
+    def test_broken_seasons(self):
+        page = self.visit(action="tv_seasons", tmdb_id="42", name=TITLE, mode="broken")
+        self.link(page, action="tv_episodes", season="1")
+        self.assertEqual(len([r for r in page["rows"] if route(r[0]).get("action")=="tv_episodes"]), 1)
+
+    def test_broken_episodes(self):
+        page = self.visit(action="tv_episodes", tmdb_id="42", show_name=TITLE, season="1", mode="broken")
+        self.link(page, action="search", episode="2")
+        self.assertNotIn("Bad", str(page["rows"]))
+
+    def test_broken_genre(self):
+        page = self.visit(action="catalog_notice", section="movies", period="genre", genre="Drama", mode="broken_genre")
+        self.assertIn("GoodDrama", str(page["rows"]))
+
+    def test_broken_page(self):
+        page = self.visit(action="catalog_notice", section="movies", period="genre", genre="Drama", mode="broken_page")
+        self.assertIn("DramaOne", str(page["rows"]))
+
+    def test_broken_empty(self):
+        page = self.visit(action="tv_seasons", tmdb_id="42", name=TITLE, mode="broken_empty")
+        self.link(page, action="search", files="1", q=TITLE)
 
     def test_restart(self):
         saved = self.link(self.visit(action="search", section="series", q=TITLE), action="tv_seasons")
