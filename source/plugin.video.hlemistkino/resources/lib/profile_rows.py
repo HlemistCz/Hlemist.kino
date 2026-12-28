@@ -185,6 +185,27 @@ def _journal(path):
     return journal, pair, rec
 
 
+def _database(records):
+    # A missing SQLite module, full disk or incompatible schema must not
+    # invalidate a committed JSON change. Retry on next access.
+    try:
+        from . import profile_db
+        if all(os.path.basename(p) in profile_db.FILES for p, _ in records):
+            return profile_db.sync_lists(records, _sync_dir)
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning("HK profile SQLite fallback: %s", type(exc).__name__)
+    return [rows if rows is not None else [] for _, rows in records]
+
+
+def _snapshot(path):
+    try:
+        os.lstat(path)
+    except FileNotFoundError:
+        return None
+    return _current(path, refresh=True)
+
+
 def _recover(path):
     """Materialize committed transaction, or return its logical state if blocked."""
     pending = _journal(path)
@@ -196,6 +217,7 @@ def _recover(path):
         # completed. The durable journal is authoritative in the intermediate state.
         for p, k in zip(pair, ('progress', 'completed')):
             _set(p, rec[k])
+        _database(list(zip(pair, (rec["progress"], rec["completed"]))))
         os.unlink(journal)
         _sync_dir(journal)
         return None
@@ -209,7 +231,7 @@ def read(path):
         pending = _recover(path)
         if pending is not None:
             return pending['progress' if os.path.basename(path) == _PAIR[0] else 'completed']
-        return _current(path, refresh=True)
+        return _database([(path, _snapshot(path))])[0]
 
 
 def edit(path, change, limit=None):
@@ -218,13 +240,14 @@ def edit(path, change, limit=None):
     with _exclusive(path):
         if _recover(path) is not None:
             raise OSError('Dokončení zatím nelze uložit. Zkus akci znovu.')
-        rows = _current(path)
+        rows = _database([(path, _snapshot(path))])[0]
         updated = change(rows)
         if updated is None:
             return False
         if limit is not None:
             updated = updated[:limit]
         _set(path, updated)
+        _database([(path, updated)])
         return True
 
 
@@ -237,7 +260,7 @@ def complete(progress_path, original, entry, same_item, limit=150):
     with _exclusive(progress_path):
         if _recover(progress_path) is not None:
             raise OSError('Předchozí dokončení zatím nelze uložit.')
-        progress, completed = (_current(p) for p in pair)
+        progress, completed = _database([(p, _snapshot(p)) for p in pair])
         if original not in progress:
             return False
         rec = {'schema': 1, 'old_progress': progress, 'old_completed': completed,
