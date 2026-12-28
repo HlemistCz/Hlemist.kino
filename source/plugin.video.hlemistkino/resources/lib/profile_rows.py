@@ -206,6 +206,19 @@ def _snapshot(path):
     return _current(path, refresh=True)
 
 
+def _profile_list(path):
+    if _anchored(path):
+        try:
+            from .profile_db import read_matching
+            rows = read_matching(path, _finite_number)
+            if _valid(rows):
+                return rows
+        except Exception:
+            # Slow path validates JSON and retries the import.
+            pass
+    return _database([(path, _snapshot(path))])[0]
+
+
 def _recover(path):
     """Materialize committed transaction, or return its logical state if blocked."""
     pending = _journal(path)
@@ -231,7 +244,7 @@ def read(path):
         pending = _recover(path)
         if pending is not None:
             return pending['progress' if os.path.basename(path) == _PAIR[0] else 'completed']
-        return _database([(path, _snapshot(path))])[0]
+        return _profile_list(path)
 
 
 def edit(path, change, limit=None):
@@ -240,7 +253,7 @@ def edit(path, change, limit=None):
     with _exclusive(path):
         if _recover(path) is not None:
             raise OSError('Dokončení zatím nelze uložit. Zkus akci znovu.')
-        rows = _database([(path, _snapshot(path))])[0]
+        rows = _profile_list(path)
         updated = change(rows)
         if updated is None:
             return False
