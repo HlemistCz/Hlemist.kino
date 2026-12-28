@@ -653,7 +653,7 @@ def _title_key(value):
     """Normalize a title for strict, accent-insensitive matching in provider filenames."""
     value = unicodedata.normalize("NFKD", str(value or ""))
     value = "".join(ch for ch in value if not unicodedata.combining(ch)).lower()
-    value = re.sub(r"[^a-z0-9]+", " ", value)
+    value = re.sub(r"[\W_]+", " ", value)
     return re.sub(r"\s+", " ", value).strip()
 
 
@@ -715,6 +715,8 @@ def _matches_catalog_title(filename, titles, year="", allow_uncertain=False):
         suffix = re.sub(r"\b(?:mkv|mp4|avi|mov|wmv|ts|m2ts|mpg|mpeg)\s*$", "", suffix)
         unknown = [word for word in suffix.split() if word not in _RELEASE_TAGS]
         if not unknown:
+            if year and not years and not allow_uncertain:
+                continue
             return True
         # A single release label is only a candidate, never a confirmed match.
         if (allow_uncertain and len(unknown) == 1 and len(key.replace(" ", "")) >= 4

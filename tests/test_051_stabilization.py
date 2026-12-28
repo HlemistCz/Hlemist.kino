@@ -104,7 +104,7 @@ class PublicIndexTests(unittest.TestCase):
     def test_check_reads_published_index_and_rejects_mismatch(self):
         import hashlib
         from resources.lib import updates
-        raw=b'<addons><addon id="plugin.video.hlemistkino" version="0.5.1"/></addons>'
+        raw=b'<addons><addon id="plugin.video.hlemistkino" version="0.5.1"/><addon id="repository.hlemistkino"/></addons>'
         with patch.object(updates,"_read",side_effect=[raw,hashlib.sha256(raw).hexdigest().encode()]):
             self.assertEqual(updates.check_version("0.5.0"),("0.5.1",True))
         with patch.object(updates,"_read",side_effect=[raw,b"0"*64]):

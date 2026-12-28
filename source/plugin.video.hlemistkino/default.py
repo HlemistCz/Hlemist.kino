@@ -19,7 +19,7 @@ from resources.lib import probe as probe_mod
 from resources.lib import ratings as ratings_mod
 from resources.lib import qr as qr_mod
 from resources.lib import checks as checks_mod
-from resources.lib import playback, menu_art, profiles, parental, intro_markers, intro_osd, rating_offer
+from resources.lib import profile_rows, playback, menu_art, profiles, parental, intro_markers, intro_osd, rating_offer
 from resources.lib.cache_io import atomic_json, prune
 from resources.lib import serialzone as serialzone_mod
 
@@ -152,7 +152,11 @@ def load_probe_cache():
             data = json.load(f)
     except Exception:
         return {}
-    return prune(data, 30 * 86400, 2000)
+    if not isinstance(data, dict):
+        return {}
+    return prune({key:row for key,row in data.items() if isinstance(row,dict)
+                  and all(isinstance(row[k], (str,list)) for k in ("audio","subs") if k in row)},
+                 30 * 86400, 2000)
 
 
 def _probe_cache_key(url):
@@ -242,29 +246,24 @@ def _progress_path():
 
 def load_progress():
     try:
-        with open(_progress_path(), encoding="utf-8") as f:
-            data = json.load(f)
-        return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
-    except Exception:
+        return profile_rows.read(_progress_path())
+    except (OSError,ValueError,RecursionError) as exc:
+        xbmc.log("HK progress: " + type(exc).__name__, xbmc.LOGWARNING)
         return []
-
-
-def save_progress(items):
-    try:
-        playback.write_progress(_progress_path(), items)
-    except Exception as exc:
-        xbmc.log("Hlemist.kino pokračování: %s" % safe_error(exc), xbmc.LOGWARNING)
 
 
 def mark_progress_watched_silent(src):
     key = str(src or "").split("|", 1)[0]
-    save_progress([i for i in load_progress()
-                   if str(i.get("src") or "").split("|", 1)[0] != key])
+    profile_rows.edit(_progress_path(), lambda rows: [
+        i for i in rows if str(i.get("src") or "").split("|", 1)[0] != key])
 
 
 def mark_progress_watched(src):
-    items = [i for i in load_progress() if i.get("src") != src]
-    save_progress(items)
+    try:
+        mark_progress_watched_silent(src)
+    except (OSError,ValueError,RecursionError):
+        xbmcgui.Dialog().ok("Hlemist.kino", "Rozkoukané položky nelze bezpečně změnit.")
+        return
     xbmcgui.Dialog().notification("Hlemist.kino", "Položka odebrána z rozkoukaných.", xbmcgui.NOTIFICATION_INFO, 2500)
     xbmc.executebuiltin("Container.Refresh")
 
@@ -345,21 +344,18 @@ def show_continue(section):
 
 def load_watched():
     try:
-        with open(_watch_path(), encoding="utf-8") as f:
-            data = json.load(f)
-            return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
-    except Exception:
+        return profile_rows.read(_watch_path())
+    except (OSError,ValueError,RecursionError) as exc:
+        xbmc.log("HK watched: " + type(exc).__name__, xbmc.LOGWARNING)
         return []
 
 
 def add_watched(section, name, src, q, tmdb_id="", episode_meta=None):
-    items = [i for i in load_watched() if i.get("src") != src]
     entry = {"section": section, "name": name, "src": src, "q": q,
              "tmdb_id": tmdb_id, "t": time.time()}
     entry.update(episode_meta or {})
-    items.insert(0, entry)
     try:
-        atomic_json(_watch_path(), items[:150])
+        profile_rows.edit(_watch_path(),lambda rows:[entry]+[i for i in rows if i.get("src") != src],150)
     except Exception as exc:
         xbmc.log("Hlemist.kino historie přehrávání: %s" % safe_error(exc), xbmc.LOGWARNING)
 
@@ -580,6 +576,8 @@ def play_item(params, child=False):
             src = hellspy_resolve(src)
         else:
             src = _with_fastshare_cookie(src)
+        if not isinstance(src, str) or not src.strip():
+            raise ValueError("Empty provider response")
     except Exception as exc:
         xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
         # Do not discard the saved resume position when a provider fails.
@@ -640,8 +638,17 @@ def play_item(params, child=False):
         "total": _safe_history_seconds(previous.get("total", 0)) if resume else 0, "updated": time.time()
     }
     entry.update(identity)
-    save_progress([entry] + [i for i in progress
-                             if not playback.same_progress_item(i, entry, same_source_only=child)])
+    def start_playback(rows):
+        latest = playback.find_progress(rows, params, stable_src, same_source_only=child)
+        if latest != previous:
+            return None
+        return [entry] + [i for i in rows if not playback.same_progress_item(i, entry, same_source_only=child)]
+    try:
+        saved = profile_rows.edit(_progress_path(), start_playback, 150)
+    except (OSError, ValueError, RecursionError):
+        saved = False
+    if not saved:
+        xbmcgui.Dialog().notification("Hlemist.kino", "Pozici nelze bezpečně uložit. Zkontroluj rozkoukané položky.", xbmcgui.NOTIFICATION_WARNING, 5000)
 
     # Give Kodi a proper video ListItem instead of a bare path. Kodi's native
     # player then exposes the audio-track and subtitle menus for tracks present
@@ -788,31 +795,27 @@ def show_csfd_qr(params):
 
 def load_history():
     try:
-        with open(_hist_path(), encoding="utf-8") as f:
-            data = json.load(f)
-            return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
-    except Exception:
+        return profile_rows.read(_hist_path())
+    except (OSError,ValueError,RecursionError) as exc:
+        xbmc.log("HK history: " + type(exc).__name__, xbmc.LOGWARNING)
         return []
 
 
 def add_history(q, section, name, episode_meta=None):
-    items = [i for i in load_history() if i.get("q") != q or i.get("section") != section]
     record = {"q": q, "section": section, "name": name}
     if section == "series" and isinstance(episode_meta,dict):
         record.update(_episode_identity(dict(episode_meta,section=section)))
-    items.insert(0, record)
     try:
-        atomic_json(_hist_path(), items[:40])
+        profile_rows.edit(_hist_path(), lambda rows:[record]+[i for i in rows if i.get("q") != q or i.get("section") != section],40)
     except Exception as exc:
         xbmc.log("Hlemist.kino historie: %s" % safe_error(exc), xbmc.LOGWARNING)
 
 
 def load_completed():
     try:
-        with open(_personal_path("completed.json"), encoding="utf-8") as f:
-            data = json.load(f)
-            return data if isinstance(data, list) else []
-    except Exception:
+        return profile_rows.read(_personal_path("completed.json"))
+    except (OSError,ValueError,RecursionError) as exc:
+        xbmc.log("HK completed: " + type(exc).__name__, xbmc.LOGWARNING)
         return []
 
 
@@ -904,15 +907,10 @@ def _mylist_path():
 
 def load_mylist():
     try:
-        with open(_mylist_path(), encoding="utf-8") as f:
-            data = json.load(f)
-            return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
-    except Exception:
+        return profile_rows.read(_mylist_path())
+    except (OSError,ValueError,RecursionError) as exc:
+        xbmc.log("HK mylist: " + type(exc).__name__, xbmc.LOGWARNING)
         return []
-
-
-def _save_mylist(items):
-    atomic_json(_mylist_path(), items)
 
 
 def _list_identity(item):
@@ -931,19 +929,18 @@ def mylist_add(params):
         if params.get(field):
             entry[field] = str(params[field])
     # Legacy rows without an ID are retained; never guess a remake identity.
-    items = [i for i in load_mylist() if _list_identity(i) != _list_identity(entry)]
-    items.insert(0, entry)
     try:
-        _save_mylist(items)
+        profile_rows.edit(_mylist_path(), lambda rows: [entry]+[
+            i for i in rows if _list_identity(i) != _list_identity(entry)])
         xbmcgui.Dialog().notification("Hlemist.kino", "Přidáno do Mého seznamu: %s" % name[:40], xbmcgui.NOTIFICATION_INFO, 2500)
     except Exception as exc:
         xbmcgui.Dialog().ok("Hlemist.kino", "Seznam se nepodařilo uložit: %s" % safe_error(exc))
 
 
 def mylist_remove(params):
-    items = [i for i in load_mylist() if _list_identity(i) != _list_identity(params)]
     try:
-        _save_mylist(items)
+        profile_rows.edit(_mylist_path(),lambda rows:[
+            i for i in rows if _list_identity(i) != _list_identity(params)])
     except Exception as exc:
         xbmcgui.Dialog().ok("Hlemist.kino", "Seznam se nepodařilo uložit: %s" % safe_error(exc))
     xbmc.executebuiltin("Container.Refresh")
@@ -1180,7 +1177,13 @@ def load_language_news():
     try:
         with open(language_news_path(), encoding="utf-8") as f:
             data = json.load(f)
-        return data if isinstance(data, dict) else {}
+        if not isinstance(data, dict):
+            return {}
+        return {k:r for k,r in data.items() if isinstance(r, dict)
+                and isinstance(r.get("params"), dict)
+                and not {"action", "label"}.intersection(r["params"])
+                and isinstance(r["params"].get("q"), str)
+                and type(r.get("first")) in (float,int) and 0 < r["first"] <= time.time()+300}
     except (OSError, ValueError):
         return {}
 
@@ -1208,14 +1211,14 @@ def _remember_language_news(params, items):
         tags = item.get("tags", [])
         for lang, code, track, tag in (("cz_audio", "CZ", "audio", "CZ dabing"), ("sk_audio", "SK", "audio", "SK dabing"), ("cz_sub", "CZ", "subs", "CZ tit.")):
             confirmed = code in _track_codes(verified.get(track))
-            if not confirmed and (verified or tag not in tags):
+            if not confirmed and (track in verified or tag not in tags):
                 continue
             identity = (section, params.get("tmdb_id") if section == "movies" else params.get("show_tmdb_id"), params.get("season", ""), params.get("episode", ""), lang)
             key = ":".join(str(x or "") for x in identity)
             old = data.get(key, {})
             if old and (old.get("verified") or not confirmed):
                 continue
-            safe = {k: params[k] for k in ("section", "q", "title", "original_title", "name", "tmdb_id", "year", "strict", "show_tmdb_id", "show_name", "search_name", "show_year", "season", "episode", "next_season", "next_episode", "next_q", "next_name", "poster", "plot") if k in params}
+            safe = {k: params[k] for k in ("section", "q", "title", "original_title", "name", "tmdb_id", "year", "strict", "show_tmdb_id", "show_name", "search_name", "show_year", "season", "episode", "episode_title", "region", "absolute_episode", "next_season", "next_episode", "next_q", "next_name", "poster", "plot") if k in params}
             data[key] = {"first": old.get("first", now), "verified": confirmed, "lang": lang, "params": safe}
             changed = True
     if changed:
@@ -1231,7 +1234,11 @@ def load_language_scan_state():
     try:
         with open(language_news_path() + ".scan", encoding="utf-8") as f:
             state = json.load(f)
-        return state if isinstance(state, dict) else {}
+        if not isinstance(state, dict):
+            return {}
+        return {k:v for k,v in state.items() if
+                (k in ("movies","series") and type(v) is int and 0 <= v < 2**31) or
+                (k.endswith(("_last","_success")) and type(v) in (float,int) and 0 <= v <= time.time()+300)}
     except (OSError, ValueError):
         return {}
 
@@ -1305,9 +1312,15 @@ def _scan_language_news(section, background=False, cancelled=None):
                         continue
                     code = "S%02dE%02d" % (season, episode)
                     params = dict(section=section, q=original+" "+code, name=name+" "+code, show_tmdb_id=ident, show_name=name, search_name=original, show_year=year, season=season, episode=episode)
-                    rows, errs, _ = search_all(params["q"], settings)
-                    from resources.lib.providers import _title_key
-                    rows = [r for r in rows if any(_title_key(r.get("name", "")).startswith(_title_key(t)+" "+code.lower()) for t in (name, original)) and re.search(r"(?i)"+code+r"(?![0-9])", r.get("name", ""))]
+                    from resources.lib.providers import episode_offset
+                    prior = episode_offset(show.get("seasons"),season)
+                    countries = show.get("origin_country")
+                    params.update(episode_title=ep.get("name") or "",
+                                  absolute_episode=prior+episode if prior else 0,
+                                  region=str(countries[0]).lower() if isinstance(countries,list) and len(countries)==1 else "")
+                    rows, errs, _ = search_all(params["q"], settings, series_titles=[name,original],
+                        episode_title=params["episode_title"], absolute_episode=params["absolute_episode"],
+                        region=params["region"])
                 errors += len(errs)
                 if len(errs) >= enabled:
                     continue
@@ -1344,6 +1357,15 @@ def _scan_language_news(section, background=False, cancelled=None):
 
 def show_language_news(section, lang, refresh=False):
     add_folder("Aktualizovat jazykové novinky (další dávka)", action="language_news", section=section, lang=lang, refresh="1")
+    enabled = [src for src in ("fastshare","webshare","hellspy") if ADDON.getSetting(src+"_enabled") == "true"]
+    if not enabled:
+        add_info("Všechny zdroje jsou vypnuté", "Zapni alespoň jeden zdroj v nastavení.")
+        add_folder("Nastavení zdrojů", action="settings")
+        add_folder("⌂ Návrat do menu", action="home")
+        return
+    if "webshare" in enabled and not (ADDON.getSetting("webshare_token") or
+            (ADDON.getSetting("webshare_user") and ADDON.getSetting("webshare_pass"))):
+        add_folder("Webshare · doplnit přihlášení", action="settings")
     if refresh or language_scan_due(section):
         count, errors = scan_language_news(section)
         add_info("Prověřeno: %d titulů; chyby zdrojů: %d" % (count, errors), "Výběrové hledání, nikoli úplný seznam nových dabingů.")
@@ -1380,18 +1402,20 @@ def _filename_year(name):
 def _track_codes(value):
     if isinstance(value, str):
         value = value.split(",")
-    return {str(x).strip().upper() for x in (value or [])}
+    if not isinstance(value, (tuple,list,set)):
+        return set()
+    return {str(x).strip().upper() for x in value}
 
 
 def language_badge(item):
     verified = item.get("verified")
     tags = item.get("tags", [])
-    if verified:
-        audio = _track_codes(verified.get("audio"))
-        subs = _track_codes(verified.get("subs"))
-    else:
-        audio = {code for code in ("CZ", "SK") if code + " dabing" in tags}
-        subs = {code for code in ("CZ", "SK") if code + " tit." in tags}
+    verified = verified if isinstance(verified,dict) else {}
+    audio = (_track_codes(verified["audio"]) if "audio" in verified else
+             {code for code in ("CZ","SK") if code+" dabing" in tags})
+    subs = (_track_codes(verified["subs"]) if "subs" in verified else
+            {code for code in ("CZ","SK") if code+" tit." in tags})
+    estimated = ("audio" not in verified and audio) or ("subs" not in verified and subs)
     labels = []
     if "CZ" in audio:
         labels.append("🇨🇿 CZ" + (" + 💬" if "CZ" in subs else ""))
@@ -1403,7 +1427,7 @@ def language_badge(item):
         labels.append("SK TIT")
     if not labels:
         labels.append("❔ Jazyk neověřen" if not verified else "Jiné / nezjištěné stopy")
-    return " / ".join(labels) + (" (ověřeno)" if verified else " (odhad)" if audio or subs else "")
+    return " / ".join(labels) + (" (odhad)" if estimated else " (ověřeno)" if verified and (audio or subs) else "")
 
 
 _NEWS_LANG = {"cz_audio": ("CZ", "audio", "CZ dabing", "CZ dabing"),
@@ -1641,6 +1665,9 @@ def show_search(params):
         item["verified"] = c
         item["czsk"] = bool((_track_codes(c.get("audio")) | _track_codes(c.get("subs"))) & {"CZ", "SK"}) if c else any(x.startswith(("CZ", "SK")) for x in item.get("tags", []))
         item["classes"] = sorted(_lang_classes(item))
+        if "czsk" not in item["classes"] and ("dub" in item["classes"] or "sub" in item["classes"]):
+            item["classes"].append("czsk")
+            item["czsk"] = True
     remember_language_news(params, [i for i in items if not i.get("uncertain_movie")])
     news_lang = params.get("news_lang", "")
     if news_lang in _NEWS_LANG:
@@ -2989,7 +3016,10 @@ def main():
     elif action == "clear_search_history":
         section = params.get("section", "movies")
         if xbmcgui.Dialog().yesno("Historie", "Vymazat historii hledání v této sekci?"):
-            playback.write_progress(_hist_path(), [i for i in load_history() if i.get("section") != section])
+            try:
+                profile_rows.edit(_hist_path(),lambda rows:[i for i in rows if i.get("section") != section])
+            except (OSError,ValueError,RecursionError):
+                xbmcgui.Dialog().ok("Historie", "Historii nelze bezpečně změnit.")
         search_menu(section)
     elif action == "completed":
         show_watched(params.get("section", "movies"), completed=True)

@@ -2,6 +2,13 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.5.2.24 – 28. 12. 2026
+
+- Běžná aktualizace z původního repozitáře. Uživatelé .23 mohou vybrat .24 z původního repozitáře HK.
+- Ochrana rozkoukanosti a zhlédnutých položek při přerušení zápisu, kontrola obnovy profilu a souběžných změn.
+- Záloha offline indexu, knihovny a fronty bez zdrojových odkazů. Videa zálohujte zvlášť. Nedokončené úlohy po obnově přidejte znovu.
+- Opravy diagnostiky služeb, omezení cache hodnocení a ukončování Kodi.
+
 ## 0.5.2.19 – 27. 12. 2026
 
 Prošlo 369 automatizovaných testů. Android TV, přihlášené účty poskytovatelů a fyzické USB disky FAT/exFAT zatím nebyly prakticky ověřeny.

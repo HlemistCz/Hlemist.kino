@@ -40,6 +40,11 @@ def check_version(current):
     if not re.fullmatch(r"[a-f0-9]{64}", checksum) or hashlib.sha256(raw).hexdigest() != checksum:
         raise ValueError("Repository index checksum mismatch")
     root = ET.fromstring(raw)
+    repos = [a.get("id") for a in root.findall("addon")
+             if (a.get("id") or "").startswith("repository.")]
+    expected = "repository.hlemistkino"
+    if repos != [expected]:
+        raise ValueError("Wrong update channel")
     nodes = root.findall("./addon[@id='plugin.video.hlemistkino']")
     if len(nodes) != 1:
         raise ValueError("Invalid repository index")

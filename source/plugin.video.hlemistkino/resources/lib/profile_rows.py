@@ -1,0 +1,264 @@
+"""Small profile-owned JSON lists, including crash-recoverable playback moves."""
+import json
+import math
+import os
+import tempfile
+import time
+from contextlib import contextmanager
+
+from .news_lock import locked
+
+_PAIR = ('progress.json', 'completed.json')
+_JOURNAL = '.hk-completion.json'
+
+
+def _pair_paths(path):
+    if os.path.basename(path) not in _PAIR:
+        return None
+    folder = os.path.dirname(path)
+    return tuple(os.path.join(folder, name) for name in _PAIR)
+
+
+@contextmanager
+def _exclusive(path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    pair = _pair_paths(path)
+    lock_path = pair[0] + '.completion' if pair else path
+    for attempt in range(51):
+        with locked(lock_path + '.rows') as acquired:
+            if acquired:
+                yield
+                return
+        if attempt < 50:
+            time.sleep(.02)
+    raise OSError('Seznam je zaneprázdněný. Zkus akci znovu.')
+
+
+def _finite_number(token):
+    number = float(token)
+    if not math.isfinite(number):
+        raise ValueError('Neplatná číselná hodnota profilu.')
+    return number
+
+
+def _valid(rows):
+    return isinstance(rows, list) and all(isinstance(row, dict) for row in rows)
+
+
+def _read(path):
+    if os.path.islink(path):
+        raise OSError('Neplatná cesta seznamu.')
+    with open(path, encoding='utf-8') as stream:
+        rows = json.load(stream, parse_float=_finite_number, parse_constant=_finite_number)
+    if not _valid(rows):
+        raise ValueError('Poškozený seznam.')
+    return rows
+
+
+def _sync_dir(path):
+    # Directory fsync is required for rename persistence on POSIX where supported.
+    if os.name == 'nt':
+        return
+    try:
+        fd = os.open(os.path.dirname(path), os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0))
+    except OSError:
+        return
+    try:
+        os.fsync(fd)
+    except OSError:
+        pass
+    finally:
+        os.close(fd)
+
+
+def _write(path, rows):
+    if not _valid(rows):
+        raise ValueError('Neplatný seznam.')
+    fd, temp = tempfile.mkstemp(prefix='.hk-list-', dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as stream:
+            json.dump(rows, stream, ensure_ascii=False, allow_nan=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp, path)
+        _sync_dir(path)
+    finally:
+        if os.path.exists(temp):
+            os.unlink(temp)
+
+
+def _anchored(path):
+    # A previous HK may replace the primary without touching .good. A hardlink
+    # pins its original inode, preventing inode reuse from validating old data.
+    anchor = path + '.anchor'
+    try:
+        return (not os.path.islink(path) and not os.path.islink(anchor)
+                and os.path.samefile(path, anchor))
+    except OSError:
+        return False
+
+
+def _mirror(path, rows):
+    anchor = path + '.anchor'
+    # Remove old provenance before rewriting the independent mirror. Even a
+    # crash between these operations must never leave a stale trusted mirror.
+    try:
+        os.unlink(anchor)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        # Primary is already committed and has a fresh inode. The old anchor
+        # cannot validate it; leave the untrusted mirror untouched.
+        return
+    _sync_dir(path)
+    try:
+        _write(path + '.good', rows)
+        os.link(path, anchor)
+        _sync_dir(path)
+    except OSError:
+        # Filesystems without hardlinks are supported for ordinary reads/writes,
+        # but cannot safely auto-recover a corrupt primary across downgrades.
+        pass
+
+
+def _set(path, rows):
+    _write(path, rows)
+    _mirror(path, rows)
+
+
+def _current(path, refresh=False):
+    try:
+        rows = _read(path)
+    except FileNotFoundError:
+        # Never resurrect a deliberately removed list.
+        return []
+    except (ValueError, RecursionError):
+        try:
+            if not _anchored(path):
+                raise ValueError('Záloha nemá ověřený původ.')
+            rows = _read(path + '.good')
+        except (OSError, ValueError, RecursionError) as exc:
+            raise ValueError('Seznam nelze načíst. Původní soubor zůstal zachován.') from exc
+        with open(path, 'rb') as src:
+            damaged = src.read()
+        fd, copy = tempfile.mkstemp(prefix=os.path.basename(path) + '.damaged-', dir=os.path.dirname(path))
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(damaged)
+            stream.flush()
+            os.fsync(stream.fileno())
+        _set(path, rows)
+        return rows
+    if refresh and not _anchored(path):
+        # Includes first use after upgrading an old version. Establish a mirror
+        # from the valid CURRENT primary, never from unproven .good.
+        try:
+            _mirror(path, rows)
+        except OSError:
+            pass
+    return rows
+
+
+def _journal(path):
+    pair = _pair_paths(path)
+    if not pair:
+        return None
+    journal = os.path.join(os.path.dirname(path), _JOURNAL)
+    try:
+        records = _read(journal)
+    except FileNotFoundError:
+        return None
+    if len(records) != 1:
+        raise ValueError('Neplatný záznam dokončení.')
+    rec = records[0]
+    if rec.get('schema') != 1 or any(not _valid(rec.get(k)) for k in ('old_progress', 'old_completed', 'progress', 'completed')):
+        raise ValueError('Neplatný záznam dokončení.')
+    # The old stable release does not understand journals. Do not overwrite any
+    # changes it may have made after a pending beta completion.
+    for i, current_path in enumerate(pair):
+        key = 'progress' if i == 0 else 'completed'
+        try:
+            current = _read(current_path)
+        except FileNotFoundError:
+            current = []
+        if current not in (rec['old_' + key], rec[key]):
+            raise ValueError('Změněný profil s nedokončeným přenosem. Data zůstala zachována.')
+    return journal, pair, rec
+
+
+def _recover(path):
+    """Materialize committed transaction, or return its logical state if blocked."""
+    pending = _journal(path)
+    if not pending:
+        return None
+    journal, pair, rec = pending
+    try:
+        # Never publish a duplicate on disk: remove progress before adding to
+        # completed. The durable journal is authoritative in the intermediate state.
+        for p, k in zip(pair, ('progress', 'completed')):
+            _set(p, rec[k])
+        os.unlink(journal)
+        _sync_dir(journal)
+        return None
+    except OSError:
+        return rec
+
+
+def read(path):
+    path = os.fspath(path)
+    with _exclusive(path):
+        pending = _recover(path)
+        if pending is not None:
+            return pending['progress' if os.path.basename(path) == _PAIR[0] else 'completed']
+        return _current(path, refresh=True)
+
+
+def edit(path, change, limit=None):
+    """None from change rejects a stale edit. Never overwrite unrelated rows."""
+    path = os.fspath(path)
+    with _exclusive(path):
+        if _recover(path) is not None:
+            raise OSError('Dokončení zatím nelze uložit. Zkus akci znovu.')
+        rows = _current(path)
+        updated = change(rows)
+        if updated is None:
+            return False
+        if limit is not None:
+            updated = updated[:limit]
+        _set(path, updated)
+        return True
+
+
+def complete(progress_path, original, entry, same_item, limit=150):
+    """Commit a playback move as one transaction, then materialize legacy files."""
+    progress_path = os.fspath(progress_path)
+    pair = _pair_paths(progress_path)
+    if not pair or pair[0] != progress_path:
+        raise ValueError('Neplatná cesta dokončení.')
+    with _exclusive(progress_path):
+        if _recover(progress_path) is not None:
+            raise OSError('Předchozí dokončení zatím nelze uložit.')
+        progress, completed = (_current(p) for p in pair)
+        if original not in progress:
+            return False
+        rec = {'schema': 1, 'old_progress': progress, 'old_completed': completed,
+               'progress': [r for r in progress if r != original][:limit],
+               'completed': [entry] + [e for e in completed if not same_item(e, entry)]}
+        _write(os.path.join(os.path.dirname(progress_path), _JOURNAL), [rec])
+        _recover(progress_path)
+        return True
+
+
+def playback_snapshot(folder, preserve_absence=False):
+    """Return both materialized playback lists under their shared lock.
+
+    Raise if a transaction cannot be flushed; a raw snapshot would be incomplete.
+    """
+    path = os.path.join(os.fspath(folder), _PAIR[0])
+    if not os.path.isdir(folder):
+        return (None, None) if preserve_absence else ([], [])
+    with _exclusive(path):
+        if _recover(path) is not None:
+            raise OSError('Zálohu nelze vytvořit během nedokončeného přesunu.')
+        pair = _pair_paths(path)
+        return tuple(None if preserve_absence and not os.path.lexists(p)
+                     else _current(p, refresh=True) for p in pair)

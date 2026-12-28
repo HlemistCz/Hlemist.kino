@@ -2,7 +2,7 @@
 import datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 import html
-from http.client import IncompleteRead
+from http.client import HTTPException
 import json
 import os
 import re
@@ -82,7 +82,6 @@ def schedule(root, group, day):
     if group not in GROUPS or not -5 <= (day-dt.date.today()).days <= 14:
         raise ValueError("Invalid guide")
     cache = os.path.join(root, "tv-stations-v3")
-    os.makedirs(cache, exist_ok=True)
     file = os.path.join(cache, group + "-" + day.isoformat() + ".json")
     saved = None
     try:
@@ -101,14 +100,29 @@ def schedule(root, group, day):
         stations = parse(data.decode("utf-8" if b"charset=\"utf-8\"" in data[:2000].lower() else "cp1250","replace"), day)
         if not valid_schedule(stations):
             raise ValueError("Invalid schedule")
-    except (OSError, ValueError, IncompleteRead):
+    except (OSError, ValueError, HTTPException):
         if saved:
             return SavedSchedule(saved)
         raise ValueError("Schedule unavailable")
-    with tempfile.NamedTemporaryFile(dir=cache,delete=False,mode="w",encoding="utf-8") as f:
-        json.dump(stations, f, ensure_ascii=False)
-    os.replace(f.name,file)
-    for name in os.listdir(cache):
+    # A full or read-only cache must not hide a valid online schedule.
+    temp = None
+    try:
+        os.makedirs(cache, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=cache,delete=False,mode="w",encoding="utf-8") as f:
+            temp = f.name
+            json.dump(stations, f, ensure_ascii=False)
+        os.replace(temp,file)
+        temp = None
+        files = os.listdir(cache)
+    except OSError:
+        return stations
+    finally:
+        if temp:
+            try:
+                os.unlink(temp)
+            except OSError:
+                pass
+    for name in files:
         if name.endswith(".json") and name.split("-")[0] in GROUPS:
             try:
                 if time.time()-os.path.getmtime(os.path.join(cache,name)) > 21 * 86400:
