@@ -982,7 +982,7 @@ def check_sources():
         return
     for line in report.splitlines():
         xbmc.log("Hlemist.kino ověření: " + line, xbmc.LOGINFO if hasattr(xbmc, "LOGINFO") else 1)
-    dlg.textviewer("Stav zdrojů", report)
+    dlg.textviewer("Stav zdrojů – HK " + ADDON.getAddonInfo("version"), report)
 
 
 def featured_menu():
@@ -1747,7 +1747,9 @@ def show_search(params):
         filter_params = dict(params)
         filter_params.update({"action": "result_filter"})
         xbmcplugin.addDirectoryItem(HANDLE, url_for(**filter_params), xbmcgui.ListItem(label="[COLOR FF01B4E4]" + label + "[/COLOR]"), True)
-    if not items and params.get("section") == "movies" and not params.get("sport_kind") and (total or news_lang not in _NEWS_LANG):
+    if errors and not items and not total:
+        add_info("Vyhledávání není úplné", " | ".join(errors))
+    elif not items and params.get("section") == "movies" and not params.get("sport_kind") and (total or news_lang not in _NEWS_LANG):
         movie_empty_info(total, note, hidden)
         if strict_titles and not total:
             add_folder("Hledat bez filtru názvu a roku", action="search", section="movies",
@@ -2354,13 +2356,21 @@ def show_catalog(params):
             items, more = get_music_catalog(period, genre, page)
         else:
             items, more = get_catalog(section, period, genre, page, tmdb_key(), params.get("year", ""), params.get("sort", ""))
-    except CatalogError as exc:
-        xbmcgui.Dialog().ok("Hlemist.kino", safe_error(exc))
-        return False
     except Exception as exc:
-        xbmc.log("Hlemist.kino katalog: %s" % safe_error(exc), xbmc.LOGWARNING)
-        xbmcgui.Dialog().ok("Hlemist.kino", "Katalog se nepodařilo načíst: %s" % safe_error(exc))
+        version = ADDON.getAddonInfo("version")
+        if isinstance(exc, CatalogError):
+            message = str(exc)
+        elif getattr(exc, "code", None) in (401, 403) and section != "music":
+            message = "TMDb HTTP %d – ověřte klíč v Nastavení → Katalogy. Tento výběr vyžaduje TMDb." % exc.code
+        else:
+            message = "Katalog se nepodařilo načíst: " + safe_error(exc)
+        xbmc.log("Hlemist.kino %s katalog: %s" % (version, safe_error(exc)), xbmc.LOGWARNING)
+        xbmcgui.Dialog().ok("Hlemist.kino " + version, message)
         return False
+    if getattr(items, "notice", ""):
+        add_info(items.notice, "Názvy a pořadí se mohou lišit. Seriály bez ID TMDb se otevírají vyhledáváním.")
+    if not items and (params.get("featured") in ("cz_series", "sk_series") or genre):
+        add_info("Na této stránce nejsou odpovídající tituly", "Zkuste další stranu." if more else "Zkuste jiný filtr nebo ověřte zdroje.")
     fast_chart = params.get("featured") in ("weekly_movies", "weekly_series", "monthly_movies", "monthly_series")
     if section in ("movies", "series") and (ADDON.getSetting("show_ratings") != "false" or params.get("sort_csfd") == "1") and items and (not fast_chart or params.get("sort_csfd") == "1"):
         try:

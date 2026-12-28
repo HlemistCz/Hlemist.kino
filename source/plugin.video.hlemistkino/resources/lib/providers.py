@@ -159,10 +159,31 @@ def _fastshare_classic(term, username, password, auth_hash=None):
         "adult": "false",
     })
     raw = _request("https://fastshare.cz/api/api_kodi.php?" + search_params)
-    data = json.loads(raw.decode("utf-8-sig"))
-    files = (data.get("search") or {}).get("file", [])
+    try:
+        data = json.loads(raw.decode("utf-8-sig"))
+    except ValueError:
+        raise FastShareLoginError("search") from None
+    block = data.get("search") if isinstance(data, dict) else None
+    for part in (data, block):
+        if not isinstance(part, dict):
+            raise FastShareLoginError("search")
+        code = str(part.get("code") or part.get("status") or "").lower()
+        if code in ("401", "403"):
+            raise FastShareLoginError("session")
+        if code == "429":
+            raise FastShareLoginError("limited")
+        if (part.get("error") not in (False, None, "", "0", [], {})
+                or part.get("errors") or part.get("success") is False
+                or code in ("error", "failed", "fail", "false")
+                or (code.isdigit() and int(code) >= 400)):
+            raise FastShareLoginError("search")
+    files = block.get("file")
+    if files is None and str(block.get("count")) == "0":
+        return []
     if isinstance(files, dict):
         files = [files]
+    if not isinstance(files, list):
+        raise FastShareLoginError("search")
     results = []
     for item in files or []:
         if not isinstance(item, dict):
@@ -190,6 +211,8 @@ def _fastshare_classic(term, username, password, auth_hash=None):
                 "duration": duration,
                 "resolution": item.get("resolution", ""),
             })
+    if files and not results:
+        raise FastShareLoginError("search")
     return results
 
 

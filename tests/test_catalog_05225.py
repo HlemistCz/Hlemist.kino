@@ -1,0 +1,113 @@
+"""Offline responses only. No account or network is required."""
+import ast
+import datetime
+import json
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import Mock, patch
+from urllib.error import HTTPError
+
+ROOT = Path(sys.argv.pop(1)).resolve()
+sys.path.insert(0,str(ROOT))
+from resources.lib import catalogs as cat, providers as fs
+from resources.lib.privacy import safe_error
+
+
+def unauthorized():
+    return HTTPError("https://example.invalid/?key=private",401,"private",{},None)
+
+
+class FastShare(unittest.TestCase):
+    def search(self, data):
+        with patch.object(fs,"_request",return_value=json.dumps(data).encode()):
+            return fs._fastshare_classic("fixture","","",auth_hash="dummy")
+
+    def test_explicit_empty(self):
+        for block in ({"file":[]},{"count":0}):
+            self.assertEqual(self.search({"search":block}),[])
+
+    def test_invalid_is_not_empty(self):
+        for data in ({}, {"error":"private"}, {"search":{"error":"private","file":[]}},
+                     {"search":{"file":[None]}}, {"status":401}, {"search":None}):
+            with self.subTest(data=data), self.assertRaises(fs.FastShareLoginError) as err:
+                self.search(data)
+            self.assertNotIn("private",safe_error(err.exception))
+
+    def test_single_file(self):
+        self.assertEqual(self.search({"search":{"file":{"filename":"Film.mkv"}}})[0]["name"],"Film.mkv")
+
+    def test_other_provider_survives(self):
+        with patch.object(fs,"fastshare_login",return_value="dummy"), patch.object(
+                fs,"_request",return_value=b'{"error":"private"}'), patch.object(
+                fs,"_webshare_search_authenticated",return_value=[{"name":"Film.mkv","source":"WebShare","ident":"1"}]):
+            rows, errors, _ = fs.search_all("Film",{"hellspy_enabled":"false"})
+        self.assertEqual(rows[0]["source"],"WebShare")
+        self.assertIn("FastShare",errors[0])
+        self.assertNotIn("private",errors[0])
+
+
+class Catalog(unittest.TestCase):
+    def test_auth_fallback_does_not_forward_key(self):
+        with patch.object(cat,"_get",side_effect=[unauthorized(),{"metas":[{"name":"Film"}]}]) as get:
+            items,_=cat.get_catalog("movies","genre","Drama",1,"private")
+        self.assertEqual(items[0]["name"],"Film")
+        self.assertIn("401",items.notice)
+        self.assertNotIn("private",str(get.call_args_list[1]))
+        self.assertIn("genre=Drama",str(get.call_args_list[1]))
+
+    def test_horror_series_year(self):
+        with patch.object(cat,"_get",return_value={"metas":[{"name":"Old","year":1998},{"name":"New","year":2024}]}) as get:
+            rows,_=cat.get_catalog("series","filter","Horor",1,"private","2024")
+        self.assertEqual([x["name"] for x in rows],["New"])
+        self.assertIn("/series/top/genre=Horror",str(get.call_args))
+
+    def test_healthy_empty_is_not_failure(self):
+        with patch.object(cat,"_get",return_value={"results":[]}) as get:
+            self.assertEqual(cat.get_catalog("movies","genre","Drama",1,"key"),([],False))
+        self.assertEqual(get.call_count,1)
+
+    def test_no_country_substitution(self):
+        with patch.object(cat,"_get",side_effect=unauthorized()) as get:
+            with self.assertRaises(HTTPError):
+                cat.get_featured_catalog("cz_series",1,"private")
+            self.assertEqual(get.call_count,1)
+            self.assertIn("with_origin_country=CZ",str(get.call_args))
+
+    def test_no_language_substitution(self):
+        with patch.object(cat,"_get",side_effect=unauthorized()) as get:
+            with self.assertRaises(HTTPError):
+                cat.get_catalog("series","genre","České",1,"private")
+            self.assertEqual(get.call_count,1)
+
+    def test_country_error_visible_and_safe(self):
+        node=next(n for n in ast.parse((ROOT/"default.py").read_bytes()).body
+                  if isinstance(n,ast.FunctionDef) and n.name=="show_catalog")
+        dialog=Mock()
+        ns=dict(xbmcgui=Mock(Dialog=lambda:dialog),xbmc=Mock(),ADDON=Mock(getAddonInfo=lambda _: "0.5.2.25"),
+                get_featured_catalog=Mock(side_effect=unauthorized()), _page_number=int,tmdb_key=lambda:"private",
+                load_watched=list,CatalogError=cat.CatalogError,safe_error=safe_error)
+        exec(compile(ast.Module(body=[node],type_ignores=[]),"default.py","exec"),ns)
+        self.assertFalse(ns["show_catalog"]({"section":"series","featured":"cz_series"}))
+        self.assertIn("401",str(dialog.ok.call_args))
+        self.assertIn("0.5.2.25",str(dialog.ok.call_args))
+        self.assertNotIn("private",str(dialog.ok.call_args))
+
+    def test_month_filter_keeps_genre_and_date(self):
+        today=datetime.date.today().isoformat()
+        with patch.object(cat,"_get",side_effect=[TimeoutError(),{"metas":[
+                {"name":"old","releaseInfo":"2001-01-01"},{"name":"new","releaseInfo":today}]}]) as get:
+            items,_=cat.get_catalog("movies","month","Drama",1,"key")
+        self.assertEqual([r["name"] for r in items],["new"])
+        self.assertIn("genre=Drama",str(get.call_args))
+
+    def test_both_down(self):
+        with patch.object(cat,"_get",side_effect=[unauthorized(),TimeoutError("private")]):
+            with self.assertRaises(cat.CatalogError) as err:
+                cat.get_catalog("movies","genre","Drama",1,"private")
+        self.assertIn("401",str(err.exception))
+        self.assertNotIn("private",str(err.exception))
+
+
+if __name__=="__main__":
+    unittest.main()

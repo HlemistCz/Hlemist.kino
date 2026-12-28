@@ -3,6 +3,7 @@ import urllib.error
 
 class FastShareLoginError(RuntimeError):
     messages = {
+        "search": "Vyhledávání vrátilo chybu nebo neplatnou odpověď. Zkus to později.",
         "missing": "Doplň jméno a heslo v Nastavení zdrojů.",
         "session": "Chybí přihlašovací relace. Ověř účet FastShare v Nastavení zdrojů.",
         "network": "Spojení při přihlášení selhalo. Zkus to později.",

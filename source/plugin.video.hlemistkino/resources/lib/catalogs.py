@@ -3,6 +3,7 @@
 import datetime
 import json
 import urllib.parse
+import urllib.error
 import urllib.request
 
 UA = "HlemistKino/0.4.4.52 Kodi"
@@ -49,7 +50,15 @@ def _tmdb(path, key, params, language="cs-CZ"):
         headers["Authorization"] = "Bearer " + key
     else:
         params["api_key"] = key
-    return _get("https://api.themoviedb.org/3/%s?%s" % (path, urllib.parse.urlencode(params)), headers)
+    data = _get("https://api.themoviedb.org/3/%s?%s" % (path, urllib.parse.urlencode(params)), headers)
+    if not isinstance(data, dict):
+        raise CatalogError("TMDb nevrátil platnou odpověď.")
+    if data.get("success") is False and data.get("status_code") in (3, 7, 10, 14, 30, 35):
+        raise urllib.error.HTTPError("https://api.themoviedb.org/", 401, "TMDb", {}, None)
+    if data.get("success") is False or (path.startswith(("discover/", "trending/", "search/"))
+                                        and not isinstance(data.get("results"), list)):
+        raise CatalogError("TMDb nevrátil platný katalog.")
+    return data
 
 
 
@@ -166,6 +175,10 @@ def _cinemeta_catalog(section, period, genre, page, key, year="", sort=""):
     skip = (page - 1) * 100
     extra = []
     date_window = None
+    if genre:
+        if genre not in CINEMETA_GENRES:
+            raise CatalogError("Záložní katalog neumí tento filtr.")
+        extra.append("genre=" + CINEMETA_GENRES[genre])
     if period in ("week", "month"):
         # Cinemeta has no dedicated weekly/monthly release endpoint. Only show entries
         # from its top feed when a full release date is supplied; never label a
@@ -181,15 +194,8 @@ def _cinemeta_catalog(section, period, genre, page, key, year="", sort=""):
         cat = "imdbRating"
     elif period == "filter":
         cat = "imdbRating" if sort == "rating" else "top"
-        if genre:
-            if genre not in CINEMETA_GENRES:
-                raise CatalogError("Tento žánr není dostupný v záložním katalogu. Zkus TMDb katalog.")
-            extra.append("genre=" + CINEMETA_GENRES[genre])
-    elif period == "genre":
-        if genre not in CINEMETA_GENRES:
-            raise CatalogError("Tento žánr není dostupný v záložním katalogu. Zkus TMDb katalog.")
+    elif period == "genre" and genre:
         cat = "top"
-        extra.append("genre=" + CINEMETA_GENRES[genre])
     else:
         raise CatalogError("Tento katalog není dostupný v záložním zdroji Cinemeta.")
     if skip:
@@ -197,7 +203,11 @@ def _cinemeta_catalog(section, period, genre, page, key, year="", sort=""):
     path = "/".join(["catalog", kind, cat] + (["&".join(extra)] if extra else [])) + ".json"
     data = _get("https://v3-cinemeta.strem.io/" + path)
     items = []
-    for m in data.get("metas", []):
+    if not isinstance(data, dict) or not isinstance(data.get("metas"), list):
+        raise CatalogError("Cinemeta nevrátila platný katalog.")
+    for m in data["metas"]:
+        if not isinstance(m, dict):
+            continue
         if not m.get("name"):
             continue
         release = str(m.get("releaseInfo") or m.get("released") or "")
@@ -210,6 +220,8 @@ def _cinemeta_catalog(section, period, genre, page, key, year="", sort=""):
             if not (date_window[0] <= release_date <= date_window[1]):
                 continue
         y = str(m.get("year") or release or "")[:4]
+        if year and y != str(year):
+            continue
         try:
             rating = float(m.get("imdbRating") or 0)
         except (TypeError, ValueError):
@@ -219,7 +231,7 @@ def _cinemeta_catalog(section, period, genre, page, key, year="", sort=""):
                       "imdb": rating or None, "genres": m.get("genres") or [],
                       "poster": m.get("poster", ""), "backdrop": m.get("background", ""),
                       "rating": rating})
-    return items, len(items) >= 90
+    return items, len(data["metas"]) >= 100
 
 
 
@@ -408,12 +420,32 @@ def get_tv_season(tmdb_id, season_number, key):
             pass
     return data
 
+class BackupItems(list):
+    """Expose the fallback cause without changing the catalog result tuple."""
+
+
 def get_catalog(section, period, genre, page, tmdb_key, year="", sort=""):
-    if tmdb_key.strip():
-        return _tmdb_catalog(section, period, genre, page, tmdb_key.strip(), year, sort)
+    key = tmdb_key.strip()
+    horror = section == "series" and genre == "Horor"
+    reason = "Žánr Horor" if horror else "Chybí klíč TMDb"
+    if key and not horror:
+        try:
+            return _tmdb_catalog(section, period, genre, page, key, year, sort)
+        except (OSError, ValueError, CatalogError) as exc:
+            if (period not in ("genre", "week", "month", "filter", "csfd")
+                    or (genre and genre not in CINEMETA_GENRES)):
+                raise
+            reason = ("TMDb HTTP %d" % exc.code if isinstance(exc, urllib.error.HTTPError)
+                      else "TMDb není dostupný")
     if period == "anime":
         raise CatalogError("Katalog Anime potřebuje klíč TMDb.")
-    return _cinemeta_catalog(section, period, genre, page, "", year, sort)
+    try:
+        rows, more = _cinemeta_catalog(section, period, genre, page, "", year, sort)
+    except (OSError, ValueError, CatalogError) as exc:
+        raise CatalogError(reason + ". Záložní katalog není pro tento výběr dostupný.") from exc
+    rows = BackupItems(rows)
+    rows.notice = reason + " – náhradní katalog Cinemeta"
+    return rows, more
 
 
 # ---------------- Music (Deezer public API, Apple Music RSS for CZ/SK charts) ----------------
