@@ -22,7 +22,7 @@ def run():
                         catalogue.scan_language_news(section, background=True, cancelled=cancelled)
                 except Exception:
                     xbmc.log("Hlemist.kino: background news update failed", xbmc.LOGWARNING)
-        if monitor.waitForAbort(900):
+        if monitor.waitForAbort(30 if cancelled() else 900):
             break
 
 if __name__ == "__main__":

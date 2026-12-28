@@ -72,10 +72,12 @@ class Regression(unittest.TestCase):
         self.assertEqual(state["movies"], 1)
 
     def test_empty_batch_advances(self):
-        self.rows = []
+        # The page exists but the next five-row slice is empty.
+        self.state["movies"] = 2
+        self.rows = self.rows[:5]
         result, state = self.scan()
         self.assertEqual(result, (0, 0))
-        self.assertEqual(state["movies"], 1)
+        self.assertEqual(state["movies"], 3)
 
     def test_disabled_providers(self):
         self.ns["ADDON"] = Addon(0)
