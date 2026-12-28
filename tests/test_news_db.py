@@ -78,5 +78,62 @@ class Database(unittest.TestCase):
         con.close()
         self.assertEqual(self.read(),[])
 
+    def discover(self, rows=None, errors=(), now=10, **extra):
+        p = dict(section="movies",strict="1",tmdb_id="1",q="Demo 2026")
+        p.update(extra)
+        return db.availability(self.path,self.cfg,p["section"],p,
+                               [self.row] if rows is None else rows,errors,now)
+
+    def hits(self, section="movies", now=15):
+        return db.availability(self.path,self.cfg,section,now=now)
+
+    def test_merge_and_expiry(self):
+        self.discover()
+        self.discover([self.row,dict(source="HellSpy",url="hellspy://23/hash")],now=12)
+        self.assertEqual(len(self.hits()),1)
+        self.assertEqual(set(self.hits()[0]["sources"]),{"WebShare","HellSpy"})
+        self.assertEqual(self.hits()[0]["first"],10)
+        self.assertEqual(self.hits(now=12+db.TTL),[])
+
+    def test_provider_failure(self):
+        self.discover()
+        self.discover([],self.err,12)
+        self.assertEqual(self.hits()[0]["stamp"],10)
+        self.discover([],[],14)
+        self.assertFalse(self.hits())
+
+    def test_fastshare_no_credentials(self):
+        self.cfg["fastshare_enabled"]="true"
+        self.discover([dict(source="FastShare",url="https://cdn/file|Cookie=secret-cookie")],token="secret-token")
+        self.assertEqual(self.hits()[0]["sources"],["FastShare"])
+        self.assertNotIn(b"secret",self.path.read_bytes())
+        self.cfg["fastshare_enabled"]="false"
+        self.assertFalse(self.hits())
+
+    def test_episode_identity(self):
+        for ep in (1,2):
+            self.discover(section="series",show_tmdb_id=1,season=2,episode=ep)
+        self.assertEqual(len(self.hits("series")),2)
+        self.assertFalse(self.hits())
+        db.reconcile(self.path,"1:2:1",self.cfg,[self.row],[],10)
+        self.assertFalse(db.reconcile(self.path,"1:2:2",self.cfg,[],self.err,12))
+        self.assertTrue(db.reconcile(self.path,"1:2:1",self.cfg,[],self.err,12))
+
+    def test_skip_invalid(self):
+        for flag in ("protected","uncertain_movie","cached_at"):
+            self.discover([dict(self.row,**{flag:True})])
+            self.assertFalse(self.hits())
+
+    def test_sort(self):
+        self.discover()
+        self.discover(tmdb_id="2",now=11)
+        self.discover(now=12)
+        self.assertEqual([h["params"]["tmdb_id"] for h in self.hits()],["2","1"])
+
+    def test_scope(self):
+        self.discover()
+        self.cfg["webshare_user"]="another"
+        self.assertFalse(self.hits())
+
 if __name__=="__main__":
     unittest.main()
