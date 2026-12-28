@@ -1009,6 +1009,11 @@ def christmas_menu():
     add_folder("Vánoční filmy – zahraniční", action="era_menu", mode="christmas_foreign", section="movies")
 
 
+def _news_files(section, period="", lang=""):
+    # Reuse the initial provider response instead of querying again on folder entry.
+    return "1" if section == "movies" and (lang or period in ("week", "month", "genre")) else "0"
+
+
 def news_menu(section):
     for label, lang in (("Novinky s českým dabingem", "cz_audio"), ("Novinky se slovenským dabingem", "sk_audio"), ("Novinky s českými titulky", "cz_sub")):
         add_folder(label, action="language_news", section=section, lang=lang)
@@ -1385,6 +1390,7 @@ def show_language_news(section, lang, refresh=False):
         params = dict(row["params"])
         label = params.get("q") or params.get("name") or params.get("title") or "Video"
         params["news_lang"] = lang
+        params["files"] = _news_files(section, lang=lang)
         add_folder(label + (" [ověřeno]" if row.get("verified") else " [dle názvu]"), action="search", **params)
 
 
@@ -1761,9 +1767,11 @@ def show_search(params):
         add_info("Vyhledávání není úplné", " | ".join(errors))
     elif not items and params.get("section") == "movies" and not params.get("sport_kind") and (total or news_lang not in _NEWS_LANG):
         movie_empty_info(total, note, hidden)
-        if strict_titles and not total:
-            add_folder("Hledat bez filtru názvu a roku", action="search", section="movies",
-                       files="1", q=params.get("title") or params.get("q",""), strict="0")
+    if not items and not total and strict_titles:
+        add_folder("Hledat bez filtru názvu a roku", action="search", section="movies",
+                   files="1", q=params.get("title") or params.get("q",""), strict="0")
+        if errors:
+            add_folder("Nastavení zdrojů", action="settings")
     if not items and params.get("section") == "series":
         episode_choices(params)
     if params.get("sport_kind") and not items:
@@ -2497,12 +2505,12 @@ def show_catalog(params):
         else:
             if section == "movies" and item.get("tmdb_id"):
                 xbmcplugin.addDirectoryItem(HANDLE, url_for(
-                    action="search", q=q, section=section, hist="1", name=label,
+                    action="search", q=q, section=section, hist="1", name=label, files=_news_files(section, period),
                     strict="1", title=item.get("name", ""),
                     original_title=item.get("original_name", ""), tmdb_id=item.get("tmdb_id", ""),
                     year=item.get("year", ""), poster=item.get("poster", ""), plot=item.get("plot", "")), li, True)
             else:
-                xbmcplugin.addDirectoryItem(HANDLE, url_for(action="search", q=q, section=section, hist="1", name=label), li, True)
+                xbmcplugin.addDirectoryItem(HANDLE, url_for(action="search", q=q, section=section, hist="1", name=label, files=_news_files(section, period)), li, True)
     if params.get("featured"):
         navigation = {"action": "featured", "mode": params["featured"],
                       "section": section, "sort_csfd": params.get("sort_csfd", ""),
