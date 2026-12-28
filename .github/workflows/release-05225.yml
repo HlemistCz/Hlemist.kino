@@ -1,0 +1,54 @@
+name: HK 0.5.2.25
+on:
+  push:
+    branches: ['release/public-05225']
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.8', '3.11', '3.12']
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python tools/regression.py
+      - run: python tools/regression.py --legacy
+      - run: python tools/channels.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-${{ matrix.python }}
+          path: |
+            audit-output/*.csv
+            audit-output/*.log
+            audit-output/SHA256.txt
+  publish:
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python tools/regression.py
+          python tools/channels.py
+          echo "e7ef8b66709b2708dc9b63d4118a55abcd343cec8241d7018546ffe057a875b4  docs/plugin.video.hlemistkino/plugin.video.hlemistkino-0.5.2.25.zip" | sha256sum -c -
+          echo "a322a3b5d7b1aadea1f8072ca6bf5b1919c94a68aa9e8d956f45d19bdf1d4d5c  docs/addons.xml" | sha256sum -c -
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs packages
+          git commit -m "HK 0.5.2.25 - overeny verejny katalog"
+          git push origin HEAD:refs/heads/packages/public-05225
+          gh release create v0.5.2.25 --target "$(git rev-parse HEAD)" --title "Hlemist.kino 0.5.2.25" --latest --notes-file docs-dev/VYDANI-05225.md docs/plugin.video.hlemistkino-0.5.2.25.zip audit-output/SHA256.txt
