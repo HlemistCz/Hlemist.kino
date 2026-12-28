@@ -20,34 +20,29 @@ def fn(tree,name,ns):
 
 class Visibility(unittest.TestCase):
     def test_setup_visible_without_marker_and_with_marker(self):
-        class Item:
-            def __init__(self,label):self.label=label
-            def setProperty(self,*args):pass
         with tempfile.TemporaryDirectory() as d:
             path=str(pathlib.Path(d)/"intro.json")
-            added=[]
             ns=dict(intro_markers=intro_markers,_personal_path=lambda _:path,
-                    xbmcgui=types.SimpleNamespace(ListItem=Item),
-                    xbmcplugin=types.SimpleNamespace(addDirectoryItem=lambda h,url,li,folder:added.append((url,li.label,folder))),
-                    url_for=lambda **q:q,set_info=lambda *a:None,HANDLE=1)
+                    url_for=lambda **q:"plugin://fixture/?action={action}&tmdb_id={tmdb_id}&season={season}".format(**q))
             setup=fn(DEFAULT,"add_intro_setup",ns)
-            setup("12",1)
-            self.assertEqual(added[0][0],dict(action="intro_edit",tmdb_id="12",season=1,from_menu="1"))
-            self.assertIn("nenastaveno",added[0][1])
-            self.assertFalse(added[0][2])
+            li=Mock()
+            setup(li,"Řada 1","12",1)
+            li.addContextMenuItems.assert_called_once_with([("Nastavit přeskočení intra",
+                "RunPlugin(plugin://fixture/?action=intro_edit&tmdb_id=12&season=1)")])
+            li.setLabel.assert_not_called()
             intro_markers.edit(path,"12",1,25,75)
-            setup("12",1)
-            self.assertIn("00:25–01:15",added[-1][1])
-            setup("12",0)
-            self.assertEqual(len(added),2)
+            setup(li,"Řada 1","12",1)
+            li.setLabel.assert_called_once_with("Řada 1 · intro 00:25–01:15")
+            setup(li,"Speciály","12",0)
+            self.assertEqual(li.addContextMenuItems.call_count,2)
 
-    def test_episode_view_calls_setup(self):
-        node=next(n for n in ast.walk(DEFAULT) if isinstance(n,ast.FunctionDef) and n.name=="show_tv_episodes")
+    def test_season_view_calls_setup(self):
+        node=next(n for n in ast.walk(DEFAULT) if isinstance(n,ast.FunctionDef) and n.name=="show_tv_seasons")
         self.assertTrue(any(isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=="add_intro_setup" for n in ast.walk(node)))
 
     def fixture(self):
         window=types.SimpleNamespace(setProperty=Mock(),clearProperty=Mock())
-        p=types.SimpleNamespace(intro_marker={"start":25,"end":75},resume_target=0,
+        p=types.SimpleNamespace(series_skip=True,next_item=None,intro_marker={"start":25,"end":75},resume_target=0,
             _video_sample=lambda:(30,1800),viewer_current=lambda:True,viewer_is_child=lambda:False,
             viewer="main",owned_key="fixture",seekTime=Mock(),intro_dialog=None,intro_shown=False,
             intro_session=None,intro_attempts=0,session=1,next_dialog=None,next_launch=None)

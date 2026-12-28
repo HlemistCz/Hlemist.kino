@@ -75,7 +75,7 @@ class UI(unittest.TestCase):
         content=(ROOT/"resources/help_cs.txt").read_text()
         self.assertIn("Rodinné profily",content)
         self.assertIn("Průvodci nastavením",content)
-        self.assertIn("automatické věkové hodnocení není součástí tohoto testu",content)
+        self.assertIn("automatické věkové hodnocení není součástí této beta funkce",content)
 
 if __name__=="__main__":
     unittest.main()

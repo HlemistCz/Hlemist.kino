@@ -2120,6 +2120,18 @@ def series_completion(states, tmdb_id, seasons):
     return done, total, 100 * done // total
 
 
+def add_intro_setup(li, label, tmdb_id, number):
+    if number > 0:
+        try:
+            marker = intro_markers.lookup(_personal_path("intro-markers.json"), tmdb_id, number)
+        except (OSError, ValueError):
+            marker = None
+        if marker:
+            li.setLabel(label + " · intro " + intro_markers.format_time(marker["start"]) + "–" + intro_markers.format_time(marker["end"]))
+        li.addContextMenuItems([("Nastavit přeskočení intra", "RunPlugin(%s)" %
+                                 url_for(action="intro_edit", tmdb_id=tmdb_id, season=number))])
+
+
 def show_tv_seasons(params):
     tmdb_id = params.get("tmdb_id", "")
     try:
@@ -2165,15 +2177,7 @@ def show_tv_seasons(params):
         if genres:
             plot += "\n\nŽánry: " + ", ".join(genres)
         set_info(li, {"title": label, "plot": plot, "mediatype": "season"})
-        if number > 0:
-            try:
-                marker = intro_markers.lookup(_personal_path("intro-markers.json"), tmdb_id, number)
-            except (OSError, ValueError):
-                marker = None
-            if marker:
-                li.setLabel(label + " · intro " + intro_markers.format_time(marker["end"]))
-            li.addContextMenuItems([("Nastavit přeskočení intra", "RunPlugin(%s)" %
-                                     url_for(action="intro_edit", tmdb_id=tmdb_id, season=number))])
+        add_intro_setup(li, label, tmdb_id, number)
         xbmcplugin.addDirectoryItem(
             HANDLE,
             url_for(action="tv_episodes", tmdb_id=tmdb_id, season=number,
@@ -2251,7 +2255,12 @@ def edit_intro_marker(params):
 
 def show_tv_episodes(params):
     tmdb_id = params.get("tmdb_id", "")
-    season_number = int(params.get("season", "1") or 1)
+    try:
+        season_number = int(params.get("season", "1") or 1)
+        if season_number < 0:
+            raise ValueError
+    except (ValueError, TypeError):
+        return series_recovery(params, "Odkaz obsahuje neplatné číslo řady.")
     show_name = params.get("show_name", "Seriál")
     search_name = params.get("search_name") or show_name
     try:

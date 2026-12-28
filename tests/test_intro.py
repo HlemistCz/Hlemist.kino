@@ -57,15 +57,19 @@ class Intro(unittest.TestCase):
     def _player(self, accept=True, child=False, sample=(30,1800), setting="true"):
         tree=ast.parse((ROOT/"service.py").read_text())
         cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=="Player")
-        nodes=[n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name in ("tick_intro","_dispose_intro")]
+        nodes=[n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name in ("tick_intro","_dispose_intro","_close_intro_dialog")]
         calls=[]
         dialog=types.SimpleNamespace(closed=True,accepted=accept)
-        p=types.SimpleNamespace(intro_marker={"start":25,"end":75},intro_dialog=dialog,
+        p=types.SimpleNamespace(series_skip=True,next_item=None,skip_kind="intro",intro_marker={"start":25,"end":75},intro_dialog=dialog,
           intro_shown=True,intro_session=2,session=2,resume_target=0,next_dialog=None,next_launch=None,
           _video_sample=lambda:sample, viewer_current=lambda:True, viewer_is_child=lambda:child,
           seekTime=lambda pos:calls.append(pos))
-        ns=dict(intro_markers=intro,ADDON=types.SimpleNamespace(getSetting=lambda k:setting))
+        from resources.lib import intro_osd
+        from unittest.mock import Mock
+        p.viewer,p.owned_key=profiles.MAIN,"stream-hash"
+        ns=dict(intro_osd=intro_osd,xbmcgui=Mock(),ADDON=types.SimpleNamespace(getSetting=lambda k:setting))
         exec(compile(ast.Module(body=nodes,type_ignores=[]),"service.py","exec"),ns)
+        p._close_intro_dialog=lambda:ns["_close_intro_dialog"](p)
         p._dispose_intro=lambda:ns["_dispose_intro"](p)
         return p,calls,lambda:ns["tick_intro"](p)
 

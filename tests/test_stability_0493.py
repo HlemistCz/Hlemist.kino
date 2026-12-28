@@ -16,6 +16,8 @@ SERVICE = ast.parse((ROOT / "service.py").read_text())
 
 
 def fn(name, namespace, tree=DEFAULT):
+    if name == "show_catalog":
+        fn("_page_number", namespace)
     nodes = ast.walk(tree)
     node = next(n for n in nodes if isinstance(n, ast.FunctionDef) and n.name == name)
     exec(compile(ast.Module(body=[node], type_ignores=[]), "<fixture>", "exec"), namespace)
@@ -48,7 +50,7 @@ class VerifiedPaths(unittest.TestCase):
                   if isinstance(n, ast.keyword) and n.arg == "action"
                   and isinstance(n.value, ast.Constant)}
         self.assertEqual(direct - dispatcher - {"home"}, set())
-        self.assertEqual(len(dispatcher), 59)
+        self.assertEqual(len(dispatcher), 75)
 
     def test_settings_ids_for_literal_calls(self):
         ids = {x.get("id") for x in ET.parse(ROOT / "resources/settings.xml").iter("setting")}
@@ -59,7 +61,7 @@ class VerifiedPaths(unittest.TestCase):
                     if n.func.attr in {"getSetting", "getSettingBool", "getSettingInt", "setSetting", "setSettingBool", "setSettingInt"}:
                         actual.add(n.args[0].value)
         self.assertFalse(actual - ids)
-        self.assertEqual(len(ids - {None}), 27)
+        self.assertEqual(len(ids - {None}), 28)
 
     def test_language_news_routes_both_sections(self):
         rows, ns = folder_menu()

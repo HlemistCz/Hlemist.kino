@@ -1,7 +1,6 @@
 """Reverse audit of public HK: offline fixtures, no provider accounts or network.
 
-Finding tests intentionally characterize observed defects; a passing finding
-means the defect was reproduced, not that the feature works correctly.
+Former defect reproductions now enforce their corrected behavior.
 Usage: python tests/test_reverse_audit.py PATH_TO_ADDON
 """
 import ast
@@ -18,6 +17,12 @@ SERVICE = ast.parse((ROOT / "service.py").read_text())
 
 
 def fn(name, namespace, tree=DEFAULT):
+    if name == "show_catalog":
+        from unittest.mock import Mock
+        namespace.update(_shared_path=str, load_completed=list, load_progress=list,
+                         viewing_index=lambda *args: {}, xbmcplugin=Mock(), HANDLE=1, add_info=Mock())
+        namespace.setdefault("add_pagination_navigation", Mock())
+        fn("_page_number", namespace)
     nodes = ast.walk(tree)
     node = next(n for n in nodes if isinstance(n, ast.FunctionDef) and n.name == name)
     exec(compile(ast.Module(body=[node], type_ignores=[]), "<fixture>", "exec"), namespace)
@@ -50,7 +55,7 @@ class VerifiedPaths(unittest.TestCase):
                   if isinstance(n, ast.keyword) and n.arg == "action"
                   and isinstance(n.value, ast.Constant)}
         self.assertEqual(direct - dispatcher - {"home"}, set())
-        self.assertEqual(len(dispatcher), 58)
+        self.assertEqual(len(dispatcher), 75)
 
     def test_settings_ids_for_literal_calls(self):
         ids = {x.get("id") for x in ET.parse(ROOT / "resources/settings.xml").iter("setting")}
@@ -61,7 +66,7 @@ class VerifiedPaths(unittest.TestCase):
                     if n.func.attr in {"getSetting", "getSettingBool", "getSettingInt", "setSetting", "setSettingBool", "setSettingInt"}:
                         actual.add(n.args[0].value)
         self.assertFalse(actual - ids)
-        self.assertEqual(len(ids - {None}), 27)
+        self.assertEqual(len(ids - {None}), 28)
 
     def test_language_news_routes_both_sections(self):
         rows, ns = folder_menu()
@@ -132,30 +137,24 @@ class VerifiedPaths(unittest.TestCase):
         self.assertIsNone(player.next_launch)
 
 
-class ReproducedFindings(unittest.TestCase):
-    def test_finding_movie_country_options_missing(self):
+class RegressionChecks(unittest.TestCase):
+    def test_movie_country_options(self):
         rows, ns = folder_menu()
         ns["section_menu"]("movies")
         self.assertEqual(next(q for _, q in rows if q["action"] == "local_catalog")["section"], "movies")
         rows.clear()
         ns["local_catalog"]("movies")
-        self.assertEqual({q["mode"] for _, q in rows}, {"czsk_movies"})
-        # The hidden legacy function still contains the requested individual lists.
-        legacy = next(n for n in DEFAULT.body if getattr(n, "name", "") == "featured_menu")
-        self.assertTrue({"cz_movies", "sk_movies", "best_cz_movies"} <= strings(legacy))
-        self.assertFalse(any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
-                             and n.func.id == "featured_menu" for n in ast.walk(DEFAULT)))
+        self.assertEqual({q["mode"] for _, q in rows}, {"czsk_movies", "cz_movies", "sk_movies", "best_cz_movies"})
 
-    def test_finding_christmas_partition_unlinked(self):
+    def test_christmas_partition_linked(self):
         rows, ns = folder_menu()
         ns["section_menu"]("movies")
-        self.assertEqual(next(q for _, q in rows if q.get("mode") == "christmas_all")["action"], "era_menu")
-        self.assertFalse(any(q["action"] == "christmas_menu" for _, q in rows))
+        self.assertTrue(any(q["action"] == "christmas_menu" for _, q in rows))
         rows.clear()
-        ns["era_menu"]("christmas_all")
-        self.assertEqual({q["mode"] for _, q in rows}, {"christmas_all"})
+        fn("christmas_menu", ns)()
+        self.assertEqual({q["mode"] for _, q in rows}, {"christmas_all", "christmas_cz", "christmas_foreign"})
 
-    def test_finding_mylist_drops_identity_and_season_navigation(self):
+    def test_mylist_preserves_identity_and_season_navigation(self):
         saved, opened = [], []
         class LI:
             def __init__(self, **kw): pass
@@ -173,27 +172,27 @@ class ReproducedFindings(unittest.TestCase):
             fn("_list_identity",ns)
         fn("mylist_add", ns)({"section":"series", "name":"Test", "q":"Test", "tmdb_id":"101", "year":"2020"})
         self.assertEqual(len(saved), 1)
-        self.assertNotIn("tmdb_id", saved[0])
+        self.assertEqual(saved[0]["tmdb_id"], "101")
         fn("show_mylist", ns)("series")
-        self.assertEqual(opened[0]["action"], "search")
-        self.assertNotIn("tmdb_id", opened[0])
+        self.assertEqual(opened[0]["action"], "tv_seasons")
+        self.assertEqual(opened[0]["tmdb_id"], "101")
 
-    def test_finding_ranking_disabled_by_display_switch(self):
+    def test_ranking_independent_of_display_switch(self):
         from resources.lib import ratings
         messages, called = [], []
         ns = {
             "get_featured_catalog": lambda *a: ([{"name":"Test", "year":"2020", "tmdb_id":1}], True),
             "tmdb_key": lambda: "fixture", "load_watched": lambda: [],
             "ADDON": types.SimpleNamespace(getSetting=lambda k: "false" if k == "show_ratings" else ""),
-            "ratings_mod": types.SimpleNamespace(enrich=lambda *a: called.append(a), csfd_ranked=ratings.csfd_ranked),
+            "ratings_mod": types.SimpleNamespace(enrich=lambda *a: called.append(a) or a[0], ERRORS=[], csfd_ranked=ratings.csfd_ranked),
             "xbmcgui": types.SimpleNamespace(Dialog=lambda: types.SimpleNamespace(ok=lambda *a: messages.append(a))),
         }
         result = fn("show_catalog", ns)({"section":"series", "featured":"best_cz_series", "sort_csfd":"1"})
-        self.assertIs(result, False)
-        self.assertFalse(called)
+        self.assertTrue(result)
+        self.assertTrue(called[0][4])
         self.assertEqual(messages[0][0], "ČSFD žebříček")
 
-    def test_finding_empty_ranked_page_stops_pagination(self):
+    def test_empty_ranked_page_keeps_pagination(self):
         from resources.lib import ratings
         from unittest.mock import Mock
         nav, messages = Mock(), []
@@ -204,11 +203,11 @@ class ReproducedFindings(unittest.TestCase):
               "ratings_mod": types.SimpleNamespace(enrich=lambda items,*a: items, ERRORS=[], csfd_ranked=ratings.csfd_ranked),
               "xbmcgui": types.SimpleNamespace(Dialog=lambda: types.SimpleNamespace(ok=lambda *a: messages.append(a))),
               "add_pagination_navigation": nav}
-        self.assertIs(fn("show_catalog", ns)({"section":"series","featured":"best_cz_series","sort_csfd":"1"}), False)
-        nav.assert_not_called()
+        self.assertIs(fn("show_catalog", ns)({"section":"series","featured":"best_cz_series","sort_csfd":"1"}), True)
+        self.assertTrue(nav.call_args.args[2])
         self.assertTrue(messages)
 
-    def test_finding_early_next_episode_stop_not_completed(self):
+    def test_manual_stop_preserves_progress(self):
         sys.modules.setdefault("xbmcgui", types.SimpleNamespace())
         sys.modules.setdefault("xbmcvfs", types.SimpleNamespace())
         from resources.lib import playback

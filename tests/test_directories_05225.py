@@ -134,6 +134,12 @@ class Directories(unittest.TestCase):
         self.assertIn("4K", self.visit(action="result_filter", q="other")["choices"])
         self.assertNotIn("4K", self.visit(action="result_filter", q=TITLE)["choices"])
 
+    def test_invalid_saved_season(self):
+        for season in ("S01", "-1"):
+            page = self.visit(action="tv_episodes", tmdb_id="42", show_name=TITLE, season=season)
+            self.assertIn("neplatné číslo", route(self.link(page, action="info"))["message"])
+            self.link(page, action="search", files="1", q=TITLE)
+
     def test_empty_season(self):
         page = self.visit(action="tv_episodes", tmdb_id="42", show_name=TITLE, season="1")
         self.link(page, action="search", files="1", q=TITLE)

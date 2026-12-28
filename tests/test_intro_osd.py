@@ -57,17 +57,18 @@ class Intro(unittest.TestCase):
     def _player(self, child=False, sample=(30,1800), setting="true"):
         tree=ast.parse((ROOT/"service.py").read_text())
         cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=="Player")
-        nodes=[n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name in ("tick_intro","_dispose_intro")]
+        nodes=[n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name in ("tick_intro","_dispose_intro","_close_intro_dialog")]
         calls=[]
         props={}
         window=types.SimpleNamespace(setProperty=lambda k,v:props.__setitem__(k,v),
             getProperty=lambda k:props.get(k,""),clearProperty=lambda k:props.pop(k,None))
-        p=types.SimpleNamespace(intro_marker={"start":25,"end":75}, resume_target=0,
+        p=types.SimpleNamespace(series_skip=True,intro_dialog=None,next_item=None,skip_kind="intro",intro_marker={"start":25,"end":75}, resume_target=0,
           _video_sample=lambda:sample, viewer_current=lambda:True, viewer_is_child=lambda:child,
           viewer=profiles.MAIN, owned_key="stream-hash", seekTime=lambda pos:calls.append(pos))
         ns=dict(intro_osd=osd,xbmcgui=types.SimpleNamespace(Window=lambda _:window),
-                ADDON=types.SimpleNamespace(getSetting=lambda k:setting))
+                ADDON=types.SimpleNamespace(getSetting=lambda k:"false" if k=="intro_small_dialog" else setting))
         exec(compile(ast.Module(body=nodes,type_ignores=[]),"service.py","exec"),ns)
+        p._close_intro_dialog=lambda:ns["_close_intro_dialog"](p)
         p._dispose_intro=lambda:ns["_dispose_intro"](p)
         return p,calls,props,lambda:ns["tick_intro"](p)
 
