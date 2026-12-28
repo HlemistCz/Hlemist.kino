@@ -91,7 +91,17 @@ class ReadTests(unittest.TestCase):
         self.assertEqual(opener.requests[-1]["range"],f"bytes={n}-")
         self.assertEqual(opener.requests[-1]["if-range"],'"owned"')
 
+    def test_pause_before_first_checkpoint(self):
+        first = Response(slow=True)
+        self.queue.enqueue(URL, "Own", "movies")
+        with patch.object(mod.urllib.request, "build_opener", return_value=Opener(first)):
+            self.assertTrue(self.queue.work_once(lambda: first.reads >= 1))
+        self.assertEqual(self.state()["state"], "queued")
+        self.assertEqual(self.state()["done"], 0)
+        self.assertEqual(self.store.entries(), [])
+
     def test_actual_loopback_trickle_is_cooperative(self):
+        ready = threading.Event()
         class Handler(BaseHTTPRequestHandler):
             def log_message(self,*a):pass
             def do_GET(self):
@@ -99,6 +109,7 @@ class ReadTests(unittest.TestCase):
                 self.send_header("Content-Length",str(len(VIDEO)));self.send_header("ETag",'"own"');self.end_headers()
                 try:
                     self.wfile.write(VIDEO[:64]);self.wfile.flush()
+                    if not ready.wait(5): return
                     for byte in VIDEO[64:]:
                         time.sleep(.02);self.wfile.write(bytes((byte,)));self.wfile.flush()
                 except OSError:pass
@@ -108,9 +119,20 @@ class ReadTests(unittest.TestCase):
         thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
         self.addCleanup(server.server_close);self.addCleanup(server.shutdown)
         job=self.queue.enqueue(f"http://127.0.0.1:{server.server_port}/own.mp4","Own","movies")
-        start=time.monotonic()
-        self.assertTrue(self.queue.work_once(lambda:time.monotonic()-start>.20))
-        self.assertLess(time.monotonic()-start,1.2)
+        # Time the interruption from the first durable checkpoint, excluding
+        # server startup, connection setup and the initial disk flush.
+        checkpoint = self.queue._patch
+        started = []
+        def observe(identifier, **changes):
+            result = checkpoint(identifier, **changes)
+            if changes.get("done") == 64 and not started:
+                started.append(time.monotonic())
+                ready.set()
+            return result
+        with patch.object(self.queue, "_patch", side_effect=observe):
+            self.assertTrue(self.queue.work_once(lambda: bool(started) and time.monotonic()-started[0]>.20))
+        self.assertTrue(ready.is_set())
+        self.assertLess(time.monotonic()-started[0],1.2)
         self.assertEqual(self.state()["state"],"queued")
         self.assertEqual(self.state()["done"],64)
         self.assertEqual(self.store.entries(),[])
