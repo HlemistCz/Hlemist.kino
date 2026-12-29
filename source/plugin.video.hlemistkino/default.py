@@ -1058,15 +1058,22 @@ def recheck_news(section, cancelled):
     from resources.lib.news_db import availability
     root = _profile_root()
     viewer = profiles.active(root)
-    settings = _news_settings()
-    hits = availability(_news_path(viewer), settings, section)
+    # Providers may replace a token in their working settings. Keep the
+    # original owner separate throughout both the SQL and JSON writes.
+    initial = dict(_news_settings())
+    settings = initial.copy()
+
+    def stale():
+        return cancelled() or profiles.active(root) != viewer or _news_settings() != initial
+
+    hits = availability(_news_path(viewer), initial, section)
     due = sorted((h for h in hits if time.time()-h["stamp"] >= 6*3600),key=lambda h:h["stamp"])
     if not due:
         return
     # Rotate through stale hits even if the oldest provider remains offline.
     start = (int(time.time()//900)*2) % len(due)
     for hit in (due[start:]+due[:start])[:2]:
-        if cancelled() or profiles.active(root)!=viewer:
+        if stale():
             return
         p = hit["params"]
         if section == "movies":
@@ -1078,11 +1085,11 @@ def recheck_news(section, cancelled):
                         region=p.get("region",""))
         started = time.time()
         rows, errors, _ = search_all(p["q"],settings,**opts)
-        if cancelled() or profiles.active(root)!=viewer:
+        if stale():
             return
-        _movie_cache(p,settings,rows,errors,True,True,viewer,started)
-        if rows:
-            remember_language_news(p,rows)
+        _movie_cache(p,initial,rows,errors,True,True,viewer,started)
+        if rows and not stale():
+            remember_language_news(p,rows,(viewer,initial))
 
 
 def _news_files(section, period="", lang=""):
@@ -1251,21 +1258,21 @@ def diagnostics_menu():
     xbmcplugin.addDirectoryItem(HANDLE, url_for(action="check_sources"), li, False)
 
 
-def language_news_path():
+def language_news_path(owner=None):
     root = _profile_root()
-    viewer = profiles.active(root)
+    viewer, settings = owner if owner is not None else (profiles.active(root), None)
     if not isinstance(viewer, str):
         return _shared_path("language_news.json")
     from resources.lib.news_db import scopes
     import hashlib
     folder = profiles.directory(root, viewer)
-    scope = hashlib.sha256(json.dumps(list(scopes(_news_settings()))).encode()).hexdigest()
+    scope = hashlib.sha256(json.dumps(list(scopes(_news_settings() if settings is None else settings))).encode()).hexdigest()
     return os.path.join(folder, "language-news-" + scope + ".json")
 
 
-def load_language_news():
+def load_language_news(path=None):
     try:
-        with open(language_news_path(), encoding="utf-8") as f:
+        with open(path or language_news_path(), encoding="utf-8") as f:
             data = json.load(f)
         if not isinstance(data, dict):
             return {}
@@ -1278,20 +1285,31 @@ def load_language_news():
         return {}
 
 
-def remember_language_news(params, items):
+def remember_language_news(params, items, owner):
     from resources.lib.news_lock import locked
-    with locked(language_news_path() + ".write.lock") as acquired:
-        if acquired:
-            _remember_language_news(params, items)
+    viewer, initial = owner
+    if viewer is None:
+        viewer = ACTIVE_PROFILE
+
+    def current():
+        return profiles.active(_profile_root()) == viewer and _news_settings() == initial
+
+    if not current():
+        return
+    path = language_news_path((viewer, initial))
+    with locked(path + ".write.lock") as acquired:
+        if acquired and current():
+            _remember_language_news(params, items, path, current)
 
 
-def _remember_language_news(params, items):
+def _remember_language_news(params, items, path=None, current=None):
     # Only identified catalogue films or episodes; never arbitrary search results.
     section = params.get("section")
     if not ((section == "movies" and params.get("strict") == "1" and params.get("tmdb_id")) or
             (section == "series" and params.get("show_tmdb_id") and params.get("episode"))):
         return
-    data = load_language_news()
+    data = load_language_news(path) if path is not None else load_language_news()
+    path = path or language_news_path()
     now = time.time()
     changed = False
     for item in items:
@@ -1311,18 +1329,25 @@ def _remember_language_news(params, items):
             safe = {k: params[k] for k in ("section", "q", "title", "original_title", "name", "tmdb_id", "year", "strict", "show_tmdb_id", "show_name", "search_name", "show_year", "season", "episode", "episode_title", "region", "absolute_episode", "next_season", "next_episode", "next_q", "next_name", "poster", "plot") if k in params}
             data[key] = {"first": old.get("first", now), "verified": confirmed, "lang": lang, "params": safe}
             changed = True
-    if changed:
+    if changed and (current is None or current()):
+        tmp = path + ".tmp"
         try:
-            with open(language_news_path() + ".tmp", "w", encoding="utf-8") as f:
+            with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False)
-            os.replace(language_news_path() + ".tmp", language_news_path())
+            if current is None or current():
+                os.replace(tmp, path)
         except OSError:
             pass
+        finally:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
 
 
-def load_language_scan_state():
+def load_language_scan_state(path=None):
     try:
-        with open(language_news_path() + ".scan", encoding="utf-8") as f:
+        with open(path or language_news_path() + ".scan", encoding="utf-8") as f:
             state = json.load(f)
         if not isinstance(state, dict):
             return {}
@@ -1341,23 +1366,31 @@ def language_scan_due(section, now=None):
 
 def scan_language_news(section, background=False, cancelled=None):
     from resources.lib.news_lock import locked
-    with locked(language_news_path() + ".scan.lock") as acquired:
-        if not acquired:
+    viewer = profiles.active(_profile_root()) if background else ACTIVE_PROFILE
+    owner = (viewer, dict(_news_settings()))
+    path = language_news_path(owner)
+
+    def stale():
+        return ((cancelled and cancelled()) or profiles.active(_profile_root()) != viewer
+                or _news_settings() != owner[1])
+
+    with locked(path + ".scan.lock") as acquired:
+        if not acquired or stale():
             return 0, 0
-        return _scan_language_news(section, background, cancelled)
+        return _scan_language_news(section, background, stale, owner)
 
 
-def _scan_language_news(section, background=False, cancelled=None):
+def _scan_language_news(section, background=False, cancelled=None, owner=None):
     """Bounded, cancellable catalogue scan; no downloads or playback."""
-    settings = {k: ADDON.getSetting(k) for k in (
+    settings = owner[1].copy() if owner else {k: ADDON.getSetting(k) for k in (
         "fastshare_enabled", "webshare_enabled", "hellspy_enabled",
         "fastshare_user", "fastshare_pass", "webshare_user", "webshare_pass", "webshare_token")}
     original_token = settings.get("webshare_token", "")
     enabled = sum(settings.get(k) == "true" for k in (
         "fastshare_enabled", "webshare_enabled", "hellspy_enabled"))
-    path = language_news_path() + ".scan"
-    state = load_language_scan_state()
-    scan_viewer = profiles.active(_profile_root()) if background and "profiles" in globals() else None
+    path = (language_news_path(owner) if owner else language_news_path()) + ".scan"
+    state = load_language_scan_state(path) if owner else load_language_scan_state()
+    scan_viewer = owner[0] if owner else None
     cursor = int(state.get(section, 0))
     # Alternate recent releases and popular older titles; rotate through pages.
     period = "month" if cursor % 2 == 0 else "filter"
@@ -1371,6 +1404,9 @@ def _scan_language_news(section, background=False, cancelled=None):
         def close(self):
             pass
     dialog = SilentProgress() if background else xbmcgui.DialogProgress()
+
+    def stopped():
+        return dialog.iscanceled() or (not background and cancelled and cancelled())
     if not background:
         dialog.create("Jazykové novinky", "Načítám kandidáty z TMDb…")
     errors = 0
@@ -1386,7 +1422,7 @@ def _scan_language_news(section, background=False, cancelled=None):
         if getattr(candidates, "notice", "") or (not candidates and page == 1):
             return 0, 1
         for i, item in enumerate(batch):
-            if dialog.iscanceled() or path != language_news_path() + ".scan":
+            if stopped():
                 return completed, errors
             name = item.get("name", "")
             original = item.get("original_name") or name
@@ -1417,23 +1453,23 @@ def _scan_language_news(section, background=False, cancelled=None):
                     rows, errs, _ = search_all(params["q"], settings, series_titles=[name,original],
                         episode_title=params["episode_title"], absolute_episode=params["absolute_episode"],
                         region=params["region"])
-                if dialog.iscanceled() or path != language_news_path() + ".scan":
+                if stopped():
                     return completed, errors
-                if "_movie_cache" in globals():
-                    if background and profiles.active(_profile_root()) != scan_viewer:
-                        return completed, errors
-                    _movie_cache(params, settings, rows, errs, background, True, scan_viewer, started)
+                if owner:
+                    _movie_cache(params, owner[1], rows, errs, background, True, scan_viewer, started)
                 errors += len(errs)
                 if len(errs) >= enabled:
                     continue
                 cache = load_probe_cache()
                 for row in rows:
                     row["verified"] = cache.get(_probe_cache_key(row.get("url", ""))) or cache.get(row.get("name", ""))
-                remember_language_news(params, rows)
+                if stopped():
+                    return completed, errors
+                remember_language_news(params, rows, owner)
                 completed += 1
             except Exception:
                 errors += 1
-        if not dialog.iscanceled():
+        if not stopped():
             if completed or not errors:
                 # At least one successful query (including an empty response)
                 # advances the rotation even if another provider failed.
@@ -1453,7 +1489,7 @@ def _scan_language_news(section, background=False, cancelled=None):
     finally:
         dialog.close()
         token = settings.get("webshare_token", "")
-        if token and token != original_token and original_token == ADDON.getSetting("webshare_token"):
+        if token and token != original_token and not (cancelled and cancelled()) and original_token == ADDON.getSetting("webshare_token"):
             ADDON.setSetting("webshare_token", token)
     return completed, errors
 
@@ -1746,6 +1782,7 @@ def show_search(params):
         "fastshare_user", "fastshare_pass", "webshare_user", "webshare_pass", "webshare_token")}
     from resources.lib.catalogs import series_aliases
     started = time.time()
+    initial_settings = provider_settings.copy()
     original_token = provider_settings.get("webshare_token", "")
     items, errors, note = search_all(
         params.get("q", ""), provider_settings,
@@ -1759,7 +1796,10 @@ def show_search(params):
         strict_year=params.get("year", ""),
     )
     if "_movie_cache" in globals():
-        items = _movie_cache(params, provider_settings, items, errors, started=started)
+        if profiles.active(_profile_root()) != ACTIVE_PROFILE or _news_settings() != initial_settings:
+            add_info("Účet nebo profil se změnil", "Otevři titul znovu.")
+            return
+        items = _movie_cache(params, initial_settings, items, errors, started=started)
     if params.get("sport_kind") in ("ufc", "oktagon") and params.get("sport_number", "").isdigit():
         items = [item for item in items if _sport_name_matches(
             item.get("name", ""), params["sport_kind"], params["sport_number"])]
@@ -1780,7 +1820,7 @@ def show_search(params):
         if "czsk" not in item["classes"] and ("dub" in item["classes"] or "sub" in item["classes"]):
             item["classes"].append("czsk")
             item["czsk"] = True
-    remember_language_news(params, [i for i in items if not i.get("uncertain_movie") and not i.get("cached_at")])
+    remember_language_news(params, [i for i in items if not i.get("uncertain_movie") and not i.get("cached_at")], (None, initial_settings))
     news_lang = params.get("news_lang", "")
     if news_lang in _NEWS_LANG:
         had_files = bool(items)
