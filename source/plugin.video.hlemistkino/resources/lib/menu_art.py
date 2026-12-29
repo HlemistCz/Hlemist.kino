@@ -5,6 +5,7 @@ MEDIA = ROOT / 'resources' / 'media' / 'menu'
 GENRES = dict(zip(['Akční','Komedie','Drama','Horor','Krimi','Sci-fi','Romantické','Thriller','Dokumentární','České','Slovenské','Kids'], 'action comedy drama horror crime scifi romance thriller documentary czech slovak kids'.split()))
 GENRES.update({"Fantasy": "fairy", "Sci-fi a fantasy": "scifi"})
 ACTIONS = dict(zip('setup_menu clear_search_history newgenres filter_prompt continue mylist watched history my_cinema fastshare_top diagnostics_menu settings show_help check_addon_update show_support check_sources version_lifetime'.split(), 'setup clear_history news_genres filter continue mylist recent search_history my_cinema downloads settings addon_settings help update kofi diagnostics lifetime'.split()))
+ACTIONS.update(theatre="theatre", theatre_other="theatre")
 MODES = dict(zip('weekly_movies weekly_series monthly_movies monthly_series fairy_cz christmas_all christmas_cz christmas_foreign cz_movies sk_movies cz_series sk_series best_cz_movies best_cz_series cimrman for_you'.split(), 'top10_movie top10_series top30_movie top30_series fairy christmas christmas christmas czech slovak czech slovak local_best local_best theatre for_you'.split()))
 def artwork_key(label, query):
     a = query.get('action'); s = query.get('section'); movie = s == 'movies'

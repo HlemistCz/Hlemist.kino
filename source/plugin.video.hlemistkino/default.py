@@ -1000,7 +1000,7 @@ def featured_menu():
     add_folder("Slovenské seriály", action="featured", mode="sk_series", section="series")
     add_folder("Nejlepší české a slovenské filmy (ČSFD)", action="featured", mode="best_cz_movies", section="movies", sort_csfd="1")
     add_folder("Nejlepší české a slovenské seriály (ČSFD)", action="featured", mode="best_cz_series", section="series", sort_csfd="1")
-    add_folder("České divadlo a Cimrman", action="featured", mode="cimrman", section="movies")
+    add_folder("České divadlo", action="theatre")
 
 
 def christmas_menu():
@@ -1118,6 +1118,8 @@ def section_menu(section):
     movie = section == "movies"
     add_folder("Anime", action="catalog_notice", section=section, period="anime")
     add_folder("Hledat film" if movie else "Hledat seriál", action="search_menu", section=section)
+    add_folder("Pokračovat ve sledování", action="continue", section=section)
+    add_folder("Můj seznam", action="mylist", section=section)
     add_folder("Novinky", action="news_menu", section=section)
     add_folder("Top 10 týdne", action="featured", mode="weekly_movies" if movie else "weekly_series", section=section)
     add_folder("Top 30 měsíce (odhad)", action="featured", mode="monthly_movies" if movie else "monthly_series", section=section)
@@ -1132,6 +1134,9 @@ def section_menu(section):
     add_folder("Podle žánru", action="genres", section=section)
     add_folder("Seřadit a filtrovat výsledky", action="filter_prompt", section=section)
     add_folder("Stažené filmy" if movie else "Stažené seriály", action="offline_list", kind=section)
+    add_folder("Nedávno spuštěné", action="watched", section=section)
+    add_folder("Nedávno hledané", action="history", section=section)
+    add_folder("Zhlédnuté filmy" if movie else "Zhlédnuté seriály a epizody", action="completed", section=section)
 
 
 def era_menu(mode, section="movies"):
@@ -3352,6 +3357,17 @@ def main():
         show_language_news(params.get("section", "movies"), params.get("lang", ""), params.get("refresh") == "1")
     elif action == "local_catalog":
         local_catalog(params.get("section", "movies"))
+    elif action == "theatre":
+        add_folder("Cimrman", action="featured", mode="cimrman", section="movies")
+        add_folder("Ostatní divadlo", action="theatre_other")
+    elif action == "theatre_other":
+        add_folder("Hledat představení", action="search_prompt", section="movies")
+        for title in ("Sluha dvou pánů", "Brouk v hlavě", "Drobečky z perníku",
+                      "Blbec k večeři", "Testosteron", "Vše o mužích", "Vše o ženách"):
+            add_folder(title, action="search", section="movies", q=title + " divadlo", files="1")
+        for scene in ("Divadlo Na zábradlí", "Divadlo na Vinohradech", "Divadlo Bez zábradlí",
+                      "Divadlo Sklep", "Divadlo Semafor", "Divadlo Husa na provázku"):
+            add_folder(scene, action="search", section="movies", q=scene, files="1")
     elif action == "my_cinema":
         my_cinema()
     elif action == "show_support":
@@ -3424,10 +3440,9 @@ def main():
         add_folder("Filmy", action="section", section="movies")
         add_folder("Seriály", action="section", section="series")
         add_folder("SPORT – UFC, Oktagon, Box", action="sport")
-        add_folder("České divadlo a Cimrman", action="featured", mode="cimrman", section="movies")
+        add_folder("České divadlo", action="theatre")
         add_folder("Pro tebe", action="featured", mode="for_you", section="movies")
         add_folder("Právě se stahuje", action="fastshare_top")
-        add_folder("Moje kino", action="my_cinema")
         add_folder("TV program · 5 dní zpět / 14 dní dopředu", action="tvguide", channel="films", day="today")
         add_folder("Stažené filmy a seriály / Offline", action="offline_menu")
         add_folder("Nastavení a diagnostika", action="diagnostics_menu")

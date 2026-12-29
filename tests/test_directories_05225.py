@@ -135,6 +135,26 @@ class Directories(unittest.TestCase):
                 return url
         self.fail(str(listing)[:900])
 
+    def test_theatre(self):
+        menu = self.visit(self.link(self.visit(), action="theatre"))
+        self.assertEqual(len(menu["rows"]), 2)
+        self.link(menu, action="featured", mode="cimrman")
+        other = self.visit(self.link(menu, action="theatre_other"))
+        self.assertFalse(other["calls"])
+        self.assertNotIn("Cimrman", str(other["rows"]))
+        self.link(other, action="search", q="Divadlo Sklep")
+        play = self.link(other, action="search", q="Sluha dvou pánů divadlo", files="1")
+        self.assertIn("hell", self.visit(play, "empty")["calls"])
+
+    def test_personal_sections(self):
+        home = self.visit()
+        self.assertNotIn("my_cinema", str(home["rows"]))
+        for section in ("movies", "series"):
+            listing = self.visit(self.link(home, action="section", section=section))
+            for action in ("continue", "mylist", "watched", "history", "completed"):
+                self.link(listing, action=action, section=section)
+        self.link(self.visit(action="my_cinema"), action="continue", section="all")
+
     def test_fantasy_navigation(self):
         for section, genre in (("movies", "Fantasy"), ("series", "Sci-fi a fantasy")):
             commands = self.visit(mode="fantasy", action="filter_prompt", section=section)["calls"]
