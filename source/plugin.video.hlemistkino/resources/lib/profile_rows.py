@@ -126,7 +126,22 @@ def _mirror(path, rows):
         pass
 
 
+def _prune_history(path, rows):
+    # Retain only migration entries still present after a deletion, including
+    # changes made by an older release. Never add new searches to the snapshot.
+    if os.path.basename(path) not in ("history.json","watched.json"):
+        return
+    target = path + ".before-sqlite-v1"
+    if not os.path.lexists(target):
+        return
+    old = _read(target)
+    kept = [entry for entry in old if entry in rows]
+    if kept != old:
+        _write(target, kept)
+
+
 def _set(path, rows):
+    _prune_history(path, rows)
     _write(path, rows)
     _mirror(path, rows)
 
@@ -207,8 +222,11 @@ def _snapshot(path):
     try:
         os.lstat(path)
     except FileNotFoundError:
+        _prune_history(path, [])
         return None
-    return _current(path, refresh=True)
+    rows = _current(path, refresh=True)
+    _prune_history(path, rows)
+    return rows
 
 
 def _profile_list(path):
