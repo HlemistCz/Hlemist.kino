@@ -47,6 +47,35 @@ class Snapshot(unittest.TestCase):
             self.assertEqual(len(profile_rows.read(path)),2)
 
 
+class Handoff(unittest.TestCase):
+    def test_waiter_gets_next_turn(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from contextlib import contextmanager
+        from threading import Event
+        with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(1) as pool:
+            path = os.path.join(folder, "mylist.json")
+            waiting = Event()
+            real = profile_rows.locked
+
+            @contextmanager
+            def observe(name):
+                with real(name) as acquired:
+                    if name == path + ".rows" and not acquired:
+                        waiting.set()
+                    yield acquired
+
+            def append(i):
+                return profile_rows.edit(path, lambda rows:rows+[{"id":i}])
+
+            with patch.object(profile_rows,"locked",observe):
+                with profile_rows._exclusive(path):
+                    other = pool.submit(append,1)
+                    self.assertTrue(waiting.wait(2))
+                self.assertTrue(append(2))
+                self.assertTrue(other.result(timeout=5))
+            self.assertEqual(profile_rows.read(path),[{"id":1},{"id":2}])
+
+
 class Account(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
