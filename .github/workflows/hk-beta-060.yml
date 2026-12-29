@@ -1,0 +1,21 @@
+name: HK beta 060
+on:
+  push:
+    branches: [beta]
+    paths: ['.github/workflows/hk-beta-060.yml']
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -B -c "from tools.regression import package, ROOT; package(ROOT / 'BETA')"
+          echo '702f7e1ec2204958eecac2bf654391554d36acdaadd4d03a8a7ae4db109e6d10  BETA/plugin.video.hlemistkino-0.6.0.zip' | sha256sum -c -
+          git add -f BETA/plugin.video.hlemistkino-0.6.0.zip
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'HK beta 0.6.0 – ověřený ZIP'
+          git push origin HEAD:refs/heads/beta
