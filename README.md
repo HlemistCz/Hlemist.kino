@@ -44,3 +44,9 @@ Doplněk nehostuje ani neposkytuje videosoubory. Používejte pouze obsah, ke kt
 ## Ochrana značky a kódu
 
 [Práva k názvu, logu, zdrojovému kódu a zásady používání](PRAVA-A-LICENCE.md). Dosavadní platně udělené licence zůstávají zachovány; neoficiální vydání nesmějí být vydávána za originál.
+
+## License
+
+Vlastní zdrojový kód Hlemist.kino v této a následujících zdrojových revizích je poskytován pod licencí **GPL-2.0-or-later** (GNU General Public License, verze 2 nebo dle volby nabyvatele kterákoli pozdější verze). Plné znění: [LICENSE.txt](LICENSE.txt).
+
+Tato licence se vztahuje na vlastní software, nikoli na samostatnou značku, název, logo, grafiku a materiály třetích stran; jejich práva a případné platně udělené licence zůstávají zachovány. Dříve zveřejněné verze včetně instalačního ZIPu 0.6.1.16 zůstávají beze změny pod dosavadní licencí MIT v rozsahu dříve udělených práv. Při dalším vydání přiložit příslušné licenční oznámení také k instalačnímu balíčku. Viz [ochrana značky a kódu](PRAVA-A-LICENCE.md).
