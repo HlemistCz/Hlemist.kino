@@ -1,4 +1,4 @@
-HLEMIST.KINO 0.6.1.7 (komunitní test) – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.6.1.8 (komunitní test) – RYCHLÝ NÁVOD
 
 A–Z v hlavním menu i v sekcích Filmy a Seriály pracuje s vlastní knihovnou Kodi, nikoli s celým online katalogem. Vyber Načíst / obnovit, potvrď import a po dokončení otevři A–Z znovu. Pozastavené načítání obnovíš stejnou volbou. Tituly se řadí podle českého/slovenského i originálního názvu; diakritika pod základní písmeno, čísla do 0–9. V rámci písmene je titul pouze jednou. Kombinovat lze název, rok, žánr, jazyk, zvuk, titulky a rozlišení podle dostupných metadat. U seriálů bez údajů o stopách lze použít výslovné štítky lang:cs, audio:cs, sub:sk nebo quality:1080p. Po aktualizaci obnov index pro nové filtry. Výběr názvu otevře katalogové hledání s rokem, pokud je znám.
 
