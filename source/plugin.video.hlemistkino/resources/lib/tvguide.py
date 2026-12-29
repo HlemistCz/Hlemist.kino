@@ -131,7 +131,7 @@ def show(params, kodi, root, folder, info, item):
     if not params.get("day"):
         for day in sorted(dates, key=lambda x:(x!=today,x)):
             folder(dates[day], action="tvguide",channel=channel,day=day.isoformat(),
-                   **({"view":"groups"} if params.get("view")=="groups" else {}))
+                   **({"view":params["view"]} if params.get("view") in ("groups","all") else {}))
         return
     day = today if params["day"] == "today" else dt.date.fromisoformat(params["day"])
     if day not in dates:

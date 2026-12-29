@@ -103,6 +103,14 @@ def open_url(root, profile, url, mode):
             return items
         ratings.enrich = enrich
         xbmcgui.Dialog().ok.side_effect = AssertionError("blocking dialog")
+    if mode == "tv_fixture":
+        from resources.lib import tv_stations
+        tv_stations.schedule = lambda root, group, day: {"5":["HBO",[[100,90,"Fixture",True,"2010"]]]}
+    if mode == "tv_error":
+        from resources.lib import tvguide
+        def fail(*args):
+            raise TypeError("secret fixture")
+        tvguide.show = fail
     catalogs._get = get
     providers.fastshare_search = fast
     providers.hellspy_search = hell
@@ -146,6 +154,23 @@ class Directories(unittest.TestCase):
             if all(route(url).get(k) == v for k, v in match.items()):
                 return url
         self.fail(str(listing)[:900])
+
+    def test_tv_home_group_and_station(self):
+        home = self.visit()
+        entry = self.link(home, action="tvguide", channel="films", day="today", view="groups")
+        group_menu = self.visit(entry)  # all network access fails by default
+        self.assertTrue(any(label=="Filmové stanice" for _,label,_ in group_menu["rows"]))
+        group = self.link(group_menu, action="tvguide", channel="films", group="filmove")
+        listing = self.visit(group, mode="tv_fixture")
+        station = self.link(listing, action="tvguide", channel="films", station="5")
+        movies = self.visit(station, mode="tv_fixture")
+        self.link(movies, action="movie_search", q="Fixture", tv_year="2010")
+
+    def test_tv_route_error_shows_safe_diagnostic_and_fallback(self):
+        output=self.visit(action="tvguide",channel="films",day="today",mode="tv_error")
+        self.assertTrue(any(label.startswith("TV program: TypeError") for _,label,_ in output["rows"]))
+        self.assertNotIn("secret fixture",str(output))
+        self.link(output,action="tvguide",channel="films",view="groups")
 
     def test_theatre(self):
         self.assertIn("České divadlo", [r[1] for r in self.visit()["rows"]])

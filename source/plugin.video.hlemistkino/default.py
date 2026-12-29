@@ -3401,7 +3401,15 @@ def main():
             if action == "tv_replay":
                 xbmcgui.Dialog().ok("TV program", "Archiv TV služby Kodi není dostupný.")
                 return
-            add_info("Tento výběr TV programu není dostupný", "Zkus veřejný program nebo jinou skupinu. Pro archiv je potřeba PVR.")
+            # Expose only the exception class and a known HK module/line, not
+            # external service URLs, credentials or arbitrary exception text.
+            import traceback
+            frames = traceback.extract_tb(exc.__traceback__)
+            location = next(("%s:%d" % (os.path.basename(frame.filename), frame.lineno)
+                             for frame in reversed(frames)
+                             if os.path.basename(frame.filename) in ("default.py", "tvguide.py", "tv_stations.py", "menu_art.py")), "TV")
+            diagnostic = "%s (%s)" % (type(exc).__name__, location)
+            add_info("TV program: " + diagnostic, "Pošli tento údaj vývojáři. Zkus veřejný program nebo jinou skupinu. Pro archiv je potřeba PVR.")
             add_folder("Veřejný TV program", action="tvguide", channel="films", day="today", view="groups")
     elif action == "info":
         xbmcgui.Dialog().ok("Hlemist.kino", params.get("message", ""))
@@ -3507,7 +3515,7 @@ def main():
         add_folder("České divadlo", action="theatre")
         add_folder("Moje kino", action="my_cinema")
         add_folder("Právě se stahuje", action="fastshare_top")
-        add_folder("TV program · 5 dní zpět / 14 dní dopředu", action="tvguide", channel="films", day="today")
+        add_folder("TV program · 5 dní zpět / 14 dní dopředu", action="tvguide", channel="films", day="today", view="groups")
         add_folder("Stažené filmy a seriály / Offline", action="offline_menu")
         add_folder("Nastavení a diagnostika", action="diagnostics_menu")
     xbmcplugin.endOfDirectory(HANDLE, succeeded=ok, cacheToDisc=False)

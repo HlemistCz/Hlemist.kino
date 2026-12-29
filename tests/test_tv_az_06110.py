@@ -19,16 +19,16 @@ class TV(unittest.TestCase):
         self.info=Mock()
         self.good={"5":["HBO",[[100,90,"Fixture",True,"2010"]]]}
 
-    def test_default_preserves_direct_station_listing(self):
+    def test_explicit_all_preserves_direct_station_listing(self):
         with patch.object(tv,"schedule",return_value=self.good):
-            guide.show({"channel":"films","day":"today"},None,"",self.folders,self.info,None)
+            guide.show({"channel":"films","day":"today","view":"all"},None,"",self.folders,self.info,None)
         self.folders.assert_any_call("HBO  ·  1",action="tvguide",channel="films",
                                      day=self.day.isoformat(),group="filmove",station="5")
         self.info.assert_not_called()
 
     def test_thread_creation_failure_has_working_fallback(self):
         with patch.object(tv,"ThreadPoolExecutor",side_effect=RuntimeError("can't start new thread")):
-            guide.show({"channel":"films","day":"today"},None,"",self.folders,self.info,None)
+            guide.show({"channel":"films","day":"today","view":"all"},None,"",self.folders,self.info,None)
         self.folders.assert_any_call("Vybrat skupinu stanic",action="tvguide",channel="films",
                                      day=self.day.isoformat(),view="groups")
         self.info.assert_called()
@@ -39,14 +39,14 @@ class TV(unittest.TestCase):
                 raise TypeError("malformed response")
             return self.good
         with patch.object(tv,"schedule",side_effect=schedule):
-            guide.show({"channel":"films","day":"today"},None,"",self.folders,self.info,None)
+            guide.show({"channel":"films","day":"today","view":"all"},None,"",self.folders,self.info,None)
         self.folders.assert_any_call("HBO  ·  1",action="tvguide",channel="films",
                                      day=self.day.isoformat(),group="ceske",station="5")
         self.info.assert_called_once()
 
     def test_all_groups_fail_then_no_network_fallback(self):
         with patch.object(tv,"schedule",side_effect=OSError()):
-            guide.show({"channel":"films","day":"today"},None,"",self.folders,self.info,None)
+            guide.show({"channel":"films","day":"today","view":"all"},None,"",self.folders,self.info,None)
         self.folders.assert_any_call("Vybrat skupinu stanic",action="tvguide",channel="films",
                                      day=self.day.isoformat(),view="groups")
         with patch.object(tv,"schedule") as fetch:
@@ -55,6 +55,35 @@ class TV(unittest.TestCase):
             fetch.assert_not_called()
             self.folders.assert_any_call("Filmové stanice",action="tvguide",channel="films",
                                          day=self.day.isoformat(),group="filmove",view="groups")
+
+    def test_default_does_not_fetch_anything(self):
+        for params in ({"channel":"films","day":"today"}, {"channel":"films","day":"today","view":"groups"}):
+            self.folders.reset_mock()
+            with patch.object(tv, "schedule") as fetch, patch.object(tv, "ThreadPoolExecutor") as pool:
+                guide.show(params,None,"",self.folders,self.info,None)
+                fetch.assert_not_called()
+                pool.assert_not_called()
+                self.folders.assert_any_call("Filmové stanice", action="tvguide", channel="films",
+                                             day=self.day.isoformat(),group="filmove",view="groups")
+                self.folders.assert_any_call("Všechny stanice (načíst)",action="tvguide",channel="films",
+                                             day=self.day.isoformat(),view="all")
+
+    def test_diagnostics_safe_and_retry(self):
+        import ssl, urllib.error
+        for error, expected in ((urllib.error.URLError(ssl.SSLError("secret")), "HTTPS"),
+                                (urllib.error.HTTPError("https://secret",403,"secret",{},None),"HTTP 403"),
+                                (TimeoutError("secret"), "neodpověděl"),
+                                (ValueError("secret"), "platný program")):
+            with tempfile.TemporaryDirectory() as root, patch.object(tv.urllib.request,"urlopen",side_effect=error):
+                self.folders.reset_mock()
+                self.info.reset_mock()
+                guide.show({"channel":"films","day":"today","group":"filmove"},None,root,self.folders,self.info,None)
+                report=[c.args[1] for c in self.info.call_args_list if c.args[0]=="Příčina nedostupnosti TV programu"]
+                self.assertEqual(len(report),1)
+                self.assertIn(expected,report[0])
+                self.assertNotIn("secret",report[0])
+                self.folders.assert_any_call("Zkusit skupinu znovu",action="tvguide",channel="films",
+                                             day=self.day.isoformat(),group="filmove",view="groups")
 
     def test_single_group_no_parallel_pool(self):
         with patch.object(tv,"schedule",return_value=self.good) as fetch, patch.object(tv,"ThreadPoolExecutor") as pool:

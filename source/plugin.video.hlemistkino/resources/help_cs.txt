@@ -1,8 +1,8 @@
-HLEMIST.KINO 0.6.1.11 (komunitní test) – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.6.1.12 (komunitní test) – RYCHLÝ NÁVOD
 
 Při výběru filmu nebo epizody se rovnou zobrazí dostupné soubory s filtrem nahoře. Přehrávání se samo nespustí; stále vybereš konkrétní variantu.
 
-TV program: běžný výpis stanic zůstává stejný. Pokud hromadné načítání selže, vyber jednu skupinu. Veřejný TV program nevyžaduje PVR; archiv ano. A–Z před importem ukáže, zda místní knihovna Kodi obsahuje tituly.
+TV program: nabídka skupin se otevírá ihned bez sítě. Načítá se jen vybraná skupina; všechny stanice lze načíst ručně. Chyba zobrazí bezpečnou diagnostiku a umožní opakování. Veřejný TV program nevyžaduje PVR; archiv ano. A–Z před importem ukáže, zda místní knihovna Kodi obsahuje tituly.
 
 Novinky: otevřou rovnou katalog za poslední měsíc; horní položka Filtr nabízí zdroje za 24 hodin, CZ/SK dabing, CZ titulky, týden, měsíc a žánr. Katalogová premiéra není potvrzení dostupného zdroje.
 
@@ -20,7 +20,7 @@ Když některá služba neodpoví nebo najde jen soubor chráněný heslem, HK p
 
 Při výběru dílu z katalogu může HK po neúspěšném hledání podle čísla zkusit název seriálu spolu s názvem epizody. Uzná i průběžné číslo mezi názvy. Samotné průběžné číslo k přiřazení nestačí.
 
-TV program otevře dnešní seznam stanic s počtem filmů. Filmové stanice včetně HBO jsou nahoře. Vyber stanici a pak film podle začátku od 00:00 do 23:00 včetně. Výběr filmu otevře hledání v HK. Program nezahrnuje předplatné ani přímý přenos. Přes Změnit den lze vybrat 5 dní zpět až 14 dní dopředu. Seriály a všechny časy najdeš pod Kompletní program, seriály a archiv PVR.
+TV program ihned otevře skupiny stanic. Vyber Filmové stanice včetně HBO nebo Všechny stanice (načíst). Poté se zobrazí stanice s počtem filmů. Vyber stanici a pak film podle začátku od 00:00 do 23:00 včetně. Výběr filmu otevře hledání v HK. Program nezahrnuje předplatné ani přímý přenos. Přes Změnit den lze vybrat 5 dní zpět až 14 dní dopředu. Seriály a všechny časy najdeš pod Kompletní program, seriály a archiv PVR.
 
 TV program zobrazuje rok výroby, pokud je uveden u filmu. Při jediné přesné shodě názvu a roku se otevře rovnou výběr zdrojů. Bez roku nebo při více shodách vyber správný titul. Podobné názvy zobrazí až volba Hledat ručně v katalogu.
 
