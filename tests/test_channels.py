@@ -28,7 +28,7 @@ class Channels(unittest.TestCase):
                 c.version(bad)
 
     def package(self, marked=False):
-        archive = self.root/(c.PLUGIN+"-0.6.1.12.zip")
+        archive = self.root/(c.PLUGIN+"-0.6.1.13.zip")
         with zipfile.ZipFile(archive, "w") as z:
             for p in PLUGIN_ROOT.rglob("*"):
                 if p.is_file():
@@ -53,15 +53,15 @@ class Channels(unittest.TestCase):
         archive = self.package()
         raw = c.catalog(archive)
         self.assertEqual(updates.URL,c.BASE+"addons.xml")
-        for installed in (c.STABLE, c.MIN_BETA, "0.5.2.26", "0.6.0", "0.6.0.1", "0.6.1", "0.6.1.1", "0.6.1.2", "0.6.1.3", "0.6.1.4", "0.6.1.5", "0.6.1.6", "0.6.1.7", "0.6.1.8", "0.6.1.9", "0.6.1.10", "0.6.1.11", "0.6.1.12"):
+        for installed in (c.STABLE, c.MIN_BETA, "0.5.2.26", "0.6.0", "0.6.0.1", "0.6.1", "0.6.1.1", "0.6.1.2", "0.6.1.3", "0.6.1.4", "0.6.1.5", "0.6.1.6", "0.6.1.7", "0.6.1.8", "0.6.1.9", "0.6.1.10", "0.6.1.11", "0.6.1.12", "0.6.1.13"):
             with patch.object(updates, "_read", side_effect=[raw,hashlib.sha256(raw).hexdigest().encode()]):
-                self.assertEqual(updates.check_version(installed), ("0.6.1.12",installed!="0.6.1.12"))
+                self.assertEqual(updates.check_version(installed), ("0.6.1.13",installed!="0.6.1.13"))
         profile = self.root/"userdata"/"addon_data"/c.PLUGIN/"mylist.json"
         profile.parent.mkdir(parents=True)
         profile.write_bytes(b'[{"name":"Sample"}]')
         addon = self.root/"addons"/c.PLUGIN
         old = c.previous()
-        for package, expected in ((old,c.STABLE),(archive,"0.6.1.12"),(old,c.STABLE)):
+        for package, expected in ((old,c.STABLE),(archive,"0.6.1.13"),(old,c.STABLE)):
             if addon.exists():
                 shutil.rmtree(addon)
             with zipfile.ZipFile(package) as z:

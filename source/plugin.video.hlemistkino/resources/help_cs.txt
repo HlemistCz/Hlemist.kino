@@ -1,8 +1,8 @@
-HLEMIST.KINO 0.6.1.12 (komunitní test) – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.6.1.13 (komunitní test) – RYCHLÝ NÁVOD
 
 Při výběru filmu nebo epizody se rovnou zobrazí dostupné soubory s filtrem nahoře. Přehrávání se samo nespustí; stále vybereš konkrétní variantu.
 
-TV program: nabídka skupin se otevírá ihned bez sítě. Načítá se jen vybraná skupina; všechny stanice lze načíst ručně. Chyba zobrazí bezpečnou diagnostiku a umožní opakování. Veřejný TV program nevyžaduje PVR; archiv ano. A–Z před importem ukáže, zda místní knihovna Kodi obsahuje tituly.
+TV program: opraven převod dat v prostředí Kodi po restartu interpretu. Nabídka skupin se otevírá ihned bez sítě. Načítá se jen vybraná skupina; všechny stanice lze načíst ručně. Chyba zobrazí bezpečnou diagnostiku a umožní opakování. Veřejný TV program nevyžaduje PVR; archiv ano. A–Z před importem ukáže, zda místní knihovna Kodi obsahuje tituly.
 
 Novinky: otevřou rovnou katalog za poslední měsíc; horní položka Filtr nabízí zdroje za 24 hodin, CZ/SK dabing, CZ titulky, týden, měsíc a žánr. Katalogová premiéra není potvrzení dostupného zdroje.
 

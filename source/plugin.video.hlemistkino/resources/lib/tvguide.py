@@ -2,6 +2,7 @@
 import datetime as dt
 import json
 import os
+import re
 import time
 import tempfile
 import urllib.request
@@ -34,7 +35,12 @@ def broadcasts(kodi, channel):
     for row in rows:
         try:
             def local(field):
-                return dt.datetime.strptime(row[field], "%Y-%m-%d %H:%M:%S").replace(tzinfo=dt.timezone.utc).astimezone()
+                # Fixed-width Kodi JSON-RPC UTC timestamp, without the embedded
+                # datetime.strptime dependency that can fail after interpreter reload.
+                match = re.fullmatch(r"([0-9]{4})-([0-9]{2})-([0-9]{2}) ([0-9]{2}):([0-9]{2}):([0-9]{2})", row[field])
+                if not match:
+                    raise ValueError("Invalid PVR timestamp")
+                return dt.datetime(*map(int, match.groups()), tzinfo=dt.timezone.utc).astimezone()
             yield local("starttime"), local("endtime"), row.get("title") or row["label"], row.get("plot",""), int(row["broadcastid"])
         except (KeyError, TypeError, ValueError):
             continue

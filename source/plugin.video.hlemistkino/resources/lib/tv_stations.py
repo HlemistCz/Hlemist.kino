@@ -28,7 +28,13 @@ def _warn(message):
 
 def parse(page, day):
     selected = re.search(r'<li class="act[^"]*">\s*<a href="[^"]*\?dt=(\d+\.\d+\.\d+)"', page)
-    if not selected or dt.datetime.strptime(selected[1], "%d.%m.%Y").date() != day:
+    # Kodi's embedded Python can fail in datetime.strptime after an interpreter
+    # restart (https://kodi.wiki/view/Python_Problems). Parse numeric components
+    # directly, preserving calendar validation and the requested-date check.
+    if not selected:
+        raise ValueError("Unexpected schedule date")
+    day_num, month_num, year_num = map(int, selected.group(1).split("."))
+    if dt.date(year_num, month_num, day_num) != day:
         raise ValueError("Unexpected schedule date")
     names = {code:html.unescape(label) for label,code in re.findall(
         r'<img class="tvlogo"[^>]*?title="([^"]+)"[^>]*?data-channel="(\d+)"', page)}

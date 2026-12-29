@@ -56,6 +56,34 @@ class TV(unittest.TestCase):
             self.folders.assert_any_call("Filmové stanice",action="tvguide",channel="films",
                                          day=self.day.isoformat(),group="filmove",view="groups")
 
+    def test_kodi_embedded_strptime_failure_public_schedule(self):
+        class KodiDatetime(dt.datetime):
+            @classmethod
+            def strptime(cls, *args):
+                raise TypeError("embedded datetime.strptime failed")
+        day=dt.date(2026,12,29)
+        page=('<li class="act"><a href="/filmove?dt=29.12.2026">'
+              '<img class="tvlogo" title="HBO" data-channel="5">'
+              '<a data-channel="5" data-show="9" data-start="1200"><div class="x-flm">'
+              '<h3>Fixture</h3><p>Film (2010).</p></div></a>')
+        with patch.object(dt,"datetime",KodiDatetime):
+            self.assertEqual(tv.parse(page,day),{"5":["HBO",[[1200,0,"Fixture",True,"2010"]]]})
+            for bad in ("30.12.2026","31.2.2026","29.13.2026"):
+                with self.assertRaises(ValueError):
+                    tv.parse(page.replace("29.12.2026",bad),day)
+
+    def test_kodi_embedded_strptime_failure_pvr(self):
+        class KodiDatetime(dt.datetime):
+            @classmethod
+            def strptime(cls,*args):
+                raise TypeError("embedded datetime.strptime failed")
+        rows=[{"starttime":"2026-12-29 17:00:00","endtime":"2026-12-29 18:00:00","title":"Fixture","broadcastid":1},
+              {"starttime":"not a date","endtime":"2026-12-29 18:00:00","title":"Invalid","broadcastid":2}]
+        with patch.object(dt,"datetime",KodiDatetime), patch.object(guide,"rpc",return_value={"broadcasts":rows}):
+            result=list(guide.broadcasts(None,1))
+        self.assertEqual([x[-1] for x in result],[1])
+        self.assertEqual(result[0][0].astimezone(dt.timezone.utc).hour,17)
+
     def test_default_does_not_fetch_anything(self):
         for params in ({"channel":"films","day":"today"}, {"channel":"films","day":"today","view":"groups"}):
             self.folders.reset_mock()
