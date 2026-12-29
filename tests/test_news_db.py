@@ -72,6 +72,11 @@ class Database(unittest.TestCase):
             self.assertEqual(con.execute("select count(*) from hits").fetchone()[0],20)
         con.close()
 
+    def test_concurrent_canonical_cache(self):
+        # Exercise the actual Kodi cache name as well as the alternate fixture.
+        self.path = self.path.with_name(db.CACHE)
+        self.test_concurrent()
+
     def test_future(self):
         con=sqlite3.connect(self.path)
         con.execute("pragma user_version=9")

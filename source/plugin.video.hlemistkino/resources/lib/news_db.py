@@ -68,19 +68,21 @@ def _with_recovery(operation):
     @wraps(operation)
     def run(path, *args, **kwargs):
         path = os.fspath(path)
-        if os.path.basename(path) != CACHE:
-            return operation(path, *args, **kwargs)
-        deadline = time.monotonic() + .5
+        # All callers must serialize writes, even a caller using an
+        # alternate cache filename. Automatic destructive recovery remains
+        # restricted to the canonical, owner-marked cache.
+        owned_name = os.path.basename(path) == CACHE
+        deadline = time.monotonic() + 1.0
         while True:
             with locked(path + ".maintenance") as acquired:
                 if acquired:
-                    if os.path.lexists(path) and (os.path.islink(path) or not os.path.isfile(path)
-                                                  or os.stat(path).st_nlink != 1):
+                    if owned_name and os.path.lexists(path) and (os.path.islink(path) or not os.path.isfile(path)
+                                                                 or os.stat(path).st_nlink != 1):
                         raise OSError("Invalid news cache path")
                     try:
                         return operation(path, *args, **kwargs)
                     except sqlite3.DatabaseError as exc:
-                        if not _repairable(path, exc):
+                        if not owned_name or not _repairable(path, exc):
                             raise
                         return _rebuild(path, operation, args, kwargs)
             if time.monotonic() >= deadline:

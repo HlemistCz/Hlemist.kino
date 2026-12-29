@@ -12,3 +12,6 @@
 - Skutečné Kodi / Android TV, přehrávání a služby bez autorizovaných testovacích přístupů nebyly ověřeny.
 
 Před označením za stabilní: CI všech podporovaných verzí Pythonu, komunitní Android TV validace a ověření aktualizačního balíčku.
+
+## Následná kontrola CI
+První opravný commit ed67013 prošel Pythonem 3.11 a 3.12. Python 3.8 odhalil souběžný zápis v test_news_db.test_concurrent: testovací název news.sqlite obcházel zámek, kterým byl chráněn jen produkční news-cache-v1.sqlite. Oprava používá sjednocené OS zamykání i pro alternativní název, ale obnovu poškozeného souboru nadále povoluje pouze u kanonické cache s ověřeným vlastnictvím. Čekání na zámek je omezené; žádné mazání při přechodném zamčení. Přidán test souběhu se skutečným názvem cache, zopakováno 15× pro každý název (30/30, 600 zápisů). Po opravě lokálně 516/516 aktuálních + 83/83 historických + 17/17 + 4/4 + 5/5 nezávislých scénářů.
