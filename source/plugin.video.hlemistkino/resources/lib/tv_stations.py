@@ -4,7 +4,6 @@ from concurrent.futures import ThreadPoolExecutor
 import html
 from http.client import HTTPException
 import json
-import logging
 import os
 import re
 import tempfile
@@ -14,6 +13,15 @@ import urllib.request
 GROUPS = {"ceske":"České", "slovenske":"Slovenské", "filmove":"Filmové",
           "sportovni":"Sportovní", "detske":"Dětské", "dokumentarni":"Dokumentární",
           "zpravodajske":"Zpravodajské", "hudebni":"Hudební", "zahranicni":"Zahraniční"}
+
+
+def _warn(message):
+    # Kodi logs are separate from the test runner's unittest report.
+    try:
+        import xbmc
+        xbmc.log("HK TV program: " + message, xbmc.LOGWARNING)
+    except (ImportError, AttributeError, RuntimeError):
+        pass
 
 
 def parse(page, day):
@@ -218,7 +226,7 @@ def films(params, root, day, folder, info):
     def report_failure(key, exc):
         failed.append(GROUPS[key])
         # Do not log request URLs or HTML; retain exception type for diagnosis.
-        logging.getLogger(__name__).warning("TV schedule group %s: %s", key, type(exc).__name__)
+        _warn("group %s: %s" % (key, type(exc).__name__))
 
     if group:
         if group not in GROUPS:
@@ -240,7 +248,7 @@ def films(params, root, day, folder, info):
                     except (OSError,ValueError,RuntimeError,TypeError,KeyError,HTTPException,RecursionError) as exc:
                         report_failure(key, exc)
         except (OSError, RuntimeError) as exc:
-            logging.getLogger(__name__).warning("TV schedule pool: %s", type(exc).__name__)
+            _warn("pool: " + type(exc).__name__)
             info("Hromadné načítání není dostupné", "Vyber jednu skupinu stanic.")
             folder("Vybrat skupinu stanic",action="tvguide",channel="films",
                    day=day.isoformat(),view="groups")
