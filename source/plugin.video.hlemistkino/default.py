@@ -3393,10 +3393,11 @@ def main():
             tvguide.show(params, xbmc, _profile_root(), add_folder, add_info, past_item)
         except Exception as exc:
             xbmc.log("HK TV guide: " + type(exc).__name__, xbmc.LOGWARNING)
-            xbmcgui.Dialog().ok("TV program", "Program nebo archiv není dostupný. Zkontroluj TV službu v Kodi.")
             if action == "tv_replay":
+                xbmcgui.Dialog().ok("TV program", "Archiv TV služby Kodi není dostupný.")
                 return
-            ok = False
+            add_info("Tento výběr TV programu není dostupný", "Zkus veřejný program nebo jinou skupinu. Pro archiv je potřeba PVR.")
+            add_folder("Veřejný TV program", action="tvguide", channel="films", day="today", view="groups")
     elif action == "info":
         xbmcgui.Dialog().ok("Hlemist.kino", params.get("message", ""))
         ok = False

@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import html
 from http.client import HTTPException
 import json
+import logging
 import os
 import re
 import tempfile
@@ -187,27 +188,68 @@ def films(params, root, day, folder, info):
         if not found:
             info("Žádné označené filmy", name + " · " + day.strftime("%d.%m.%Y"))
         return
-    folder("Změnit den  ·  " + day.strftime("%d.%m.%Y"), action="tvguide", channel="films")
+    # Show the calendar and access to public stations before any HTTP request.
+    # Android Kodi may not permit a fresh thread pool; the default route does
+    # not need a PVR client or simultaneous requests for all nine groups.
+    folder("Změnit den  ·  " + day.strftime("%d.%m.%Y"), action="tvguide", channel="films",
+           **({"view":"groups"} if params.get("view")=="groups" else {}))
     folder("Kompletní program, seriály a archiv PVR", action="tvguide")
     order = ["filmove","ceske","slovenske"] + list(GROUPS)[3:]
+    if params.get("view") == "groups" and not group:
+        for key in order:
+            folder(GROUPS[key] + " stanice", action="tvguide", channel="films",
+                   day=day.isoformat(), group=key, view="groups")
+        folder("Všechny stanice (načíst)", action="tvguide", channel="films",
+               day=day.isoformat(), view="all")
+        return
     failed, seen = [], set()
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        jobs = {key:pool.submit(schedule, root, key, day) for key in order}
-        for key, job in jobs.items():
-            try:
-                stations = job.result()
-            except (OSError,ValueError):
-                failed.append(GROUPS[key])
+
+    def stations_for(key, stations):
+        if not valid_schedule(stations):
+            raise ValueError("Invalid group")
+        for code,(name,rows) in stations.items():
+            if code in seen:
                 continue
-            for code,(name,rows) in stations.items():
-                if code in seen:
-                    continue
-                count = sum(1 for start,_,_,movie,*_extra in rows if movie and 0 <= start <= 1380)
-                seen.add(code)
-                folder(name + (" (uloženo)" if isinstance(stations, SavedSchedule) else "") + "  ·  " + str(count), action="tvguide", channel="films",
-                           day=day.isoformat(),group=key,station=code)
+            count = sum(1 for start,_,_,movie,*_extra in rows if movie and 0 <= start <= 1380)
+            seen.add(code)
+            folder(name + (" (uloženo)" if isinstance(stations, SavedSchedule) else "") + "  ·  " + str(count), action="tvguide", channel="films",
+                   day=day.isoformat(),group=key,station=code)
+
+    def report_failure(key, exc):
+        failed.append(GROUPS[key])
+        # Do not log request URLs or HTML; retain exception type for diagnosis.
+        logging.getLogger(__name__).warning("TV schedule group %s: %s", key, type(exc).__name__)
+
+    if group:
+        if group not in GROUPS:
+            info("Neznámá skupina stanic", "Vyber skupinu z nabídky TV programu.")
+            return
+        try:
+            stations_for(group, schedule(root,group,day))
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError,HTTPException,RecursionError) as exc:
+            report_failure(group, exc)
+        folder("Vybrat jinou skupinu",action="tvguide",channel="films",
+               day=day.isoformat(),view="groups")
+    else:
+        try:
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                jobs = {key:pool.submit(schedule, root, key, day) for key in order}
+                for key, job in jobs.items():
+                    try:
+                        stations_for(key,job.result())
+                    except (OSError,ValueError,RuntimeError,TypeError,KeyError,HTTPException,RecursionError) as exc:
+                        report_failure(key, exc)
+        except (OSError, RuntimeError) as exc:
+            logging.getLogger(__name__).warning("TV schedule pool: %s", type(exc).__name__)
+            info("Hromadné načítání není dostupné", "Vyber jednu skupinu stanic.")
+            folder("Vybrat skupinu stanic",action="tvguide",channel="films",
+                   day=day.isoformat(),view="groups")
     if failed:
         info("Nedostupné skupiny", ", ".join(failed))
+        if not group and not seen:
+            folder("Vybrat skupinu stanic",action="tvguide",channel="films",
+                   day=day.isoformat(),view="groups")
+
 
 def part_title(title):
     match = re.search(r"\s+(?:\((\d{1,2})\)|(\d{1,2})\.\s*část)\s*$", title, re.I)

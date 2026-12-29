@@ -56,6 +56,33 @@ def _stream_values(details, key):
     return rows
 
 
+def _rpc_result(rpc, request):
+    try:
+        response = json.loads(rpc(json.dumps(request)))
+        if not isinstance(response, dict) or "error" in response:
+            raise ValueError()
+        result = response.get("result")
+        if not isinstance(result, dict):
+            raise ValueError()
+        return result
+    except (ValueError,TypeError,RuntimeError,OSError) as exc:
+        raise CatalogIndexError("Kodi nevrátil platnou odpověď knihovny.") from None
+
+
+def library_count(rpc, kind):
+    """Read only the local database count; no paths or metadata are stored."""
+    if kind not in ("movies","series"):
+        raise CatalogIndexError("Neplatný typ katalogu.")
+    method = "VideoLibrary.GetMovies" if kind == "movies" else "VideoLibrary.GetTVShows"
+    result = _rpc_result(rpc, dict(jsonrpc="2.0",id=1,method=method,
+                                 params=dict(limits=dict(start=0,end=1))))
+    limits = result.get("limits")
+    total = limits.get("total") if isinstance(limits, dict) else None
+    if type(total) is not int or total < 0:
+        raise CatalogIndexError("Kodi nevrátil počet titulů.")
+    return total
+
+
 def page(rpc, kind, start, size, saved=None):
     movie = kind == "movies"
     name, key = ("Movies", "movieid") if movie else ("TVShows", "tvshowid")
@@ -65,12 +92,16 @@ def page(rpc, kind, start, size, saved=None):
     request = dict(jsonrpc="2.0", id=1, method="VideoLibrary.Get" + name,
                    params=dict(properties=fields, limits=dict(start=start, end=start+size),
                                sort=dict(method="title", order="ascending")))
-    result = json.loads(rpc(json.dumps(request)))["result"]
-    limits = result["limits"]
-    total = limits["total"]
+    result = _rpc_result(rpc, request)
+    limits = result.get("limits")
+    if not isinstance(limits, dict):
+        raise CatalogIndexError("Kodi nevrátil rozsah knihovny.")
+    total = limits.get("total")
+    if total == 0 and type(total) is int:
+        raise CatalogIndexError("Vlastní knihovna Kodi je prázdná. Online katalog HK zatím není v A–Z.")
     batch = result.get(name.lower(), [])
     if (type(total) is not int or not 0 < total <= 100000 or not isinstance(batch, list)
-            or limits["start"] != start or limits["end"] != min(total, start+size)
+            or limits.get("start") != start or limits.get("end") != min(total, start+size)
             or not batch or len(batch) != limits["end"] - start):
         raise CatalogIndexError("Prázdná, neúplná nebo příliš velká knihovna Kodi.")
     fingerprint = hashlib.sha256(json.dumps(batch, sort_keys=True).encode()).hexdigest()

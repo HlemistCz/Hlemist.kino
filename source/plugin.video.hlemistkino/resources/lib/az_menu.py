@@ -1,5 +1,6 @@
 """Profile-scoped A–Z navigation."""
 
+import os
 from . import kodi_index
 
 
@@ -20,7 +21,13 @@ def show(ui, params):
     base = dict(action="az", section=kind)
     mode = params.get("mode")
     if mode == "refresh":
-        ui.xbmc.executebuiltin('RunScript("special://home/addons/plugin.video.hlemistkino/az_worker.py",%s,%s)' % (viewer, kind))
+        # Do not assume where Kodi installed the add-on (Android, USB, portable).
+        addon_path = ui.xbmcvfs.translatePath(ui.ADDON.getAddonInfo("path"))
+        worker = os.path.join(addon_path, "az_worker.py")
+        if not os.path.isfile(worker) or '"' in worker:
+            ui.add_info("Obnovu A–Z nelze spustit", "Instalační soubor az_worker.py nebyl nalezen. Zkontroluj instalaci doplňku.")
+        else:
+            ui.xbmc.executebuiltin('RunScript("%s",%s,%s)' % (worker, viewer, kind))
     elif mode == "pause":
         with open(index.path + ".pause", "w"):
             pass
@@ -29,7 +36,17 @@ def show(ui, params):
         folder("Načíst / obnovit knihovnu Kodi na pozadí", mode="refresh", **base)
         folder("Pozastavit načítání", mode="pause", **base)
         if not status:
-            ui.add_info("Zatím bez indexu", "Spusťte načítání a po dokončení znovu otevřete A–Z.")
+            try:
+                count = kodi_index.library_count(ui.xbmc.executeJSONRPC, kind)
+            except kodi_index.CatalogIndexError:
+                ui.add_info("Knihovnu Kodi nelze přečíst", "Zkontroluj knihovnu videí Kodi; celý online katalog HK zatím není zahrnut.")
+            else:
+                if count:
+                    ui.add_info("Zatím bez indexu · %d titulů v Kodi" % count,
+                                "Spusť načítání a po potvrzení znovu otevři A–Z.")
+                else:
+                    ui.add_info("Vlastní knihovna Kodi je prázdná",
+                                "A–Z zatím řadí jen tituly v místní knihovně Kodi, nikoli celý online katalog HK.")
             return
         folder("Všechny tituly (%d) · %s" % (status["count"], status["refreshed"]), mode="list", **base)
         folder("Kombinovat filtry", mode="filter", **base)

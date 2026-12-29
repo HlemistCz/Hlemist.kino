@@ -10,7 +10,7 @@ from resources.lib import kodi_index
 def run(viewer, kind):
     root = xbmcvfs.translatePath(xbmcaddon.Addon("plugin.video.hlemistkino").getAddonInfo("profile"))
     monitor, player = xbmc.Monitor(), xbmc.Player()
-    progress = xbmcgui.DialogProgressBG()
+    progress = None
     def stop():
         return monitor.abortRequested() or player.isPlaying()
     try:
@@ -20,6 +20,7 @@ def run(viewer, kind):
             return
         import os
         pause = index.path + ".pause"
+        progress = xbmcgui.DialogProgressBG()
         progress.create("A–Z", "Načítám knihovnu Kodi")
         def update(n, total):
             progress.update(int(95*n/total), "A–Z", "%d / %d" % (n, total))
@@ -30,10 +31,12 @@ def run(viewer, kind):
         message = "Hotovo (%d). Znovu otevřete A–Z." % count
     except kodi_index.CatalogIndexError as exc:
         message = str(exc)
-    except Exception:
+    except Exception as exc:
+        xbmc.log("HK A–Z import: " + type(exc).__name__, xbmc.LOGWARNING)
         message = "Obnova selhala. Zkontrolujte knihovnu Kodi a místo na disku."
     finally:
-        progress.close()
+        if progress is not None:
+            progress.close()
     if not monitor.abortRequested() and kodi_index.active(root, viewer):
         xbmcgui.Dialog().notification("A–Z", message)
 

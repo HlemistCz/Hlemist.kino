@@ -20,14 +20,17 @@ def calendar(today):
 
 def rpc(kodi, method, **params):
     reply = json.loads(kodi.executeJSONRPC(json.dumps(dict(jsonrpc="2.0", id=1, method=method, params=params))))
-    if "error" in reply:
+    if not isinstance(reply, dict) or "error" in reply or "result" not in reply:
         raise ValueError(method)
     return reply["result"]
 
 
 def broadcasts(kodi, channel):
-    rows = rpc(kodi, "PVR.GetBroadcasts", channelid=int(channel),
-               properties=["starttime","endtime","plot"]).get("broadcasts", [])
+    result = rpc(kodi, "PVR.GetBroadcasts", channelid=int(channel),
+                 properties=["starttime","endtime","plot"])
+    if not isinstance(result, dict) or not isinstance(result.get("broadcasts", []), list):
+        raise ValueError("PVR.GetBroadcasts")
+    rows = result.get("broadcasts", [])
     for row in rows:
         try:
             def local(field):
@@ -113,8 +116,11 @@ def show(params, kodi, root, folder, info, item):
         for key, label in CT.items():
             folder(label + "  ·  program ČT", action="tvguide", channel=key)
         try:
-            channels = rpc(kodi, "PVR.GetChannels", channelgroupid="alltv").get("channels",[])
-        except (ValueError,RuntimeError):
+            result = rpc(kodi, "PVR.GetChannels", channelgroupid="alltv")
+            channels = result.get("channels",[]) if isinstance(result, dict) else []
+            channels = [ch for ch in channels if isinstance(ch, dict) and isinstance(ch.get("label"), str)
+                        and type(ch.get("channelid")) is int and ch["channelid"] > 0] if isinstance(channels, list) else []
+        except (ValueError, RuntimeError, TypeError, OSError):
             channels = []
         for ch in channels:
             folder(ch["label"] + "  ·  TV služba Kodi",action="tvguide",channel=str(ch["channelid"]))
@@ -124,7 +130,8 @@ def show(params, kodi, root, folder, info, item):
     dates = dict(calendar(today))
     if not params.get("day"):
         for day in sorted(dates, key=lambda x:(x!=today,x)):
-            folder(dates[day], action="tvguide",channel=channel,day=day.isoformat())
+            folder(dates[day], action="tvguide",channel=channel,day=day.isoformat(),
+                   **({"view":"groups"} if params.get("view")=="groups" else {}))
         return
     day = today if params["day"] == "today" else dt.date.fromisoformat(params["day"])
     if day not in dates:
@@ -142,7 +149,12 @@ def show(params, kodi, root, folder, info, item):
             info(label, detail)
         return
     now = dt.datetime.now().astimezone()
-    rows = sorted(r for r in broadcasts(kodi,channel) if r[0].date()==day)
+    try:
+        rows = sorted(r for r in broadcasts(kodi,channel) if r[0].date()==day)
+    except (ValueError, RuntimeError, TypeError, OSError):
+        info("TV služba Kodi není dostupná", "Veřejný TV program lze otevřít bez PVR.")
+        folder("Veřejný TV program", action="tvguide", channel="films", day="today", view="groups")
+        return
     if not rows:
         info("Pro tento den chybí program", "Zkontroluj rozsah EPG v Kodi a dostupnost u poskytovatele.")
     for start,end,title,plot,bid in rows:
