@@ -40,3 +40,7 @@ Chyby hlaste na **Discordu Hlemist.kino**. Uveďte zařízení, verzi Kodi a dop
 Platnost verze se počítá 180 dní od vydání. Přeinstalace stejné verze ji neprodlouží.
 
 Doplněk nehostuje ani neposkytuje videosoubory. Používejte pouze obsah, ke kterému máte příslušná práva. Externí služby mají vlastní podmínky používání.
+
+## Ochrana značky a kódu
+
+[Práva k názvu, logu, zdrojovému kódu a zásady používání](PRAVA-A-LICENCE.md). Dosavadní platně udělené licence zůstávají zachovány; neoficiální vydání nesmějí být vydávána za originál.
