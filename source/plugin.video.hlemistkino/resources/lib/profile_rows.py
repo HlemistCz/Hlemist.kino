@@ -235,6 +235,7 @@ def _profile_list(path):
             from .profile_db import read_matching
             rows = read_matching(path, _finite_number)
             if _valid(rows):
+                _prune_history(path, rows)
                 return rows
         except Exception:
             # Slow path validates JSON and retries the import.
