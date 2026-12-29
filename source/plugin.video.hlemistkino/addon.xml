@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.6.1.8" provider-name="Hlemist">
+<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.6.1.9" provider-name="Hlemist">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
@@ -22,6 +22,6 @@
     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
     <website>https://github.com/HlemistCz/Hlemist.kino</website>
     <source>https://github.com/HlemistCz/Hlemist.kino</source>
-    <news>Test 0.6.1.8: A–Z podle českého/slovenského i originálního názvu, číslice 0–9, filtry z metadat lokální knihovny Kodi. Nejde o úplný online katalog.</news>
+    <news>Test 0.6.1.9: Novinky se otevřou přímo, nahoře je filtr původních sedmi kategorií. Zachováno A–Z vlastní knihovny Kodi.</news>
   </extension>
 </addon>

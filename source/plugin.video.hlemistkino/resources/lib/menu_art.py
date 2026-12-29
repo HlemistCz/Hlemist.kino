@@ -11,6 +11,7 @@ def artwork_key(label, query):
     a = query.get('action'); s = query.get('section'); movie = s == 'movies'
     if label.startswith('Další strana'): return 'next'
     if a == 'reality_menu': return 'series'
+    if a == 'news_menu' and query.get('filters') == '1': return 'filter'
     if a == 'featured' and query.get('mode') == 'reality_cz': return 'czech'
     if a == 'featured' and query.get('mode') == 'reality_other': return 'genres_series'
     if 'era' in query: return {'':'era_all','2011':'era_2011','2001':'era_2001','1981':'era_1981','1980':'era_1980'}.get(query['era'])

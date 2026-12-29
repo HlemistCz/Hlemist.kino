@@ -895,10 +895,11 @@ def filter_prompt(section):
     xbmc.executebuiltin("Container.Update(%s)" % url_for(action="catalog_notice", section=section, period="filter", genre=genre, year=year, sort=sorts[s][0]))
 
 
-def show_new_genres(section):
+def show_new_genres(section, news_filter=False):
     for genre in SECTIONS[section]["genres"]:
         if genre != "Kids":
-            add_folder(genre, action="catalog_notice", section=section, period="month", genre=genre)
+            add_folder(genre, action="catalog_notice", section=section, period="month", genre=genre,
+                       **({"news_filter": "1"} if news_filter else {}))
 
 
 def _mylist_path():
@@ -1033,10 +1034,13 @@ def _movie_cache(params, settings, rows, errors, background=False, scan=False, v
         return rows
 
 
-def available_news(section, refresh=False):
+def available_news(section, refresh=False, news_filter=False):
+    if news_filter:
+        news_filter_header(section, "Nalezené zdroje za 24 hodin")
     if refresh:
         scan_language_news(section)
-    add_folder("Prověřit další tituly", action="available_news", section=section, refresh="1")
+    add_folder("Prověřit další tituly", action="available_news", section=section, refresh="1",
+               **({"news_filter": "1"} if news_filter else {}))
     try:
         from resources.lib.news_db import availability
         hits = availability(_news_path(ACTIVE_PROFILE),_news_settings(),section)
@@ -1054,7 +1058,8 @@ def available_news(section, refresh=False):
             details = [", ".join(names) + " · " + when for when, names in groups.items()]
             label = (p.get("name") or p["q"]) + " · " + " · ".join(details)
             add_folder(label,action="search",files="1",discovery="1",**p)
-    add_folder("Celý katalog za poslední měsíc",action="catalog_notice",section=section,period="month")
+    add_folder("Celý katalog za poslední měsíc",action="catalog_notice",section=section,period="month",
+               **({"news_filter": "1"} if news_filter else {}))
 
 
 def recheck_news(section, cancelled):
@@ -1100,13 +1105,37 @@ def _news_files(section, period="", lang=""):
     return "1" if section == "movies" and (lang or period in ("week", "month", "genre")) else "0"
 
 
+def news_filter_header(section, label):
+    add_folder("Filtr: " + label, action="news_menu", section=section, filters="1")
+
+
 def news_menu(section):
-    add_folder("Nalezené zdroje za 24 hodin", action="available_news", section=section)
+    """The seven original news categories are now the filter chooser."""
+    add_folder("Nalezené zdroje za 24 hodin", action="available_news", section=section, news_filter="1")
     for label, lang in (("Novinky s českým dabingem", "cz_audio"), ("Novinky se slovenským dabingem", "sk_audio"), ("Novinky s českými titulky", "cz_sub")):
-        add_folder(label, action="language_news", section=section, lang=lang)
-    add_folder("Poslední týden", action="catalog_notice", section=section, period="week")
-    add_folder("Poslední měsíc", action="catalog_notice", section=section, period="month")
-    add_folder("Novinky podle žánru", action="newgenres", section=section)
+        add_folder(label, action="language_news", section=section, lang=lang, news_filter="1")
+    add_folder("Poslední týden", action="catalog_notice", section=section, period="week", news_filter="1")
+    add_folder("Poslední měsíc", action="catalog_notice", section=section, period="month", news_filter="1")
+    add_folder("Novinky podle žánru", action="newgenres", section=section, news_filter="1")
+
+
+def news_catalog(params):
+    """Render the filter before the catalogue; preserve it on pagination."""
+    section = params.get("section", "movies")
+    period = params.get("period", "month")
+    if section not in ("movies", "series") or period not in ("week", "month"):
+        return False
+    genre = params.get("genre", "")
+    label = ("Poslední týden" if period == "week" else "Poslední měsíc")
+    if genre:
+        label += " · " + genre
+    news_filter_header(section, label)
+    query = dict(params, action="catalog_notice", section=section, period=period, news_filter="1")
+    query.pop("filters", None)
+    if show_catalog(query) is False:
+        # Keep the filter usable even when the catalogue provider is unavailable.
+        add_info("Novinky se nepodařilo načíst", "Zkus jiný filtr nebo později obnov seznam.")
+    return True
 
 
 def section_menu(section):
@@ -1532,8 +1561,12 @@ def _scan_language_news(section, background=False, cancelled=None, owner=None):
     return completed, errors
 
 
-def show_language_news(section, lang, refresh=False):
-    add_folder("Aktualizovat jazykové novinky (další dávka)", action="language_news", section=section, lang=lang, refresh="1")
+def show_language_news(section, lang, refresh=False, news_filter=False):
+    if news_filter:
+        label = {"cz_audio": "Český dabing", "sk_audio": "Slovenský dabing", "cz_sub": "České titulky"}.get(lang, "Jazyk")
+        news_filter_header(section, label)
+    add_folder("Aktualizovat jazykové novinky (další dávka)", action="language_news", section=section, lang=lang, refresh="1",
+               **({"news_filter": "1"} if news_filter else {}))
     enabled = [src for src in ("fastshare","webshare","hellspy") if ADDON.getSetting(src+"_enabled") == "true"]
     if not enabled:
         add_info("Všechny zdroje jsou vypnuté", "Zapni alespoň jeden zdroj v nastavení.")
@@ -1553,7 +1586,8 @@ def show_language_news(section, lang, refresh=False):
         add_info("Zatím žádné potvrzené jazykové novinky", "Doplněk kontroluje postupně jen část titulů a služeb. Prázdný seznam neznamená, že dabing neexistuje. Můžete zkusit další dávku, procházet všechny nové tituly nebo hledat konkrétní film či seriál.")
     # Offer actual recent catalogue independently of the local audio discovery cache;
     # never claim a candidate is dubbed before an audio track is confirmed.
-    add_folder("Procházet novinky (dabing neověřen)", action="catalog_notice", section=section, period="month", page="1")
+    add_folder("Procházet novinky (dabing neověřen)", action="catalog_notice", section=section, period="month", page="1",
+               **({"news_filter": "1"} if news_filter else {}))
     add_folder("⌂ Návrat do menu", action="home")
     for row in sorted(rows, key=lambda r: r["first"], reverse=True):
         params = dict(row["params"])
@@ -2609,7 +2643,7 @@ def show_catalog(params):
         return False
     if getattr(items, "notice", ""):
         add_info(items.notice, "Názvy a pořadí se mohou lišit. Seriály bez ID TMDb se otevírají vyhledáváním.")
-    if not items and (params.get("featured") in ("cz_series", "sk_series") or genre):
+    if not items and (params.get("featured") in ("cz_series", "sk_series") or genre or params.get("news_filter") == "1"):
         add_info("Na této stránce nejsou odpovídající tituly", "Zkuste další stranu." if more else "Zkuste jiný filtr nebo ověřte zdroje.")
     fast_chart = params.get("featured") in ("weekly_movies", "weekly_series", "monthly_movies", "monthly_series")
     local_tmdb = params.get("featured") in ("best_cz_movies", "best_cz_series") and params.get("sort_csfd") != "1"
@@ -3324,7 +3358,7 @@ def main():
     elif action == "history":
         show_history(params.get("section", "movies"))
     elif action == "newgenres":
-        show_new_genres(params.get("section", "movies"))
+        show_new_genres(params.get("section", "movies"), params.get("news_filter") == "1")
     elif action == "filter_prompt":
         xbmcplugin.endOfDirectory(HANDLE)
         filter_prompt(params.get("section", "movies"))
@@ -3332,7 +3366,7 @@ def main():
     elif action == "genres":
         show_genres(params.get("section", "movies"))
     elif action == "catalog_notice" and params.get("section") in ("movies", "series", "music"):
-        ok = show_catalog(params) is not False
+        ok = (news_catalog(params) if params.get("news_filter") == "1" else show_catalog(params)) is not False
     elif action == "catalog_notice":
         section = SECTIONS.get(params.get("section"), {}).get("label", "Katalog")
         period = params.get("period", "")
@@ -3370,11 +3404,14 @@ def main():
         xbmcgui.Dialog().ok("Hlemist.kino", "Výsledek byl nalezen, ale přehrávací odkaz zatím není zapojen.")
         ok = False
     elif action == "available_news":
-        available_news(params.get("section","movies"), params.get("refresh")=="1")
+        available_news(params.get("section","movies"), params.get("refresh")=="1", params.get("news_filter")=="1")
     elif action == "news_menu":
-        news_menu(params.get("section", "movies"))
+        if params.get("filters") == "1":
+            news_menu(params.get("section", "movies"))
+        else:
+            ok = news_catalog(dict(section=params.get("section", "movies"), period="month"))
     elif action == "language_news":
-        show_language_news(params.get("section", "movies"), params.get("lang", ""), params.get("refresh") == "1")
+        show_language_news(params.get("section", "movies"), params.get("lang", ""), params.get("refresh") == "1", params.get("news_filter") == "1")
     elif action == "local_catalog":
         local_catalog(params.get("section", "movies"))
     elif action == "theatre":
