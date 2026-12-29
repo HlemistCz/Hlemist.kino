@@ -755,13 +755,29 @@ def get_featured_catalog(mode, page, key, watched=None, era=''):
         return _normalize_featured(checked), page < int(data.get('total_pages', 1))
 
     if mode in ('best_cz_movies', 'best_cz_series'):
-        # Legacy combined Czech/Slovak high-rated list. This is a TMDb candidate
-        # list subsequently ranked only where verified ČSFD ratings exist.
         kind = 'movie' if mode == 'best_cz_movies' else 'tv'
-        params = {'page': page, 'sort_by': 'popularity.desc', 'with_original_language': 'cs|sk',
-                  'vote_count.gte': 30 if kind == 'movie' else 15}
-        data = _tmdb('discover/' + kind, key, params)
-        return _normalize_featured(data.get('results', [])), page < int(data.get('total_pages', 1))
+        rows, seen, errors = [], set(), []
+        more = False
+        for country in ('CZ', 'SK'):
+            params = {'page': page, 'sort_by': 'popularity.desc', 'with_origin_country': country,
+                      'include_adult': 'false'}
+            try:
+                data = _tmdb('discover/' + kind, key, params)
+                more = more or page < int(data.get('total_pages') or 1)
+            except (OSError, ValueError, CatalogError) as exc:
+                errors.append(exc)
+                continue
+            for row in data.get('results', []):
+                origins = _production_country_codes(row)
+                if (origins and country not in origins) or row.get('adult'):
+                    continue
+                if not row.get('id') or row['id'] in seen:
+                    continue
+                seen.add(row['id'])
+                rows.append(row)
+        if errors and not rows:
+            raise errors[0]
+        return _normalize_featured(rows), more
 
     if mode in ('cz_movies', 'sk_movies', 'cz_series', 'sk_series'):
         # Separate country catalogues use TMDb production-country metadata.

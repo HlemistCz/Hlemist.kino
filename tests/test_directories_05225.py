@@ -74,6 +74,23 @@ def open_url(root, profile, url, mode):
         return [] if mode == "empty" else [dict(name="Vraždy.v.Midsomeru.S01E01.CZ.mkv",
                                                  source="HellSpy", ident="11", url="hellspy://11/abc")]
 
+    if mode.startswith("chart"):
+        from resources.lib import ratings
+        def chart(path, key, params):
+            country = params["with_origin_country"]
+            if mode == "chart_empty":
+                return {"results":[]}
+            return {"results":[dict(id=1 if country=="CZ" else 2, title="Titul"+country,
+                                    vote_average=8.5, release_date="2019-01-01"),
+                               dict(id=3,title="Koprodukce",vote_average=6.0)],"total_pages":3}
+        catalogs._tmdb = chart
+        def enrich(items, *args):
+            calls.append("ratings")
+            if mode == "chart_partial":
+                items[0]["csfd"] = 80
+            return items
+        ratings.enrich = enrich
+        xbmcgui.Dialog().ok.side_effect = AssertionError("blocking dialog")
     catalogs._get = get
     providers.fastshare_search = fast
     providers.hellspy_search = hell
@@ -112,11 +129,11 @@ class Directories(unittest.TestCase):
         self.assertEqual(child.returncode, 0, child.stderr)
         return json.loads(child.stdout)
 
-    def link(self, page, **match):
-        for url, label, folder in page["rows"]:
+    def link(self, listing, **match):
+        for url, label, folder in listing["rows"]:
             if all(route(url).get(k) == v for k, v in match.items()):
                 return url
-        self.fail(str(page)[:900])
+        self.fail(str(listing)[:900])
 
     def test_fantasy_navigation(self):
         for section, genre in (("movies", "Fantasy"), ("series", "Sci-fi a fantasy")):
@@ -132,6 +149,26 @@ class Directories(unittest.TestCase):
                 self.assertEqual("Sci-FiOnly" in str(labels), section == "series")
                 self.assertEqual(str(labels).count("BothKinds"), 1)
                 self.assertNotIn("WrongGenre", str(labels))
+
+    def test_czsk_chart_fallback(self):
+        for section in ("movies","series"):
+            url = BASE + urlencode(dict(action="featured",mode="best_cz_"+section, section=section,
+                                         sort_csfd="1",page="2"))
+            empty = self.visit(url,"chart_empty")
+            self.link(empty,action="local_catalog")
+            missing = self.visit(url,"chart")
+            self.assertNotIn("TitulCZ",str(missing["rows"]))
+            fallback = self.link(missing, action="featured",sort_csfd="0",page="2")
+            result = self.visit(fallback,"chart")
+            self.assertNotIn("ratings",result["calls"])
+            labels = [r[1] for r in result["rows"]]
+            self.assertIn("TitulCZ",str(labels))
+            self.assertIn("TitulSK",str(labels))
+            self.assertEqual(str(labels).count("Koprodukce"),1)
+            self.link(result,sort_csfd="0",page="3")
+            partial = self.visit(url,"chart_partial")
+            self.assertIn("TitulCZ",str(partial["rows"]))
+            self.assertNotIn("TitulSK",str(partial["rows"]))
 
     def test_restart(self):
         saved = self.link(self.visit(action="search", section="series", q=TITLE), action="tv_seasons")

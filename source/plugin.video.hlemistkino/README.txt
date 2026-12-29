@@ -1,4 +1,4 @@
-HLEMIST.KINO 0.6.1 (komunitní test) – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.6.1.1 (komunitní test) – RYCHLÝ NÁVOD
 
 A–Z v sekcích Filmy a Seriály pracuje s knihovnou Kodi. Vyber Načíst, potvrď import a po dokončení otevři A–Z znovu. Pozastavené načítání obnovíš stejnou volbou. Jazyky pocházejí ze zvukových stop filmů a štítků lang:cs nebo lang:sk. U seriálů jsou potřeba štítky. Výběr názvu otevře hledání.
 

@@ -187,12 +187,12 @@ class RegressionChecks(unittest.TestCase):
             "tmdb_key": lambda: "fixture", "load_watched": lambda: [],
             "ADDON": types.SimpleNamespace(getSetting=lambda k: "false" if k == "show_ratings" else ""),
             "ratings_mod": types.SimpleNamespace(enrich=lambda *a: called.append(a) or a[0], ERRORS=[], csfd_ranked=ratings.csfd_ranked),
-            "xbmcgui": types.SimpleNamespace(Dialog=lambda: types.SimpleNamespace(ok=lambda *a: messages.append(a))),
+            "add_folder": lambda label, **kw: messages.append((label,kw)),
         }
         result = fn("show_catalog", ns)({"section":"series", "featured":"best_cz_series", "sort_csfd":"1"})
         self.assertTrue(result)
         self.assertTrue(called[0][4])
-        self.assertEqual(messages[0][0], "ČSFD žebříček")
+        self.assertIn("TMDb", messages[0][0])
 
     def test_empty_ranked_page_keeps_pagination(self):
         from resources.lib import ratings
@@ -203,11 +203,11 @@ class RegressionChecks(unittest.TestCase):
               "ADDON": types.SimpleNamespace(getSetting=lambda k: "true"),
               "_shared_path": lambda k: k,
               "ratings_mod": types.SimpleNamespace(enrich=lambda items,*a: items, ERRORS=[], csfd_ranked=ratings.csfd_ranked),
-              "xbmcgui": types.SimpleNamespace(Dialog=lambda: types.SimpleNamespace(ok=lambda *a: messages.append(a))),
+              "add_folder": lambda label, **kw: messages.append((label,kw)),
               "add_pagination_navigation": nav}
         self.assertIs(fn("show_catalog", ns)({"section":"series","featured":"best_cz_series","sort_csfd":"1"}), True)
         self.assertTrue(nav.call_args.args[2])
-        self.assertTrue(messages)
+        self.assertEqual(messages[0][1]["sort_csfd"], "0")
 
     def test_manual_stop_preserves_progress(self):
         sys.modules.setdefault("xbmcgui", types.SimpleNamespace())

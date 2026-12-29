@@ -2587,14 +2587,19 @@ def show_catalog(params):
     if not items and (params.get("featured") in ("cz_series", "sk_series") or genre):
         add_info("Na této stránce nejsou odpovídající tituly", "Zkuste další stranu." if more else "Zkuste jiný filtr nebo ověřte zdroje.")
     fast_chart = params.get("featured") in ("weekly_movies", "weekly_series", "monthly_movies", "monthly_series")
-    if section in ("movies", "series") and (ADDON.getSetting("show_ratings") != "false" or params.get("sort_csfd") == "1") and items and (not fast_chart or params.get("sort_csfd") == "1"):
+    local_tmdb = params.get("featured") in ("best_cz_movies", "best_cz_series") and params.get("sort_csfd") != "1"
+    if local_tmdb:
+        items = sorted(items, key=lambda row: row.get("tmdb") or 0, reverse=True)
+        add_info("TMDb · české a slovenské tituly" if items else "TMDb nevrátilo žádné tituly",
+                 "Řazení podle hodnocení TMDb na této stránce.")
+    if not local_tmdb and section in ("movies", "series") and (ADDON.getSetting("show_ratings") != "false" or params.get("sort_csfd") == "1") and items and (not fast_chart or params.get("sort_csfd") == "1"):
         try:
             items = ratings_mod.enrich(items, section, tmdb_key(), ADDON.getSetting("omdb_api_key"),
                                        (ADDON.getSetting("show_csfd") != "false" or params.get("sort_csfd") == "1"),
                                        _shared_path("ratings.json"))
             for err in ratings_mod.ERRORS:
                 xbmc.log("Hlemist.kino hodnocení: " + err, xbmc.LOGWARNING)
-            if ADDON.getSetting("show_csfd") != "false" and items and not any(i.get("csfd") is not None for i in items):
+            if params.get("sort_csfd") != "1" and ADDON.getSetting("show_csfd") != "false" and items and not any(i.get("csfd") is not None for i in items):
                 csfd_err = [e for e in ratings_mod.ERRORS if e.startswith("ČSFD")]
                 if csfd_err:
                     xbmcgui.Dialog().notification("Hlemist.kino", csfd_err[0][:90], xbmcgui.NOTIFICATION_WARNING, 6000)
@@ -2603,15 +2608,16 @@ def show_catalog(params):
     if params.get("sort_csfd") == "1":
         # These two catalogues explicitly promise a ČSFD ranking. Do not mix
         # unranked TMDb candidates into the list when ČSFD has no matching data.
-        items = ratings_mod.csfd_ranked(items)
+        candidates = items
+        items = ratings_mod.csfd_ranked(candidates)
         if not items:
-            xbmcgui.Dialog().ok(
-                "ČSFD žebříček",
-                "Pro tyto tituly se nepodařilo získat ověřené hodnocení ČSFD.\n\n"
-                "Nezobrazím náhradní pořadí podle IMDb ani TMDb jako žebříček ČSFD.\n"
-                "Zkus to později nebo použij samostatný katalog TMDb / IMDb."
-            )
-            add_info("Na této stránce nejsou ověřená hodnocení", "Zkuste další stranu, pokud je dostupná.")
+            if candidates:
+                add_info("ČSFD · bez ověřených známek", "Na této stránce se nepodařilo ověřit hodnocení.")
+                add_folder("Zobrazit tituly podle TMDb", action="featured", mode=params["featured"],
+                           section=section, page=page, sort_csfd="0")
+            else:
+                add_info("TMDb nevrátilo žádné tituly", "Chybí podklady pro výběr ČSFD.")
+                add_folder("České a slovenské tituly", action="local_catalog", section=section)
         else:
             add_info("ČSFD – výběr z této stránky", "Pořadí platí jen pro ověřené kandidáty na této stránce, nikoli celý katalog ČSFD.")
     if params.get("featured") == "for_you" and not items:
@@ -2624,6 +2630,8 @@ def show_catalog(params):
     for item in items:
         label = item["name"] + (" (%s)" % item["year"] if item["year"] else "")
         rtext = ratings_mod.label_text(item) if section in ("movies", "series") else ""
+        if local_tmdb and item.get("tmdb"):
+            rtext = "TMDb %.1f" % float(item["tmdb"])
         if fast_chart and not rtext and ADDON.getSetting("show_ratings") != "false" and item.get("tmdb"):
             try:
                 rtext = "TMDb %.1f" % float(item["tmdb"])
