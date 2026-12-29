@@ -988,7 +988,6 @@ def check_sources():
 def featured_menu():
     """Menu requested by the user, excluding TV guide and live TV."""
     add_folder("Seriály", action="section", section="series")
-    add_folder("Pro tebe – podle toho, co sleduješ", action="featured", mode="for_you", section="movies")
     add_folder("Vánoční filmy – české a slovenské", action="featured", mode="christmas_cz", section="movies")
     add_folder("Vánoční filmy – zahraniční", action="featured", mode="christmas_foreign", section="movies")
     add_folder("Top 10 týdne – filmy", action="featured", mode="weekly_movies", section="movies")
@@ -3446,7 +3445,7 @@ def main():
         add_folder("Seriály", action="section", section="series")
         add_folder("SPORT – UFC, Oktagon, Box", action="sport")
         add_folder("České divadlo", action="theatre")
-        add_folder("Pro tebe", action="featured", mode="for_you", section="movies")
+        add_folder("Moje kino", action="my_cinema")
         add_folder("Právě se stahuje", action="fastshare_top")
         add_folder("TV program · 5 dní zpět / 14 dní dopředu", action="tvguide", channel="films", day="today")
         add_folder("Stažené filmy a seriály / Offline", action="offline_menu")

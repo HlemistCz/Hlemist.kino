@@ -162,7 +162,15 @@ class Directories(unittest.TestCase):
 
     def test_personal_sections(self):
         home = self.visit()
-        self.assertNotIn("my_cinema", str(home["rows"]))
+        labels = [r[1] for r in home["rows"]]
+        self.assertEqual(labels.count("Moje kino"), 1)
+        self.assertNotIn("Pro tebe", labels)
+        self.assertNotIn("for_you", str(home["rows"]))
+        cinema = self.visit(self.link(home, action="my_cinema"))
+        for action in ("continue", "mylist", "watched", "history"):
+            self.link(cinema, action=action, section="all")
+        for kind in ("movies", "series"):
+            self.link(cinema, action="completed", section=kind)
         for section in ("movies", "series"):
             listing = self.visit(self.link(home, action="section", section=section))
             for action in ("continue", "mylist", "watched", "history", "completed"):

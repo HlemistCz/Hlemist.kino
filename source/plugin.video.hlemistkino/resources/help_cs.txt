@@ -1,4 +1,4 @@
-HLEMIST.KINO 0.6.1.5 (komunitní test) – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.6.1.6 (komunitní test) – RYCHLÝ NÁVOD
 
 A–Z v sekcích Filmy a Seriály pracuje s knihovnou Kodi. Vyber Načíst, potvrď import a po dokončení otevři A–Z znovu. Pozastavené načítání obnovíš stejnou volbou. Jazyky pocházejí ze zvukových stop filmů a štítků lang:cs nebo lang:sk. U seriálů jsou potřeba štítky. Výběr názvu otevře hledání.
 
@@ -51,7 +51,7 @@ Vyberte Filmy → Hledat film nebo Seriály → Hledat seriál. Vyberte titul, u
 V nastavení výsledků lze upřednostnit CZ/SK zvuk a automatický výběr zvuku a titulků. Údaje z názvu souboru nejsou ověřené stopy. Bitrate vypočtený z velikosti a délky je odhad celkového datového toku.
 
 4. Osobní seznamy a historie
-Otevřete Filmy nebo Seriály. Každá sekce zobrazuje vlastní seznamy aktivního profilu.
+V hlavní nabídce otevřete Moje kino. Najdete tam společné seznamy aktivního profilu. Ve Filmech a Seriálech jsou také zkratky pro danou sekci.
 Pokračovat ve sledování obnovuje uloženou pozici. V kontextovém menu rozkoukané položky zvolte Vyhledat jiný zdroj; pozice se přenese při shodě ID filmu nebo přesného čísla řady a epizody. Jiný střih může mít odlišnou časovou osu; použijte Přehrát od začátku, pokud pozice nesedí. Bez katalogového ID se pozice přenáší jen u stejného souboru. Můj seznam uchovává vybrané tituly včetně ID a roku u nově přidaných katalogových položek. Seriál otevře své řady, film přesnější výběr zdroje. Staré položky zůstávají dostupné přes hledání; nepřiřazují se automaticky k neověřenému titulu. Nedávno spuštěné a Nedávno hledané zobrazují historii. Zhlédnuté filmy a epizody mají vlastní sekce.
 
 5. Rodinné profily
