@@ -1,0 +1,46 @@
+name: Build test ZIP 0.6.1.12
+on:
+  push:
+    branches: ['test-packages/0.6.1.12']
+    paths: ['.github/workflows/test-package-06112.yml']
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /source/
+            /tools/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and verify ZIP
+        run: |
+          mkdir -p /tmp/hk-build
+          python - <<'PY'
+          from pathlib import Path
+          from tools.regression import package
+          import hashlib, zipfile, xml.etree.ElementTree as ET
+          path = package(Path('/tmp/hk-build'))
+          assert path.name == 'plugin.video.hlemistkino-0.6.1.12.zip'
+          with zipfile.ZipFile(path) as z:
+              assert z.testzip() is None
+              assert ET.fromstring(z.read('plugin.video.hlemistkino/addon.xml')).attrib['version'] == '0.6.1.12'
+          actual = hashlib.sha256(path.read_bytes()).hexdigest()
+          print("SHA256:", actual)
+          assert actual == '05189050a0dd2142c9fe1982ede67144f821aa662546404a721c49904ea40a54', 'Build differs from the original tested ZIP'
+          PY
+      - name: Publish only to isolated test branch
+        run: |
+          mkdir -p packages
+          cp /tmp/hk-build/plugin.video.hlemistkino-0.6.1.12.zip packages/
+          cp /tmp/hk-build/SHA256.txt packages/SHA256-0.6.1.12.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --sparse -f packages/plugin.video.hlemistkino-0.6.1.12.zip packages/SHA256-0.6.1.12.txt
+          git commit -m "Store verified 0.6.1.12 standalone test ZIP"
+          git push origin HEAD:refs/heads/test-packages/0.6.1.12
