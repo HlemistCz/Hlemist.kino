@@ -40,3 +40,6 @@ Výkon a velikost na skutečné Android TV nejsou ověřeny. Substring dotaz nen
 - [Kodi Add-on rules](https://kodi.wiki/view/Add-on_rules)
 - [Kodi – NFO](https://kodi.wiki/index.php?title=NFO_files)
 - [Antik TV a optimalizace EPG](https://www.xbmc-kodi.cz/prispevek-antik-tv--13396?pid=145156) – pro 0.6.2: pouze povolené kanály; postupné aktualizace, správné ID a čas, poslední validní EPG při výpadku. Nezahrnuto v tomto pilotu.
+
+## Lokální regresní ověření
+Přesný připnutý zdrojový základ ověřen vůči Git blob SHA; všechny 4 nové soubory v samostatné větvi. Python 3.12: 563/563 aktuálních (včetně 19 nových testů), 83/83 historických. První lokální běh postrádal dva repozitářové testovací podklady; po jejich doplnění z připnutého commitu byla celá sada opakována úspěšně. CI 3.8/3.11/3.12 a Android TV: dosud neověřeno. Výstup laboratorního buildu není určen k distribuci.
