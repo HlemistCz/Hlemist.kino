@@ -4,13 +4,19 @@ from . import kodi_index
 
 
 def show(ui, params):
-    kind = params["section"]
+    kind = params.get("section")
     viewer = ui.ACTIVE_PROFILE
     root = ui._profile_root()
     if params.get("_viewer") != viewer:
         raise ValueError()
-    index = kodi_index.index_for(root, viewer, kind)
     folder = ui.add_folder
+    if kind is None:
+        if not kodi_index.active(root, viewer):
+            raise ValueError()
+        for section,label in (("movies","Filmy"),("series","Seriály")):
+            folder(label + " · moje knihovna Kodi",action="az",section=section)
+        return
+    index = kodi_index.index_for(root, viewer, kind)
     base = dict(action="az", section=kind)
     mode = params.get("mode")
     if mode == "refresh":
@@ -27,17 +33,23 @@ def show(ui, params):
             return
         folder("Všechny tituly (%d) · %s" % (status["count"], status["refreshed"]), mode="list", **base)
         folder("Kombinovat filtry", mode="filter", **base)
-        for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ#":
-            folder(letter if letter != "#" else "# · čísla a ostatní", initial=letter, mode="list", **base)
+        for letter in ("0-9",) + tuple("ABCDEFGHIJKLMNOPQRSTUVWXYZ#"):
+            label = "0–9" if letter == "0-9" else "# · ostatní písma" if letter == "#" else letter
+            folder(label, initial=letter, mode="list", **base)
         return
-    filters = {k: params[k] for k in ("initial", "genre", "language", "year", "query") if params.get(k)}
+    filters = {k: params[k] for k in ("initial", "genre", "language", "audio", "subtitle", "quality", "year", "query") if params.get(k)}
     if mode == "filter":
+        # Choosing Vše/blank clears prior values and restarts at page 1.
+        filters = {}
         dialog = ui.xbmcgui.Dialog()
-        for key, label, values in (("initial", "Písmeno", list("ABCDEFGHIJKLMNOPQRSTUVWXYZ#")),
+        for key, label, values in (("initial", "Písmeno", ["0-9"]+list("ABCDEFGHIJKLMNOPQRSTUVWXYZ#")),
                                    ("genre", "Žánr", index.options(viewer, kind, "genres")),
-                                   ("language", "Jazyk podle metadat", index.options(viewer, kind, "languages"))):
+                                   ("language", "Jazyk podle metadat", index.options(viewer, kind, "languages")),
+                                   ("audio", "Zvuk / dabing podle metadat", index.options(viewer, kind, "audio_languages")),
+                                   ("subtitle", "Titulky podle metadat", index.options(viewer, kind, "subtitle_languages")),
+                                   ("quality", "Rozlišení podle metadat", index.options(viewer, kind, "qualities"))):
             if values:
-                choice = dialog.select(label, ["Vše"] + values)
+                choice = dialog.select(label, ["Vše"] + ["0–9" if key=="initial" and v=="0-9" else v for v in values])
                 if choice < 0:
                     return
                 if choice:
@@ -50,7 +62,7 @@ def show(ui, params):
             filters["query"] = query
     if "year" in filters:
         filters["year"] = int(filters["year"])
-    page = int(params.get("page", 1))
+    page = 1 if mode == "filter" else int(params.get("page", 1))
     rows, more = index.browse(viewer, kind, page=page, **filters)
     if not kodi_index.active(root, viewer):
         raise ValueError()
@@ -58,5 +70,11 @@ def show(ui, params):
         ui.add_info("Nic nenalezeno", "Zkuste méně filtrů nebo obnovte knihovnu.")
     for row in rows:
         label = row["title"] + (" (%s)" % row["year"] if row["year"] else "")
-        folder(label, action="movie_search" if kind == "movies" else "search", section=kind, q=row["title"])
+        if kind == "movies":
+            folder(label, action="movie_search", section=kind, q=label)
+        else:
+            target = dict(action="series_search",section=kind,q=row["title"])
+            if row["year"]:
+                target["az_year"] = str(row["year"])
+            folder(label, **target)
     ui.add_pagination_navigation(dict(base, mode="list", **filters), page, more)

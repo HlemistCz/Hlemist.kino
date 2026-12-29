@@ -2262,11 +2262,23 @@ def show_series_search(params):
         add_history(query, "series", query)
     page = _page_number(params.get("page", "1"))
     try:
-        items, more = search_tv_shows(query, tmdb_key(), page)
+        year_hint = params.get("az_year", "")
+        if year_hint:
+            items, more = search_tv_shows(query, tmdb_key(), page, year=year_hint)
+        else:
+            items, more = search_tv_shows(query, tmdb_key(), page)
     except Exception as exc:
+        if params.get("az_year"):
+            add_info("Seriál se nepodařilo ověřit", safe_error(exc))
+            add_folder("Hledat ručně bez roku", action="series_search", q=query)
+            return True
         return series_recovery(params, "Seriály se nepodařilo vyhledat: %s" % safe_error(exc))
     if not items:
-        series_recovery(params, "Seriál nenalezen. Zkus také originální název.")
+        if year_hint:
+            add_info("Seriál v daném roce nenalezen", "Zkus ruční hledání bez omezení roku.")
+            add_folder("Hledat ručně bez roku", action="series_search", q=query)
+        else:
+            series_recovery(params, "Seriál nenalezen. Zkus také originální název.")
     for item in items:
         label = item["name"] + (" (%s)" % item["year"] if item.get("year") else "")
         li = xbmcgui.ListItem(label=label)
@@ -2286,7 +2298,10 @@ def show_series_search(params):
             url_for(action="tv_seasons", tmdb_id=item["tmdb_id"], name=item["name"],
                     search_name=item.get("original_name") or item["name"], year=item.get("year", "")),
             li, True)
-    add_pagination_navigation({"action": "series_search", "q": query}, page, more)
+    nav = {"action": "series_search", "q": query}
+    if year_hint:
+        nav["az_year"] = year_hint
+    add_pagination_navigation(nav, page, more)
     xbmcplugin.setContent(HANDLE, "tvshows")
     return True
 
@@ -3444,6 +3459,7 @@ def main():
         add_folder("Profil: " + name, action="profiles")
         add_folder("Filmy", action="section", section="movies")
         add_folder("Seriály", action="section", section="series")
+        add_folder("A–Z", action="az")
         add_folder("SPORT – UFC, Oktagon, Box", action="sport")
         add_folder("České divadlo", action="theatre")
         add_folder("Moje kino", action="my_cinema")

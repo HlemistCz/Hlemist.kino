@@ -2,6 +2,7 @@
 """Catalogs for Hlemist.kino: TMDB (with user's own key, Czech) or Cinemeta (no key, English)."""
 import datetime
 import json
+import re
 import urllib.parse
 import urllib.error
 import urllib.request
@@ -329,7 +330,7 @@ def get_movie_search_titles(tmdb_id, key, fallback_titles=None):
     return titles
 
 
-def search_tv_shows(query, key, page=1):
+def search_tv_shows(query, key, page=1, year=""):
     """Search TV series metadata; results lead to seasons, never provider files."""
     query = str(query or '').strip()
     if not query:
@@ -337,6 +338,11 @@ def search_tv_shows(query, key, page=1):
     if not key:
         raise CatalogError("Vyhledávání seriálů potřebuje TMDb klíč.")
     params = {'query': query, 'page': max(1, int(page or 1)), 'include_adult': 'false'}
+    if year:
+        year = str(year)
+        if not re.fullmatch(r"(?:18|19|20|21)\d{2}|2200", year):
+            raise CatalogError("Neplatný rok seriálu.")
+        params["first_air_date_year"] = year
     data = _tmdb('search/tv', key, params, language='cs-CZ')
     rows = data.get('results') or []
     # Use English metadata only when Czech title/description is missing.
@@ -363,6 +369,8 @@ def search_tv_shows(query, key, page=1):
         seen.add(identity)
         original = row.get('original_name') or fallback.get('original_name') or name
         date = row.get('first_air_date') or fallback.get('first_air_date') or ''
+        if year and date[:4] != year:
+            continue
         poster = row.get('poster_path') or fallback.get('poster_path') or ''
         backdrop = row.get('backdrop_path') or fallback.get('backdrop_path') or ''
         items.append({

@@ -1,7 +1,7 @@
 name: HK 0.6.1 catalog integration
 on:
   push:
-    branches: ['dev/catalog-061-integration']
+    branches: ['dev/catalog-061-integration', 'fix/az-feedback-061-wilson']
 permissions:
   contents: read
 jobs:
@@ -13,6 +13,14 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            source/
+            tests/
+            tools/
+            docs/addons.xml
+            docs/plugin.video.hlemistkino/plugin.video.hlemistkino-0.5.2.24.zip
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}

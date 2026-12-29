@@ -24,6 +24,38 @@ def index_for(root, viewer, kind):
     return CatalogIndex(os.path.join(profiles.directory(root, viewer), "kodi-az-v2-" + kind + ".db"))
 
 
+def _language(value):
+    if not isinstance(value, str):
+        return ""
+    code = value.strip().lower().split("-", 1)[0]
+    codes = {"ces":"cs", "cze":"cs", "slk":"sk", "slo":"sk", "eng":"en"}
+    return codes.get(code, code) if re.fullmatch("[a-z]{2,3}",code) and code not in ("und","zxx","mul") else ""
+
+
+def _resolution(stream):
+    if not isinstance(stream, dict):
+        return ""
+    w, h = stream.get("width"), stream.get("height")
+    w = w if type(w) is int and w>0 else 0
+    h = h if type(h) is int and h>0 else 0
+    if w >= 7600 or h >= 4000:
+        return "8K"
+    if w >= 3800 or h >= 2100:
+        return "4K"
+    if w >= 1900 or h >= 1080:
+        return "1080p"
+    if w >= 1200 or h >= 720:
+        return "720p"
+    return "SD" if w and h else ""
+
+
+def _stream_values(details, key):
+    rows = details.get(key) or []
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        raise CatalogIndexError("Neplatná metadata stop.")
+    return rows
+
+
 def page(rpc, kind, start, size, saved=None):
     movie = kind == "movies"
     name, key = ("Movies", "movieid") if movie else ("TVShows", "tvshowid")
@@ -48,15 +80,24 @@ def page(rpc, kind, start, size, saved=None):
     for item in batch:
         if type(item[key]) is not int or item[key] <= 0:
             raise CatalogIndexError("Neplatné ID.")
-        langs = [a.get("language", "") for a in (item.get("streamdetails") or {}).get("audio", [])]
+        details = item.get("streamdetails") or {}
         tags = item.get("tag") or []
-        langs.extend(t[5:] for t in tags if t.startswith("lang:"))
-        codes = {"ces":"cs", "cze":"cs", "slk":"sk", "slo":"sk", "eng":"en"}
-        languages = sorted({codes.get(v.lower(), v.lower()) for v in langs
-                            if isinstance(v, str) and re.fullmatch("[a-zA-Z]{2,3}", v)})
+        if not isinstance(details, dict) or not isinstance(tags, list) or not all(isinstance(t,str) for t in tags):
+            raise CatalogIndexError("Neplatná metadata knihovny.")
+        audio = {_language(a.get("language")) for a in _stream_values(details,"audio")}
+        subtitles = {_language(a.get("language")) for a in _stream_values(details,"subtitle")}
+        qualities = {_resolution(v) for v in _stream_values(details,"video")}
+        # For a TV series Kodi does not expose aggregate streamdetails.
+        # Only an explicit local tag may add that facet; never infer it.
+        audio.update(_language(t[6:]) for t in tags if t.startswith("audio:"))
+        subtitles.update(_language(t[4:]) for t in tags if t.startswith("sub:"))
+        qualities.update(t[8:] for t in tags if t.startswith("quality:") and t[8:] in ("SD","720p","1080p","4K","8K"))
+        languages = audio | {_language(t[5:]) for t in tags if t.startswith("lang:")}
         row = dict(source="kodi", id=str(item[key]), title=item["title"],
                    original_title=item.get("originaltitle"), year=item.get("year") or None,
-                   genres=item.get("genre") or [], languages=languages,
+                   genres=item.get("genre") or [], languages=sorted(languages-{ "" }),
+                   audio_languages=sorted(audio-{ "" }), subtitle_languages=sorted(subtitles-{ "" }),
+                   qualities=sorted(qualities-{ "" }),
                    aliases=[t[6:] for t in tags if t.startswith("alias:")])
         _row(row)
         values = [row["title"], row["original_title"]] + row["genres"] + row["aliases"]
@@ -100,6 +141,16 @@ def refresh(root, viewer, kind, rpc, stop, progress, size=200):
             check()
             if shutil.disk_usage(root).free < 32*1024**2 + total*4096:
                 raise CatalogIndexError("Nedostatek místa.")
+            # Kodi JSON-RPC is paged, not an atomic source snapshot. Even
+            # the same total can hide a changed row or an item moving between
+            # pages. Recheck all staged fingerprints before committing.
+            for pos, fingerprint, payload, checksum in db.execute(
+                    "SELECT pos,fingerprint,payload,checksum FROM pages WHERE pos<? ORDER BY pos", (total,)):
+                check()
+                count, prepared = page(rpc,kind,pos,size,(fingerprint,payload,checksum))
+                if count != total or prepared is not None:
+                    raise CatalogIndexError("Knihovna se během importu změnila. Opakujte obnovu.")
+            check()
             def records():
                 seen = 0
                 for pos, payload, checksum in db.execute("SELECT pos,payload,checksum FROM pages WHERE pos<? ORDER BY pos", (total,)):

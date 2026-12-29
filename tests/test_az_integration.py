@@ -111,7 +111,7 @@ class Integration(unittest.TestCase):
         az_menu.show(ui,params)
         ui.add_folder.assert_any_call("C", action="az",section="movies",initial="C",mode="list")
         az_menu.show(ui,dict(params,mode="list",initial="C",query="test 7"))
-        ui.add_folder.assert_called_with("Číslo 7 (2020)",action="movie_search",section="movies",q="Číslo 7")
+        ui.add_folder.assert_called_with("Číslo 7 (2020)",action="movie_search",section="movies",q="Číslo 7 (2020)")
         with self.assertRaises(ValueError):
             az_menu.show(ui,dict(params,_viewer="other"))
 

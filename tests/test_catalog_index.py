@@ -41,7 +41,8 @@ class IndexTests(unittest.TestCase):
         self.assertEqual(self.titles(initial='C'),['Čaroděj'])
         self.assertEqual(self.titles(initial='A'),['Ábel'])
         self.assertEqual(self.titles(initial='Z'),['Žlutý'])
-        self.assertEqual(set(self.titles(initial='#')),{'1984','映画'})
+        self.assertEqual(set(self.titles(initial='#')),{'映画'})
+        self.assertEqual(self.titles(initial='0-9'),['1984'])
 
     def test_search_original_and_other_alias(self):
         self.publish([row(1,'Český titul', original_title='Original Name', aliases=['Alternativní jméno'],year=2020)])

@@ -50,7 +50,8 @@ def normalized(value):
 
 def bucket(title):
     key = normalized(title)
-    return key[0].upper() if key and "a" <= key[0] <= "z" else "#"
+    return ("0-9" if key and "0" <= key[0] <= "9" else
+            key[0].upper() if key and "a" <= key[0] <= "z" else "#")
 
 
 def _row(raw):
@@ -67,7 +68,14 @@ def _row(raw):
     if not isinstance(aliases, (tuple, list)) or len(aliases) > _MAX_ALIASES:
         raise CatalogIndexError("Neplatné alternativní názvy.")
     names = {normalized(_text(a)) for a in aliases}
-    names.update((normalized(title), normalized(original)))
+    title_key, original_key = normalized(title), normalized(original)
+    names.update((title_key, original_key))
+    # Keep both the literal original and the article-free alternative. Only
+    # infer English articles on a distinct original title, never on a Czech
+    # display title beginning with the conjunction A.
+    article = re.fullmatch(r"(?:the|an|a) (.+)", original_key)
+    if article and original_key != title_key:
+        names.add(article.group(1))
     names.discard("")
     return source, identity, title, original, year, normalized(title), bucket(title), sorted(names)
 
@@ -168,7 +176,7 @@ class CatalogIndex:
                     raise CatalogIndexError("Duplicitní identifikátor v katalogu.") from None
                 conn.executemany("INSERT INTO aliases VALUES(?,?,?,?,?)",
                                  [(scope, kind, src, eid, a) for a in aliases])
-                for field in ("genres", "languages"):
+                for field in ("genres", "languages", "audio_languages", "subtitle_languages", "qualities"):
                     values = raw.get(field, [])
                     if not isinstance(values, list) or len(values) > 64:
                         raise CatalogIndexError("Neplatná metadata filtru.")
@@ -195,21 +203,46 @@ class CatalogIndex:
             row = conn.execute("SELECT refreshed,count,revision FROM snapshots WHERE scope=? AND kind=?", (scope,kind)).fetchone()
             return dict(refreshed=row[0], count=row[1], revision=row[2]) if row else None
 
-    def browse(self, scope, kind, *, initial=None, query=None, year=None, genre=None, language=None, page=1, size=50):
+    def browse(self, scope, kind, *, initial=None, query=None, year=None, genre=None, language=None,
+               audio=None, subtitle=None, quality=None, page=1, size=50):
         """Filter the entire committed snapshot, then paginate; no external lookup."""
         scope, kind = self._scope(scope, kind)
         if type(page) is not int or not 1 <= page <= 100000 or type(size) is not int or not 1 <= size <= 100:
             raise CatalogIndexError("Neplatná stránka.")
         where, params = ["t.scope=?", "t.kind=?"], [scope, kind]
+        cte, join, prefix_params, sort = "", "", [], "t.sort_key,t.source,t.external_id"
+        source = "titles t"
         if initial is not None:
-            if not isinstance(initial,str) or len(initial)!=1 or initial not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ#":
+            if not isinstance(initial, str) or initial not in tuple("ABCDEFGHIJKLMNOPQRSTUVWXYZ#") + ("0-9",):
                 raise CatalogIndexError("Neplatné počáteční písmeno.")
-            where.append("t.initial=?"); params.append(initial)
+            if initial == "#":
+                # Other scripts and display titles with no alphanumeric key.
+                cte = ("WITH matched AS (SELECT scope,kind,source,external_id,MIN(name) AS match_key FROM aliases "
+                       "WHERE scope=? AND kind=? AND (name<? OR (name>=? AND name<?) OR name>=?) "
+                       "GROUP BY scope,kind,source,external_id) ")
+                prefix_params = [scope,kind,"0",":","a","{"]
+                join = " LEFT JOIN matched m ON m.scope=t.scope AND m.kind=t.kind AND m.source=t.source AND m.external_id=t.external_id "
+                where.append("(m.match_key IS NOT NULL OR t.sort_key='')")
+                sort = "COALESCE(m.match_key,t.sort_key),t.sort_key,t.source,t.external_id"
+            else:
+                low, high = ("0", ":") if initial == "0-9" else (initial.lower(), chr(ord(initial.lower())+1))
+                # Stream the existing alias-name index in display order. A
+                # lower matching alias with the same identity suppresses only
+                # duplicates in this letter. No materialization of the entire
+                # letter before the LIMIT; preserves old v2 caches unchanged.
+                source = "aliases a INDEXED BY aliases_name"
+                join = " JOIN titles t ON t.scope=a.scope AND t.kind=a.kind AND t.source=a.source AND t.external_id=a.external_id "
+                where += ["a.scope=?", "a.kind=?", "a.name>=?", "a.name<?",
+                          "NOT EXISTS (SELECT 1 FROM aliases b WHERE b.scope=a.scope AND b.kind=a.kind "
+                          "AND b.source=a.source AND b.external_id=a.external_id AND b.name>=? AND b.name<a.name)"]
+                params += [scope,kind,low,high,low]
+                sort = "a.name,a.source,a.external_id"
         if year is not None:
             if type(year) is not int or not 1800 <= year <= 2200:
                 raise CatalogIndexError("Neplatný rok.")
             where.append("t.year=?"); params.append(year)
-        for field, value in (("genres", genre), ("languages", language)):
+        for field, value in (("genres", genre), ("languages", language), ("audio_languages", audio),
+                             ("subtitle_languages", subtitle), ("qualities", quality)):
             if value is not None:
                 where.append("EXISTS (SELECT 1 FROM facets f WHERE f.scope=t.scope AND f.kind=t.kind "
                              "AND f.source=t.source AND f.external_id=t.external_id AND f.field=? AND f.value=?)")
@@ -224,10 +257,10 @@ class CatalogIndex:
         self.initialize()
         with self._connect() as conn:
             conn.row_factory = sqlite3.Row
-            rows = conn.execute("SELECT source,external_id AS id,title,original_title,year,first_seen,new_item "
-                                "FROM titles t WHERE " + " AND ".join(where) +
-                                " ORDER BY sort_key,source,external_id LIMIT ? OFFSET ?",
-                                params + [size+1,(page-1)*size]).fetchall()
+            rows = conn.execute(cte + "SELECT t.source,t.external_id AS id,t.title,t.original_title,t.year,t.first_seen,t.new_item "
+                                "FROM " + source + join + " WHERE " + " AND ".join(where) +
+                                " ORDER BY " + sort + " LIMIT ? OFFSET ?",
+                                prefix_params + params + [size+1,(page-1)*size]).fetchall()
             return [dict(r) for r in rows[:size]], len(rows)>size
 
     def options(self, scope, kind, field):

@@ -160,6 +160,13 @@ class Directories(unittest.TestCase):
         self.assertIn("Sluha.dvou.pánů", labels)
         self.assertLess(labels.index("Narodni divadlo"), labels.index("Sluha.dvou.pánů"))
 
+    def test_home_az(self):
+        home = self.visit()
+        self.assertIn("A–Z", [r[1] for r in home["rows"]])
+        az = self.visit(self.link(home, action="az"))
+        self.link(az, action="az", section="movies")
+        self.link(az, action="az", section="series")
+
     def test_anime_under_genres(self):
         for section in ("movies", "series"):
             listing = self.visit(action="section", section=section)
