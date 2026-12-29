@@ -8,7 +8,7 @@ import tempfile
 import time
 from contextlib import contextmanager, ExitStack
 
-from .news_lock import locked
+from .news_lock import locked, LockBusy
 
 _PAIR = ('progress.json', 'completed.json')
 _JOURNAL = '.hk-completion.json'
@@ -30,7 +30,7 @@ def _wait_lock(path, deadline):
                 return
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            raise OSError('Seznam je zaneprázdněný. Zkus akci znovu.')
+            raise LockBusy('Seznam je zaneprázdněný. Zkus akci znovu.')
         time.sleep(min(.003, remaining))
 
 

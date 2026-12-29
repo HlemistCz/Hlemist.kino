@@ -1,0 +1,34 @@
+name: HK 0.6.1.7 lock contention
+on:
+  push:
+    branches: ['fix/ci-lock-contention-0617-wilson']
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.8', '3.11', '3.12']
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python tools/regression.py
+      - run: python tools/regression.py --legacy
+      - name: Repeat confirmed intermittent cases
+        run: |
+          for i in 1 2 3 4 5; do
+            python tests/test_crash_boundaries.py source/plugin.video.hlemistkino CrashBoundaries.test_real_cache_concurrent_processes
+            python tests/test_05221.py source/plugin.video.hlemistkino Rows.test_two_processes
+            python tests/test_lock_contention_061.py source/plugin.video.hlemistkino
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lock-contention-${{ matrix.python }}
+          path: |
+            audit-output/*.csv
+            audit-output/*.log

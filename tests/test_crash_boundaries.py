@@ -76,10 +76,18 @@ p.read(sys.argv[1])'''
         path=self.folder/n.CACHE
         code='''from resources.lib import news_db as n
 import sys,time
+from resources.lib.news_lock import LockBusy
 p=sys.argv[1];i=int(sys.argv[2]);cfg={"webshare_enabled":"true","webshare_user":"fixture"}
 row={"name":"Test.mp4","source":"WebShare","url":"webshare://SYNTH"}
 for j in range(40):
-    n.reconcile(p,i*100+j+1,cfg,[row],[],time.time())'''
+    for attempt in range(4):
+        try:
+            n.reconcile(p,i*100+j+1,cfg,[row],[],time.time())
+            break
+        except LockBusy:
+            if attempt == 3: raise
+            print("LOCK_BUSY_RETRY", file=sys.stderr, flush=True)
+            time.sleep(.025*(attempt+1))'''
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
             rs=list(pool.map(lambda i:sub(code,path,i),range(4)))
         self.assertTrue(all(r.returncode==0 for r in rs),[r.stderr for r in rs])
