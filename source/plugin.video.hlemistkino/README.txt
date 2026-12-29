@@ -1,4 +1,6 @@
-HLEMIST.KINO 0.6.1.13 (komunitní test) – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.6.1.14 (komunitní test) – RYCHLÝ NÁVOD
+
+Pokročilý filtr: v menu Hledat film/seriál nebo Filmy/Seriály nastav žánr, rok a pořadí katalogu, potom Použít filtr. U seznamu souborů otevři Filtr výsledků: kvalita, jazyk, rok v názvu, HDR/Dolby Vision, Atmos, kodek, velikost, odhad datového toku a řazení lze kombinovat. Technické příznaky vycházejí z označení souboru, nejsou zárukou parametrů. Reset vyčistí pracovní filtr; Zrušit nezmění výsledky. Uložit/Načíst filtr pracuje s jednou předvolbou v každém profilu a typu výpisu.
 
 Při výběru filmu nebo epizody se rovnou zobrazí dostupné soubory s filtrem nahoře. Přehrávání se samo nespustí; stále vybereš konkrétní variantu.
 

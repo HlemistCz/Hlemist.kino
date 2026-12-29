@@ -11,7 +11,9 @@ MAX_PROFILES = 8
 MAX_ARCHIVED = 32
 ID_PATTERN = re.compile(r"[0-9a-f]{32}\Z")
 PERSONAL = frozenset(("history.json", "watched.json", "progress.json",
-                      "completed.json", "mylist.json", "lastsearch.json", "intro-markers.json"))
+                      "completed.json", "mylist.json", "lastsearch.json", "intro-markers.json",
+                      "filter-files-movies.json", "filter-files-series.json",
+                      "filter-catalog-movies.json", "filter-catalog-series.json"))
 
 
 def default_state():

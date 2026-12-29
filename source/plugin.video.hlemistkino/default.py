@@ -866,6 +866,8 @@ def viewing_label(label, state):
 
 def search_menu(section):
     add_folder("Nové vyhledávání", action="search_prompt", section=section)
+    if section in ("movies", "series"):
+        add_folder("Pokročilý filtr katalogu", action="filter_prompt", section=section)
     show_history(section)
     add_folder("Vymazat historii hledání", action="clear_search_history", section=section)
 
@@ -880,19 +882,24 @@ def show_history(section):
             add_folder(i.get("name") or i["q"], **route)
 
 
-def filter_prompt(section):
-    genres = ["Všechny žánry"] + [g for g in SECTIONS[section]["genres"]]
-    g = xbmcgui.Dialog().select("Žánr", genres)
-    if g < 0:
+def _advanced_preset(scope, section):
+    if scope in ("catalog", "files") and section in ("movies", "series"):
+        return _personal_path("filter-%s-%s.json" % (scope, section))
+    return None
+
+
+def filter_prompt(section, params=None):
+    from resources.lib import advanced_filter as af
+    if section not in ("movies", "series"):
         return
-    genre = "" if g == 0 else genres[g]
-    year = xbmcgui.Dialog().numeric(0, "Rok (nechte prázdné pro všechny)", "")
-    year = year.strip() if year and year.strip().isdigit() and len(year.strip()) == 4 else ""
-    sorts = [("popular", "Nejpopulárnější"), ("rating", "Nejlépe hodnocené"), ("newest", "Nejnovější")]
-    s = xbmcgui.Dialog().select("Řadit podle", [x[1] for x in sorts])
-    if s < 0:
+    params = params or {}
+    fields = af.catalog_fields(SECTIONS[section]["genres"])
+    result = af.edit(xbmcgui.Dialog(), fields, params, "Pokročilý filtr · " + SECTIONS[section]["label"],
+                     _advanced_preset("catalog", section))
+    if result is None:
         return
-    xbmc.executebuiltin("Container.Update(%s)" % url_for(action="catalog_notice", section=section, period="filter", genre=genre, year=year, sort=sorts[s][0]))
+    target = url_for(action="catalog_notice", section=section, period="filter", **result)
+    xbmc.executebuiltin("Container.Update(%s%s)" % (target, ",replace" if params.get("from_filter")=="1" else ""))
 
 
 def show_new_genres(section, news_filter=False):
@@ -1159,7 +1166,7 @@ def section_menu(section):
         add_folder("Reality show", action="reality_menu", section="series")
     add_folder("A–Z · moje knihovna Kodi", action="az", section=section)
     add_folder("Podle žánru", action="genres", section=section)
-    add_folder("Seřadit a filtrovat výsledky", action="filter_prompt", section=section)
+    add_folder("Pokročilý filtr katalogu", action="filter_prompt", section=section)
     add_folder("Stažené filmy" if movie else "Stažené seriály", action="offline_list", kind=section)
     add_folder("Nedávno spuštěné", action="watched", section=section)
     add_folder("Nedávno hledané", action="history", section=section)
@@ -1678,50 +1685,23 @@ def _search_cache_path():
 
 
 def result_filter(params):
+    from resources.lib import advanced_filter as af
     try:
         with open(_search_cache_path(), encoding="utf-8") as f:
             data = json.load(f)
-    except Exception:
-        data = {"items": []}
+    except (OSError,ValueError,TypeError):
+        data = {}
     if not isinstance(data, dict) or data.get("q") != params.get("q"):
         data = {}
     items = data.get("items") or []
     items = [i for i in items if isinstance(i, dict)] if isinstance(items, list) else []
-    dlg = xbmcgui.Dialog()
-    qualities = sorted({i["quality"] for i in items if i.get("quality")}, key=lambda q: -_QRANK.get(q, 0))
-    q_opts = ["Všechny kvality"] + ["%s (%d)" % (q, sum(1 for i in items if i.get("quality") == q)) for q in qualities]
-    qi = dlg.select("Kvalita", q_opts)
-    if qi < 0:
+    preset = _advanced_preset("files", params.get("section"))
+    fields = af.file_fields(items, params, af.read_preset(preset))
+    result = af.edit(xbmcgui.Dialog(), fields, params, "Pokročilý filtr souborů",preset)
+    if result is None:
         return
-    langs = [k for k in ("czsk", "dub", "sub") if any(k in i.get("classes", []) for i in items)]
-    l_opts = ["Všechny jazyky"] + ["%s (%d)" % (_FILTER_LANG[k], sum(1 for i in items if k in i.get("classes", []))) for k in langs]
-    li = dlg.select("Jazyk", l_opts)
-    if li < 0:
-        return
-    years = sorted({str(i.get("year")) for i in items if i.get("year")}, reverse=True)
-    year_opts = ["Všechny roky"] + ["%s (%d)" % (y, sum(1 for i in items if str(i.get("year")) == y)) for y in years]
-    yi = dlg.select("Rok v názvu souboru", year_opts)
-    if yi < 0:
-        return
-    fq = qualities[qi - 1] if qi > 0 else ""
-    fl = langs[li - 1] if li > 0 else ""
-    fy = years[yi - 1] if yi > 0 else ""
-    sort_options = [
-        ("recommended", "Doporučené (CZ/SK + kvalita)"),
-        ("resolution", "Nejvyšší rozlišení"),
-        ("audio", "Nejlepší zvuk"),
-        ("smallest", "Nejmenší soubor"),
-        ("largest", "Největší soubor"),
-    ]
-    current_sort = params.get("sort", "recommended") or "recommended"
-    sort_labels = [x[1] for x in sort_options]
-    current_index = next((i for i, x in enumerate(sort_options) if x[0] == current_sort), 0)
-    si = dlg.select("Seřadit výsledky", sort_labels, preselect=current_index)
-    if si < 0:
-        return
-    sort_mode = sort_options[si][0]
-    next_params = dict(params)
-    next_params.update({"action": "search", "fq": fq, "fl": fl, "fy": fy, "sort": sort_mode})
+    next_params = dict(params, **result)
+    next_params["action"] = "search"
     xbmc.executebuiltin("Container.Update(%s,replace)" % url_for(**next_params))
 
 
@@ -1814,7 +1794,9 @@ def _sport_name_matches(name, kind, number):
 
 def episode_choices(params):
     add_info("Žádný dostupný zdroj pro tento díl" if params.get("episode") else "Žádné dostupné soubory", params.get("name") or params.get("q", ""))
-    retry = dict(params, action="search", files="1", fq="", fl="", fy="")
+    from resources.lib.advanced_filter import FIELDS
+    retry = dict(params, action="search", files="1")
+    retry.update({k: "" for k in FIELDS})
     retry.pop("news_lang", None)
     add_folder("Hledat znovu bez filtrů", **retry)
     if params.get("show_tmdb_id") and params.get("season"):
@@ -1924,6 +1906,7 @@ def show_search(params):
         atomic_json(_search_cache_path(), {"q": params.get("q", ""), "items": [{"quality": i.get("quality", ""), "classes": i["classes"], "year": _filename_year(i.get("name", ""))} for i in items]})
     except Exception:
         pass
+    from resources.lib import advanced_filter as af
     fq, fl, fy = params.get("fq", ""), params.get("fl", ""), params.get("fy", "")
     total = len(items)
     if fq:
@@ -1932,6 +1915,7 @@ def show_search(params):
         items = [i for i in items if fl in i["classes"]]
     if fy:
         items = [i for i in items if _filename_year(i.get("name", "")) == fy]
+    items = [i for i in items if af.matches_technical(i,params)]
     # Sorting only changes the order; it never starts playback automatically.
     from resources.lib.providers import size_bytes
     sort_mode = params.get("sort", "recommended") or "recommended"
@@ -1978,7 +1962,7 @@ def show_search(params):
     if total:
         sort_labels = {"recommended": "Doporučené", "resolution": "Nejvyšší rozlišení",
                        "audio": "Nejlepší zvuk", "smallest": "Nejmenší soubor", "largest": "Největší soubor"}
-        active = " | ".join(x for x in (_NEWS_LANG.get(news_lang, ("", "", "", ""))[3], fq, _FILTER_LANG.get(fl, ""), ("Rok " + fy) if fy else "", sort_labels.get(sort_mode, "Doporučené")) if x)
+        active = " | ".join(x for x in (_NEWS_LANG.get(news_lang, ("", "", "", ""))[3], fq, _FILTER_LANG.get(fl, ""), ("Rok " + fy) if fy else "", sort_labels.get(sort_mode, "Doporučené"), *af.tech_description(params)) if x)
         label = "Filtr výsledků: " + active
         filter_params = dict(params)
         filter_params.update({"action": "result_filter"})
@@ -2628,6 +2612,11 @@ def show_catalog(params):
     period = params.get("period", "")
     genre = params.get("genre", "")
     page = _page_number(params.get("page", "1"))
+    if period == "filter" and section in ("movies","series"):
+        order={"popular":"Nejpopulárnější","rating":"Nejlépe hodnocené","newest":"Nejnovější"}
+        label="Pokročilý filtr: " + " | ".join(x for x in (genre,params.get("year",""),order.get(params.get("sort"),"Nejpopulárnější")) if x)
+        add_folder(label,action="filter_prompt",section=section,genre=genre,year=params.get("year",""),
+                   sort=params.get("sort","popular"),from_filter="1")
     try:
         if params.get("featured"):
             items, more = get_featured_catalog(params.get("featured"), page, tmdb_key(), load_watched(), params.get("era", ""))
@@ -3366,7 +3355,7 @@ def main():
         show_new_genres(params.get("section", "movies"), params.get("news_filter") == "1")
     elif action == "filter_prompt":
         xbmcplugin.endOfDirectory(HANDLE)
-        filter_prompt(params.get("section", "movies"))
+        filter_prompt(params.get("section", "movies"),params)
         return
     elif action == "genres":
         show_genres(params.get("section", "movies"))

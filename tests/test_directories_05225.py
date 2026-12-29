@@ -34,13 +34,22 @@ def open_url(root, profile, url, mode):
     if mode == "fantasy" and "action=filter_prompt" in url:
         import xbmc
         genre = "Fantasy" if "section=movies" in url else "Sci-fi a fantasy"
-        xbmcgui.Dialog().select.side_effect = lambda label, opts: opts.index(genre) if label == "Žánr" else 0
+        def select_filter(label,opts,**kw):
+            if label == "Žánr":
+                return opts.index(genre)
+            if any(x=="Žánr: Vše" for x in opts):
+                return opts.index("Žánr: Vše")
+            return opts.index("Použít filtr")
+        xbmcgui.Dialog().select.side_effect = select_filter
         xbmcgui.Dialog().numeric.return_value = ""
         xbmc.executebuiltin.side_effect = lambda cmd: calls.append(cmd)
     if mode == "filter_apply" and "action=result_filter" in url:
         import xbmc
-        xbmcgui.Dialog().select.return_value = 0
+        xbmcgui.Dialog().select.side_effect = lambda label,opts,**kw: opts.index("Použít filtr")
         xbmc.executebuiltin.side_effect = lambda cmd: calls.append(cmd)
+    if mode == "filter_quality":
+        choices=iter((0,-1,-1))
+        xbmcgui.Dialog().select.side_effect=lambda *a,**kw: next(choices)
     xbmcgui.ListItem.side_effect = lambda label="", **kw: MagicMock(label=label)
     xbmcplugin.addDirectoryItem.side_effect = lambda h, u, li, folder: rows.append([u, str(li.label), folder])
     urllib.request.urlopen = MagicMock(side_effect=AssertionError("network"))
@@ -83,6 +92,9 @@ def open_url(root, profile, url, mode):
                     for i,n in enumerate(names, 11)]
         if mode == "fixture_movie":
             return [dict(name="Fixture.Movie.2026.CZ.mkv",source="HellSpy",ident="11",url="hellspy://11/abc")]
+        if mode == "fixture_tech":
+            return [dict(name="Fixture.Movie.2026.CZ.2160p.Dolby.Vision.HEVC.Atmos.mkv",source="HellSpy",ident="11",url="hellspy://11/abc",size="8 GB",duration="2:00:00"),
+                    dict(name="Fixture.Movie.2026.CZ.1080p.AVC.AAC.mkv",source="HellSpy",ident="12",url="hellspy://12/abc",size="2 GB",duration="2:00:00")]
         return [] if mode == "empty" else [dict(name="Vraždy.v.Midsomeru.S01E01.CZ.mkv",
                                                  source="HellSpy", ident="11", url="hellspy://11/abc")]
 
@@ -290,8 +302,8 @@ class Directories(unittest.TestCase):
     def test_filter_cache(self):
         cache = self.profile / "lastsearch.json"
         cache.write_text('{"q":"other","items":[{"quality":"4K"}]}')
-        self.assertIn("4K", self.visit(action="result_filter", q="other")["choices"])
-        self.assertNotIn("4K", self.visit(action="result_filter", q=TITLE)["choices"])
+        self.assertIn("4K", self.visit(action="result_filter", q="other",mode="filter_quality")["choices"])
+        self.assertNotIn("4K", self.visit(action="result_filter", q=TITLE,mode="filter_quality")["choices"])
 
     def test_invalid_saved_season(self):
         for season in ("S01", "-1"):
@@ -328,6 +340,18 @@ class Directories(unittest.TestCase):
         self.link(page, action="play",episode="1")
         self.assertFalse(any("Dostupné soubory" in label for _,label,_ in page["rows"]))
         self.assertIn("Fast", page["alerts"])
+
+    def test_combined_technical_filters_real_directory(self):
+        params=dict(action="search",section="movies",q="Fixture Movie 2026",files="1")
+        result=self.visit(mode="fixture_tech",**params)
+        self.assertEqual(sum(route(url).get("action")=="play" for url,_,_ in result["rows"]),2)
+        filtered=self.visit(mode="fixture_tech",**dict(params,fdv="no",fcodec="AVC / H.264",fsize="max2"))
+        labels=[label for url,label,_ in filtered["rows"] if route(url).get("action")=="play"]
+        self.assertEqual(len(labels),1)
+        self.assertIn("1080p",labels[0])
+        filt=self.link(filtered,action="result_filter",files="1")
+        self.assertEqual(route(filt)["fdv"],"no")
+        self.assertEqual(route(filt)["fsize"],"max2")
 
     def test_episode_filter_replace_stays_on_file_list(self):
         page=self.visit(action="search",section="series",q=TITLE+" S01E01",season="1",episode="1",
