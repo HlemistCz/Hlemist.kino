@@ -1,15 +1,92 @@
 """Disposable, per-viewer movie search cache. Never store HTTP URLs or credentials."""
 import hashlib
 import json
+import os
 import re
 import sqlite3
+import tempfile
 import time
 from contextlib import closing
+from functools import wraps
+
+from .news_lock import locked
 
 TTL = 86400
 LIMIT = 500
 PATTERNS = {"WebShare": r"webshare://[a-zA-Z0-9_-]+",
             "HellSpy": r"hellspy://[0-9]+/[a-zA-Z0-9_-]+"}
+CACHE = "news-cache-v1.sqlite"
+OWNER = b"HK-news-v1"
+
+
+def _cache_version(db, path):
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    if version not in (0, 1):
+        return None
+    # Adopt readable v0/v1 caches, never mark an unrelated database for repair.
+    if os.path.basename(path) == CACHE and not os.path.lexists(path + ".owner"):
+        tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not tables.issubset({"hits", "discoveries", "request_clock"}):
+            return None
+        with open(path + ".owner", "xb") as marker:
+            marker.write(OWNER)
+    return version
+
+
+def _repairable(path, exc):
+    code = getattr(exc, "sqlite_errorcode", 0) & 255
+    if code not in (11, 26) and (code or str(exc) not in (
+            "file is not a database", "database disk image is malformed")):
+        return False
+    marker = path + ".owner"
+    if (os.path.islink(marker) or not os.path.isfile(marker)
+            or any(os.path.lexists(path + s) for s in ("-wal", "-shm", "-journal"))):
+        return False
+    with open(marker, "rb") as stream:
+        if stream.read(32) != OWNER:
+            return False
+    with open(path, "rb") as stream:
+        header = stream.read(100)
+    return (not header.startswith(b"SQLite format 3")
+            or int.from_bytes(header[60:64], "big") in (0, 1))
+
+
+def _rebuild(path, operation, args, kwargs):
+    # Replay once on a fresh file. Keep the original on any I/O failure.
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(path) or ".") as tmp:
+        target = os.path.join(tmp, "replacement.sqlite")
+        result = operation(target, *args, **kwargs)
+        with closing(sqlite3.connect(target)) as db:
+            if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                raise OSError("Invalid replacement cache")
+        os.replace(target, path)
+        return result
+
+
+def _with_recovery(operation):
+    """Serialize all HK cache access, including readers, during atomic replacement."""
+    @wraps(operation)
+    def run(path, *args, **kwargs):
+        path = os.fspath(path)
+        if os.path.basename(path) != CACHE:
+            return operation(path, *args, **kwargs)
+        deadline = time.monotonic() + .5
+        while True:
+            with locked(path + ".maintenance") as acquired:
+                if acquired:
+                    if os.path.lexists(path) and (os.path.islink(path) or not os.path.isfile(path)
+                                                  or os.stat(path).st_nlink != 1):
+                        raise OSError("Invalid news cache path")
+                    try:
+                        return operation(path, *args, **kwargs)
+                    except sqlite3.DatabaseError as exc:
+                        if not _repairable(path, exc):
+                            raise
+                        return _rebuild(path, operation, args, kwargs)
+            if time.monotonic() >= deadline:
+                raise OSError("News cache busy")
+            time.sleep(.005)
+    return run
 
 
 def clean(row):
@@ -47,7 +124,8 @@ def _accept(db, key, started, previous):
     db.execute("CREATE TABLE IF NOT EXISTS request_clock (k TEXT PRIMARY KEY, started REAL NOT NULL)")
     db.execute("DELETE FROM request_clock WHERE started<=?",(started-TTL,))
     old = db.execute("SELECT started FROM request_clock WHERE k=?",(key,)).fetchone()
-    if (old and old[0] > started) or (previous and previous[0] > started):
+    if any(row and isinstance(row[0], (int, float)) and row[0] > started
+           for row in (old, previous)):
         return False
     db.execute("INSERT OR REPLACE INTO request_clock VALUES(?,?)",(key,started))
     return True
@@ -61,14 +139,15 @@ def _decode(raw):
         return []
 
 
+@_with_recovery
 def reconcile(path, movie, settings, rows, errors, now=None):
     """Only restore failed providers. Successful empty searches invalidate old results."""
     now = time.time() if now is None else now
     if not re.fullmatch(r"[0-9]+(?::[0-9]+:[0-9]+)?", str(movie)):
         return rows
     with closing(sqlite3.connect(path, timeout=0.25)) as db, db:
-        version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (0,1):
+        version = _cache_version(db, path)
+        if version is None:
             return rows
         db.execute("BEGIN IMMEDIATE")
         db.execute("CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, stamp INTEGER NOT NULL, payload TEXT NOT NULL)")
@@ -87,7 +166,7 @@ def reconcile(path, movie, settings, rows, errors, now=None):
             if any(str(e).startswith(source+":") for e in errors):
                 if current:
                     continue
-                hit = db.execute("SELECT stamp,payload FROM hits WHERE k=? AND stamp<=?",(key,now)).fetchone()
+                hit = db.execute("SELECT stamp,CAST(payload AS BLOB) FROM hits WHERE k=? AND stamp<=?",(key,now)).fetchone()
                 if hit:
                     for raw in _decode(hit[1]):
                         item = clean(raw)
@@ -132,6 +211,22 @@ def scopes(settings):
             yield src, hashlib.sha256(json.dumps([src,account]).encode()).hexdigest()
 
 
+def _params(p, section):
+    if not isinstance(p, dict) or p.get("section") != section:
+        return {}
+    numeric = ("tmdb_id", "show_tmdb_id", "season", "episode", "absolute_episode",
+               "year", "show_year")
+    values = {k: p[k] for k in FIELDS if k in p and
+              (isinstance(p[k], str) or (k in numeric and type(p[k]) is int))}
+    if not values.get("q", "").strip():
+        return {}
+    # JSON escape sequences may decode to lone surrogates, invalid in Kodi URLs.
+    if any(re.search(r"[\x00\ud800-\udfff]", v) for v in values.values() if isinstance(v, str)):
+        return {}
+    return values
+
+
+@_with_recovery
 def availability(path, settings, section, params=None, rows=(), errors=(), now=None):
     """Update a single scan or read a profile's recent discoveries. No playback URLs."""
     now = time.time() if now is None else now
@@ -139,18 +234,18 @@ def availability(path, settings, section, params=None, rows=(), errors=(), now=N
     if not enabled or section not in ("movies","series"):
         return []
     with closing(sqlite3.connect(path,timeout=.25)) as db, db:
-        if db.execute("PRAGMA user_version").fetchone()[0] not in (0,1):
+        if _cache_version(db, path) is None:
             return []
         db.execute("""CREATE TABLE IF NOT EXISTS discoveries (
             section TEXT, title_id TEXT, scope TEXT, first INTEGER, stamp INTEGER,
             payload TEXT, PRIMARY KEY(section,title_id,scope))""")
         db.execute("CREATE INDEX IF NOT EXISTS discovery_age ON discoveries(stamp)")
         if params is not None:
+            params = _params(params, section)
             key = identity(params)
-            if not key or params.get("section") != section or not params.get("q"):
+            if not key:
                 return []
-            payload = json.dumps({k:params[k] for k in FIELDS if k in params
-                                  and isinstance(params[k],(int,str))},ensure_ascii=False)
+            payload = json.dumps(params,ensure_ascii=False)
             if len(payload)>4096:
                 return []
             db.execute("BEGIN IMMEDIATE")
@@ -168,27 +263,35 @@ def availability(path, settings, section, params=None, rows=(), errors=(), now=N
                 if found:
                     db.execute("INSERT OR IGNORE INTO discoveries VALUES(?,?,?,?,?,?)",
                                args+(now,now,payload))
-                    db.execute("UPDATE discoveries SET stamp=?,payload=? WHERE section=? AND title_id=? AND scope=?",
-                               (now,payload)+args)
+                    db.execute("UPDATE discoveries SET stamp=?,payload=?,"
+                               "first=CASE WHEN first BETWEEN 0 AND ? THEN first ELSE ? END "
+                               "WHERE section=? AND title_id=? AND scope=?",
+                               (now,payload,now,now)+args)
                 else:
                     db.execute("DELETE FROM discoveries WHERE section=? AND title_id=? AND scope=?",args)
             db.execute("DELETE FROM discoveries WHERE rowid IN (SELECT rowid FROM discoveries ORDER BY stamp DESC,rowid DESC LIMIT -1 OFFSET ?)",(LIMIT,))
             return []
         names = {scope:src for src,scope in enabled.items()}
         result = {}
+        # A bad text cell must not abort SQLite's iteration over unrelated titles.
+        db.text_factory = lambda raw: raw.decode("utf-8", errors="replace")
         for key,scope,first,stamp,raw in db.execute(
-                "SELECT title_id,scope,first,stamp,payload FROM discoveries WHERE section=? AND stamp>? AND stamp<=? ORDER BY stamp DESC",
+                "SELECT title_id,scope,first,stamp,CAST(payload AS BLOB) FROM discoveries "
+                "WHERE section=? AND stamp>? AND stamp<=? ORDER BY stamp DESC",
                 (section,now-TTL,now)):
-            if scope not in names:
+            if (scope not in names or not isinstance(first, (int, float))
+                    or not isinstance(stamp, (int, float)) or not 0 <= first <= stamp):
                 continue
             try:
-                p = json.loads(raw)
-                if not isinstance(p,dict) or identity(p)!=key or p.get("section")!=section or not p.get("q"):
+                p = _params(json.loads(raw), section)
+                if not p or identity(p) != key:
                     continue
-            except (TypeError,ValueError):
+            except (TypeError,ValueError,RecursionError):
                 continue
-            item = result.setdefault(key,dict(params={k:p[k] for k in FIELDS if k in p},
-                                              first=first,stamp=stamp,sources=[]))
+            item = result.setdefault(key,dict(params=p,first=first,stamp=stamp,sources=[],stamps={}))
             item["first"] = min(first,item["first"])
+            # Use newest metadata but the oldest successful check for scheduling.
+            item["stamp"] = min(stamp,item["stamp"])
+            item["stamps"][names[scope]] = stamp
             item["sources"].append(names[scope])
         return sorted(result.values(),key=lambda x:x["first"],reverse=True)

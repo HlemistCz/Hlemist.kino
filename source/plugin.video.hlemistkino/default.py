@@ -1043,14 +1043,18 @@ def available_news(section, refresh=False):
         hits = availability(_news_path(ACTIVE_PROFILE),_news_settings(),section)
     except Exception:
         add_info("Přehled zdrojů nelze načíst", "Zkus otevřít celý katalog.")
-        hits = []
-    if not hits:
-        add_info("Zatím žádný nález za 24 hodin", "Zkontroluj zapnuté zdroje a zvol Prověřit další tituly.")
-    for hit in hits:
-        p = hit["params"]
-        when = time.strftime("%d.%m. %H:%M",time.localtime(hit["stamp"]))
-        label = (p.get("name") or p["q"]) + " · " + ", ".join(hit["sources"]) + " · " + when
-        add_folder(label,action="search",files="1",discovery="1",**p)
+    else:
+        if not hits:
+            add_info("Zatím žádný nález za 24 hodin", "Zkontroluj zapnuté zdroje a zvol Prověřit další tituly.")
+        for hit in hits:
+            p = hit["params"]
+            groups = {}
+            for source, stamp in hit["stamps"].items():
+                when = time.strftime("%d.%m. %H:%M",time.localtime(stamp))
+                groups.setdefault(when, []).append(source)
+            details = [", ".join(names) + " · " + when for when, names in groups.items()]
+            label = (p.get("name") or p["q"]) + " · " + " · ".join(details)
+            add_folder(label,action="search",files="1",discovery="1",**p)
     add_folder("Celý katalog za poslední měsíc",action="catalog_notice",section=section,period="month")
 
 
