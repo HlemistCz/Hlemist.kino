@@ -160,6 +160,18 @@ class Directories(unittest.TestCase):
         self.assertIn("Sluha.dvou.pánů", labels)
         self.assertLess(labels.index("Narodni divadlo"), labels.index("Sluha.dvou.pánů"))
 
+    def test_anime_under_genres(self):
+        for section in ("movies", "series"):
+            listing = self.visit(action="section", section=section)
+            self.assertNotIn("Anime", [r[1] for r in listing["rows"]])
+            genres = self.visit(self.link(listing, action="genres", section=section))
+            urls = [u for u, label, folder in genres["rows"] if label == "Anime" and folder]
+            self.assertEqual(len(urls), 1)
+            self.assertEqual(urls[0], self.link(genres, action="catalog_notice", section=section, period="anime"))
+            self.visit(urls[0])
+        music = self.visit(action="genres", section="music")
+        self.assertNotIn("Anime", [r[1] for r in music["rows"]])
+
     def test_personal_sections(self):
         home = self.visit()
         labels = [r[1] for r in home["rows"]]

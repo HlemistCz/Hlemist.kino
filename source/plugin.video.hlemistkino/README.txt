@@ -1,4 +1,4 @@
-HLEMIST.KINO 0.6.1.6 (komunitní test) – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.6.1.7 (komunitní test) – RYCHLÝ NÁVOD
 
 A–Z v sekcích Filmy a Seriály pracuje s knihovnou Kodi. Vyber Načíst, potvrď import a po dokončení otevři A–Z znovu. Pozastavené načítání obnovíš stejnou volbou. Jazyky pocházejí ze zvukových stop filmů a štítků lang:cs nebo lang:sk. U seriálů jsou potřeba štítky. Výběr názvu otevře hledání.
 
@@ -34,7 +34,7 @@ TV program bez PVR nabízí české, slovenské a tematické stanice. Zvol skupi
 
 TV program v hlavním menu nabízí 5 dní zpět, dnešek a 14 dní dopředu. Vyber stanici a den. U TV služby Kodi (PVR) lze zkusit přehrát skončený pořad, pokud to podporuje poskytovatel a předplatné. Rozsah dat závisí na zdroji. V nastavení PVR a živého vysílání v Kodi nastav ukládání programu alespoň na 5 dní zpět a 14 dní dopředu. Samostatné stanice ČT nabízejí popis a odkazy, nikoli přehrávání. ČT povoluje jeden nový dotaz za minutu a od 1. 1. 2027 budou minulé dny dostupné jen z dříve načtených dat nebo přes PVR. Značka +1 znamená vysílání po půlnoci dalšího dne.
 
-Ve Filmech i Seriálech otevři Anime pro japonsky mluvené animované tituly z TMDb. Pro konkrétní díl zvol Seriály → Hledat seriál → název → řada → díl. HK kontroluje název a číslo dílu. U první řady zkusí při prázdném výsledku také samotné číslo za názvem. Bez čitelného názvu nebo dostupných údajů o titulu nelze soubor spolehlivě přiřadit.
+Ve Filmech i Seriálech otevři Podle žánru → Anime pro japonsky mluvené animované tituly z TMDb. Pro konkrétní díl zvol Seriály → Hledat seriál → název → řada → díl. HK kontroluje název a číslo dílu. U první řady zkusí při prázdném výsledku také samotné číslo za názvem. Bez čitelného názvu nebo dostupných údajů o titulu nelze soubor spolehlivě přiřadit.
 
 0. Instalace a aktualizace
 Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Samostatný ZIP nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před aktualizací zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.

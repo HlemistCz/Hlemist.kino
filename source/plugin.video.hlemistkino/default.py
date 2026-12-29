@@ -1115,7 +1115,6 @@ def section_menu(section):
         add_folder("Podle žánru a typu", action="genres", section="music")
         return
     movie = section == "movies"
-    add_folder("Anime", action="catalog_notice", section=section, period="anime")
     add_folder("Hledat film" if movie else "Hledat seriál", action="search_menu", section=section)
     add_folder("Pokračovat ve sledování", action="continue", section=section)
     add_folder("Můj seznam", action="mylist", section=section)
@@ -1565,6 +1564,8 @@ def show_language_news(section, lang, refresh=False):
 
 
 def show_genres(section):
+    if section in ("movies", "series"):
+        add_folder("Anime", action="catalog_notice", section=section, period="anime")
     for genre in SECTIONS[section]["genres"]:
         add_folder(genre, action="catalog_notice", section=section, period="genre", genre=genre)
 
