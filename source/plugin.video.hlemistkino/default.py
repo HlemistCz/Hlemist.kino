@@ -1019,7 +1019,7 @@ def _news_settings():
         "fastshare_pass","webshare_user","webshare_pass","webshare_token")}
 
 
-def _movie_cache(params, settings, rows, errors, background=False, scan=False, viewer=None):
+def _movie_cache(params, settings, rows, errors, background=False, scan=False, viewer=None, started=None):
     try:
         from resources.lib.news_db import reconcile, identity, availability
         key = identity(params)
@@ -1027,8 +1027,8 @@ def _movie_cache(params, settings, rows, errors, background=False, scan=False, v
             return rows
         path = _news_path(viewer or (profiles.active(_profile_root()) if background else ACTIVE_PROFILE))
         if scan or params.get("discovery") == "1":
-            availability(path,settings,params["section"],params,rows,errors)
-        return reconcile(path,key,settings,rows,errors)
+            availability(path,settings,params["section"],params,rows,errors,started)
+        return reconcile(path,key,settings,rows,errors,started)
     except Exception as exc:
         xbmc.log("HK news cache unavailable: " + type(exc).__name__, xbmc.LOGWARNING)
         return rows
@@ -1076,10 +1076,11 @@ def recheck_news(section, cancelled):
             opts = dict(series_titles=[p.get("show_name"),p.get("search_name")],
                         episode_title=p.get("episode_title",""),absolute_episode=p.get("absolute_episode",0),
                         region=p.get("region",""))
+        started = time.time()
         rows, errors, _ = search_all(p["q"],settings,**opts)
         if cancelled() or profiles.active(root)!=viewer:
             return
-        _movie_cache(p,settings,rows,errors,True,True,viewer)
+        _movie_cache(p,settings,rows,errors,True,True,viewer,started)
         if rows:
             remember_language_news(p,rows)
 
@@ -1251,7 +1252,15 @@ def diagnostics_menu():
 
 
 def language_news_path():
-    return _shared_path("language_news.json")
+    root = _profile_root()
+    viewer = profiles.active(root)
+    if not isinstance(viewer, str):
+        return _shared_path("language_news.json")
+    from resources.lib.news_db import scopes
+    import hashlib
+    folder = profiles.directory(root, viewer)
+    scope = hashlib.sha256(json.dumps(list(scopes(_news_settings()))).encode()).hexdigest()
+    return os.path.join(folder, "language-news-" + scope + ".json")
 
 
 def load_language_news():
@@ -1315,7 +1324,7 @@ def load_language_scan_state():
     try:
         with open(language_news_path() + ".scan", encoding="utf-8") as f:
             state = json.load(f)
-        if not isinstance(state, dict):
+        if not isinstance(state, dict) or state.get("scoped") != 1:
             return {}
         return {k:v for k,v in state.items() if
                 (k in ("movies","series") and type(v) is int and 0 <= v < 2**31) or
@@ -1343,6 +1352,7 @@ def _scan_language_news(section, background=False, cancelled=None):
     settings = {k: ADDON.getSetting(k) for k in (
         "fastshare_enabled", "webshare_enabled", "hellspy_enabled",
         "fastshare_user", "fastshare_pass", "webshare_user", "webshare_pass", "webshare_token")}
+    original_token = settings.get("webshare_token", "")
     enabled = sum(settings.get(k) == "true" for k in (
         "fastshare_enabled", "webshare_enabled", "hellspy_enabled"))
     path = language_news_path() + ".scan"
@@ -1376,8 +1386,8 @@ def _scan_language_news(section, background=False, cancelled=None):
         if getattr(candidates, "notice", "") or (not candidates and page == 1):
             return 0, 1
         for i, item in enumerate(batch):
-            if dialog.iscanceled():
-                break
+            if dialog.iscanceled() or path != language_news_path() + ".scan":
+                return completed, errors
             name = item.get("name", "")
             original = item.get("original_name") or name
             year = item.get("year", "")
@@ -1386,6 +1396,7 @@ def _scan_language_news(section, background=False, cancelled=None):
                 continue
             dialog.update(int(100*i/max(1,len(batch))), name)
             try:
+                started = time.time()
                 if section == "movies":
                     params = dict(section=section, q=name + (" " + year if year else ""), name=name, title=name, original_title=original, tmdb_id=ident, year=year, strict="1", poster=item.get("poster", ""), plot=item.get("plot", ""))
                     rows, errs, _ = search_all(params["q"], settings, strict_titles=[name, original], strict_year=year)
@@ -1406,10 +1417,12 @@ def _scan_language_news(section, background=False, cancelled=None):
                     rows, errs, _ = search_all(params["q"], settings, series_titles=[name,original],
                         episode_title=params["episode_title"], absolute_episode=params["absolute_episode"],
                         region=params["region"])
-                if "_movie_cache" in globals() and not dialog.iscanceled():
+                if dialog.iscanceled() or path != language_news_path() + ".scan":
+                    return completed, errors
+                if "_movie_cache" in globals():
                     if background and profiles.active(_profile_root()) != scan_viewer:
                         return completed, errors
-                    _movie_cache(params, settings, rows, errs, background, True, scan_viewer)
+                    _movie_cache(params, settings, rows, errs, background, True, scan_viewer, started)
                 errors += len(errs)
                 if len(errs) >= enabled:
                     continue
@@ -1431,6 +1444,7 @@ def _scan_language_news(section, background=False, cancelled=None):
             else:
                 # Retry failed batches, but avoid repeated requests on every menu entry.
                 state[section + "_last"] = time.time() - 5 * 3600
+            state["scoped"] = 1
             with open(path + ".tmp", "w", encoding="utf-8") as f:
                 json.dump(state, f)
             os.replace(path + ".tmp", path)
@@ -1439,7 +1453,7 @@ def _scan_language_news(section, background=False, cancelled=None):
     finally:
         dialog.close()
         token = settings.get("webshare_token", "")
-        if token and token != ADDON.getSetting("webshare_token"):
+        if token and token != original_token and original_token == ADDON.getSetting("webshare_token"):
             ADDON.setSetting("webshare_token", token)
     return completed, errors
 
@@ -1730,6 +1744,8 @@ def show_search(params):
         "fastshare_enabled", "webshare_enabled", "hellspy_enabled",
         "fastshare_user", "fastshare_pass", "webshare_user", "webshare_pass", "webshare_token")}
     from resources.lib.catalogs import series_aliases
+    started = time.time()
+    original_token = provider_settings.get("webshare_token", "")
     items, errors, note = search_all(
         params.get("q", ""), provider_settings,
         episode_title=params.get("episode_title", ""),
@@ -1742,12 +1758,12 @@ def show_search(params):
         strict_year=params.get("year", ""),
     )
     if "_movie_cache" in globals():
-        items = _movie_cache(params, provider_settings, items, errors)
+        items = _movie_cache(params, provider_settings, items, errors, started=started)
     if params.get("sport_kind") in ("ufc", "oktagon") and params.get("sport_number", "").isdigit():
         items = [item for item in items if _sport_name_matches(
             item.get("name", ""), params["sport_kind"], params["sport_number"])]
     refreshed_token = provider_settings.get("webshare_token", "")
-    if refreshed_token and refreshed_token != ADDON.getSetting("webshare_token"):
+    if refreshed_token and refreshed_token != original_token and original_token == ADDON.getSetting("webshare_token"):
         ADDON.setSetting("webshare_token", refreshed_token)
     hidden = 0
     if ADDON.getSetting("show_unplayable") != "true":
@@ -2030,9 +2046,10 @@ def _season_episode_file_counts(show_name, season_number, tmdb_id=""):
     try:
         if progress is not None:
             progress.update(45, "Vyhledávám soubory (až 3 stránky WebShare)…")
+        original_token = settings.get("webshare_token", "")
         files, errors, note = search_all(query, settings, pages=3, series_titles=[show_name])
         refreshed_token = settings.get("webshare_token", "")
-        if refreshed_token and refreshed_token != ADDON.getSetting("webshare_token"):
+        if refreshed_token and refreshed_token != original_token and original_token == ADDON.getSetting("webshare_token"):
             ADDON.setSetting("webshare_token", refreshed_token)
         if progress is not None:
             progress.update(85, "Vyhodnocuji nalezené díly…")
