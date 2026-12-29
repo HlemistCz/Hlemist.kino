@@ -93,6 +93,14 @@ class Audit(unittest.TestCase):
         lists.edit(h,lambda rows:[])
         self.assertEqual(json.loads(backup.read_bytes()),[])
 
+    def test_existing_deleted_history(self):
+        h = self.folder/"history.json"
+        lists.edit(h,lambda rows:[])
+        backup=Path(str(h)+db.BACKUP)
+        backup.write_text('[{"q":"removed-by-previous-release"}]')
+        self.assertEqual(lists.read(h),[])
+        self.assertEqual(json.loads(backup.read_bytes()),[])
+
     def test_rebuild_after_corruption(self):
         for name in db.FILES:
             lists.edit(self.folder/name,lambda rows:[{"name":name}])
