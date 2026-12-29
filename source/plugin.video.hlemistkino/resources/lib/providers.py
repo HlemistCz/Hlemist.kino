@@ -685,6 +685,29 @@ def _title_key(value):
     return re.sub(r"\s+", " ", value).strip()
 
 
+def theatre_results(items, title):
+    """Match the play itself, excluding episode subtitles and repeated uploads."""
+    key = _title_key(title)
+    if not key:
+        return []
+    found, seen = [], set()
+    for item in items:
+        name = _title_key(item.get("name"))
+        match = re.search(r"\b" + re.escape(key) + r"\b", name)
+        if not match or re.search(r"\b(?:s\d{1,2}\s*e\d{1,3}|\d{1,2}\s*x\s*\d{1,3}|e\d{1,3}|(?:epizoda|dil) \d+)\b", name):
+            continue
+        stage = re.search(r"\b(?:divadlo|divadla|divadelni|predstaveni|inscenace|nd|cinohra)\b", name)
+        if not stage and not _matches_catalog_title(item["name"], [title]):
+            continue
+        size = size_bytes(item.get("size"))
+        identity = (item.get("source"), name, size)
+        if size and identity in seen:
+            continue
+        seen.add(identity)
+        found.append(dict(item, stage_match=bool(stage)))
+    return found
+
+
 def _movie_key(value):
     # Keep part numbers distinct from both years and adjacent digits.
     return re.sub(r"\b([0-9]{1,2}) cast\b", r"\1", _title_key(value))

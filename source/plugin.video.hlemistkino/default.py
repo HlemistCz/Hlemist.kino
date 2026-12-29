@@ -1848,6 +1848,9 @@ def show_search(params):
         playable = [i for i in items if is_playable(i)]
         hidden = len(items) - len(playable)
         items = playable
+    if params.get("theatre_play") == "1":
+        from resources.lib.providers import theatre_results
+        items = theatre_results(items, params.get("q", ""))
     cache = load_probe_cache()
     for item in items:
         c = cache.get(_probe_cache_key(item.get("url", ""))) or cache.get(item["name"])
@@ -1931,7 +1934,7 @@ def show_search(params):
         if sort_mode == "largest":
             return (-size, -qrank, cz_rank)
         # Recommended: Czech/Slovak availability first, then resolution, HDR and audio.
-        return (cz_rank, -qrank, -actual_pixels, -hdr_rank, -audio_rank, -size)
+        return (not item.get("stage_match"), cz_rank, -qrank, -actual_pixels, -hdr_rank, -audio_rank, -size)
     items = sorted(items, key=lambda item: (bool(item.get("uncertain_movie")), _sort_key(item), str(item.get("name") or "").casefold()))
     if total:
         sort_labels = {"recommended": "Doporučené", "resolution": "Nejvyšší rozlišení",
@@ -3364,7 +3367,7 @@ def main():
         add_folder("Hledat představení", action="search_prompt", section="movies")
         for title in ("Sluha dvou pánů", "Brouk v hlavě", "Drobečky z perníku",
                       "Blbec k večeři", "Testosteron", "Vše o mužích", "Vše o ženách"):
-            add_folder(title, action="search", section="movies", q=title + " divadlo", files="1")
+            add_folder(title, action="search", section="movies", q=title, theatre_play="1", files="1")
         for scene in ("Divadlo Na zábradlí", "Divadlo na Vinohradech", "Divadlo Bez zábradlí",
                       "Divadlo Sklep", "Divadlo Semafor", "Divadlo Husa na provázku"):
             add_folder(scene, action="search", section="movies", q=scene, files="1")

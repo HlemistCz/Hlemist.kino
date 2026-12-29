@@ -71,6 +71,12 @@ def open_url(root, profile, url, mode):
 
     def hell(*args, **kwargs):
         calls.append("hell")
+        if mode == "play":
+            names = ["Drákula S01E07 Sluha dvou pánů.avi", "Drákula - 07. Sluha dvou pánů.avi",
+                     "Šógun S01E02 Sluhové dvou mistrů.mkv", "Narodni divadlo - Sluha dvou panu.mkv",
+                     "Narodni divadlo - Sluha dvou panu.mkv", "Sluha.dvou.pánů.avi"]
+            return [dict(name=n, size="522 MB", source="HellSpy", ident=str(i), url="hellspy://%d/abc" % i)
+                    for i,n in enumerate(names, 11)]
         return [] if mode == "empty" else [dict(name="Vraždy.v.Midsomeru.S01E01.CZ.mkv",
                                                  source="HellSpy", ident="11", url="hellspy://11/abc")]
 
@@ -143,8 +149,14 @@ class Directories(unittest.TestCase):
         self.assertFalse(other["calls"])
         self.assertNotIn("Cimrman", str(other["rows"]))
         self.link(other, action="search", q="Divadlo Sklep")
-        play = self.link(other, action="search", q="Sluha dvou pánů divadlo", files="1")
+        play = self.link(other, action="search", q="Sluha dvou pánů", theatre_play="1", files="1")
         self.assertIn("hell", self.visit(play, "empty")["calls"])
+        labels = str([r[1] for r in self.visit(play, "play")["rows"]])
+        self.assertNotIn("Drákula", labels)
+        self.assertNotIn("Šógun", labels)
+        self.assertEqual(labels.count("Narodni divadlo"), 1, labels)
+        self.assertIn("Sluha.dvou.pánů", labels)
+        self.assertLess(labels.index("Narodni divadlo"), labels.index("Sluha.dvou.pánů"))
 
     def test_personal_sections(self):
         home = self.visit()
