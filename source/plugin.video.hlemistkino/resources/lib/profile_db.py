@@ -39,8 +39,11 @@ def _initial(path, raw, sync):
             os.unlink(tmp)
 
 
+_encoder = json.JSONEncoder(ensure_ascii=False, allow_nan=False)
+
+
 def _encode(rows):
-    return json.dumps(rows, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    return _encoder.encode(rows).encode("utf-8")
 
 
 def _schema(db):
@@ -59,12 +62,14 @@ def _schema(db):
     db.commit()
 
 
-def _load(db, name):
-    return [json.loads(row[0]) for row in db.execute(
-        "SELECT payload FROM entries WHERE name=? ORDER BY position", (name,))]
+def _load(db, name, raw=False):
+    value = db.execute("SELECT group_concat(payload, ', ') FROM "
+                       "(SELECT payload FROM entries WHERE name=? ORDER BY position)",(name,)).fetchone()[0]
+    data = "[" + (value or "") + "]"
+    return data.encode("utf-8") if raw else json.loads(data)
 
 
-def sync_lists(records, sync):
+def _sync_lists(records, sync):
     """Import validated lists, keeping paired completion updates atomic."""
     folder = os.path.dirname(records[0][0])
     filename = os.path.join(folder, DATABASE)
@@ -76,7 +81,7 @@ def sync_lists(records, sync):
         if name not in FILES or os.path.dirname(path) != folder or os.path.islink(path):
             raise ValueError("Invalid profile list")
         if rows is None:
-            batch.append((name, None, None))
+            batch.append((name, None, None, None))
             continue
         if not os.path.lexists(path):
             raise OSError("Missing profile list")
@@ -86,15 +91,17 @@ def sync_lists(records, sync):
             if _encode(json.loads(raw)) != _encode(rows):
                 raise ValueError("Profile changed")
             _initial(path, raw, sync)
-        payload = _encode(rows)
-        batch.append((name, payload, rows))
-    if not os.path.exists(filename) and all(r is None for _, _, r in batch):
+        texts = list(map(_encoder.encode, rows))
+        payload = ("[" + ", ".join(texts) + "]").encode("utf-8")
+        batch.append((name, payload, rows, texts))
+    if not os.path.exists(filename) and all(r is None for _, _, r, _ in batch):
         return [[] for _ in batch]
     with closing(sqlite3.connect(filename, timeout=.35)) as db, db:
         _schema(db)
+        db.execute("PRAGMA secure_delete=ON")
         db.execute("BEGIN IMMEDIATE")
         result = []
-        for name, payload, rows in batch:
+        for name, payload, rows, texts in batch:
             digest = hashlib.sha256(payload).digest() if rows is not None else None
             previous = db.execute("SELECT digest FROM lists WHERE name=?", (name,)).fetchone()
             if previous == (digest,) and rows is not None:
@@ -105,22 +112,25 @@ def sync_lists(records, sync):
                         continue
                 except (TypeError, ValueError):
                     pass
-            db.execute("DELETE FROM entries WHERE name=?", (name,))
-            db.execute("DELETE FROM lists WHERE name=?", (name,))
             if rows is None:
+                db.execute("DELETE FROM entries WHERE name=?", (name,))
+                db.execute("DELETE FROM lists WHERE name=?", (name,))
                 result.append([])
                 continue
-            db.executemany("INSERT INTO entries VALUES(?,?,?)",
-                           ((name, i, _encode(row).decode("utf-8")) for i,row in enumerate(rows)))
-            db.execute("INSERT INTO lists VALUES(?,?)", (name,digest))
-            current = _load(db,name)
-            if _encode(current) != payload:
+            # A playback tick usually changes one row, not the whole list.
+            before = dict(db.execute("SELECT position,payload FROM entries WHERE name=?", (name,)))
+            db.execute("DELETE FROM entries WHERE name=? AND (position<0 OR position>=?)",(name,len(rows)))
+            changed = ((name,i,text) for i,text in enumerate(texts)
+                       if before.get(i) != text)
+            db.executemany("INSERT OR REPLACE INTO entries VALUES(?,?,?)",changed)
+            db.execute("INSERT OR REPLACE INTO lists VALUES(?,?)", (name,digest))
+            if _load(db,name,raw=True) != payload:
                 raise ValueError("Profile migration mismatch")
-            result.append(current)
+            result.append(rows)
         return result
 
 
-def read_matching(path, number):
+def _read_matching(path, number):
     """Fast path for legacy JSON written by HK. Verify exact bytes before use."""
     name = os.path.basename(path)
     filename = os.path.join(os.path.dirname(path), DATABASE)
@@ -143,3 +153,91 @@ def read_matching(path, number):
         if stream.read(len(raw)+1) != raw:
             return None
     return json.loads(raw, parse_float=number, parse_constant=number)
+def _owned(filename):
+    marker = filename + ".owner"
+    if os.path.islink(marker) or not os.path.isfile(marker):
+        return False
+    with open(marker, "rb") as stream:
+        return stream.read(32) == b"HK-profile-v1"
+
+
+def _repair(filename, sync):
+    # All HK database readers and writers hold the same OS lock here.
+    import shutil
+    from .profile_rows import _read
+    folder = os.path.dirname(filename)
+    if not _owned(filename) or os.path.islink(filename):
+        return False
+    if any(os.path.lexists(filename+s) for s in ("-wal","-shm","-journal")):
+        return False
+    with open(filename,"rb") as stream:
+        header = stream.read(100)
+    if header.startswith(b"SQLite format 3") and int.from_bytes(header[60:64],"big") != SCHEMA:
+        return False
+    if os.path.lexists(os.path.join(folder,".hk-completion.json")):
+        return False
+    with tempfile.TemporaryDirectory(dir=folder) as temp:
+        target = os.path.join(temp,DATABASE)
+        with closing(sqlite3.connect(target)) as db, db:
+            _schema(db)
+            for name in sorted(FILES):
+                path = os.path.join(folder,name)
+                try:
+                    rows = _read(path)
+                except FileNotFoundError:
+                    continue
+                db.execute("INSERT INTO lists VALUES(?,?)",(name,hashlib.sha256(_encode(rows)).digest()))
+                db.executemany("INSERT INTO entries VALUES(?,?,?)",
+                    ((name,i,_encode(row).decode()) for i,row in enumerate(rows)))
+                if _load(db,name) != rows:
+                    raise ValueError("Invalid rebuilt list")
+        with closing(sqlite3.connect(target)) as db:
+            if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                return False
+        fd, backup = tempfile.mkstemp(prefix=".hk-quarantine-",dir=folder)
+        with os.fdopen(fd,"wb") as out, open(filename,"rb") as src:
+            shutil.copyfileobj(src,out)
+            out.flush()
+            os.fsync(out.fileno())
+        sync(backup)
+        os.replace(target,filename)
+        sync(filename)
+        return True
+
+
+def sync_lists(records, sync):
+    import time
+    from .news_lock import locked
+    filename = os.path.join(os.path.dirname(records[0][0]),DATABASE)
+    deadline = time.monotonic() + .5
+    while True:
+        with locked(filename+".maintenance") as acquired:
+            if acquired:
+                try:
+                    result = _sync_lists(records,sync)
+                except sqlite3.DatabaseError as exc:
+                    code = getattr(exc,"sqlite_errorcode",0) & 255
+                    if code not in (11,26) and str(exc) not in (
+                            "file is not a database","database disk image is malformed"):
+                        raise
+                    if not _repair(filename,sync):
+                        raise
+                    result = _sync_lists(records,sync)
+                marker = filename+".owner"
+                if os.path.isfile(filename) and not os.path.lexists(marker):
+                    with open(marker,"xb") as out:
+                        out.write(b"HK-profile-v1")
+                return result
+        if time.monotonic() >= deadline:
+            raise OSError("Profile database busy")
+        time.sleep(.005)
+
+
+def read_matching(path, number):
+    from .news_lock import locked
+    filename = os.path.join(os.path.dirname(path),DATABASE)
+    with locked(filename+".maintenance") as acquired:
+        if acquired:
+            return _read_matching(path,number)
+    return None
+
