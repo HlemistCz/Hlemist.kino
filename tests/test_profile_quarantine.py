@@ -32,6 +32,34 @@ class Quarantine(unittest.TestCase):
         raw[:16]=b"not sqlite!!!!!!"
         self.target.write_bytes(raw)
 
+    def test_partial_delete_retries_cleanup_after_two_interruptions(self):
+        stage = self.folder / ".hk-profile-rebuild-abcdef12"
+        stage.mkdir()
+        (stage / db.DATABASE).write_bytes(self.target.read_bytes())
+        journal = self.folder / ".hk-completion.json"
+        journal.write_text("pending")
+        lists.edit(self.h, lambda rows: [{"q": "keep"}])
+        self.assertTrue(stage.exists())
+        journal.unlink()
+        with patch.object(os, "unlink", side_effect=PermissionError):
+            self.assertEqual(lists.read(self.h), [{"q": "keep"}])
+        self.assertTrue(stage.exists())
+        self.assertEqual(lists.read(self.h), [{"q": "keep"}])
+        self.assertFalse(stage.exists())
+
+    def test_staging_link_and_linked_children_are_preserved(self):
+        other = self.folder / "other"
+        other.mkdir()
+        original = other / db.DATABASE
+        original.write_bytes(b"keep")
+        (self.folder / ".hk-profile-rebuild-abcdef12").symlink_to(other, target_is_directory=True)
+        stage = self.folder / ".hk-profile-rebuild-abcdef13"
+        stage.mkdir()
+        os.link(original, stage / db.DATABASE)
+        lists.edit(self.h, lambda rows: [])
+        self.assertEqual(original.read_bytes(), b"keep")
+        self.assertTrue((stage / db.DATABASE).exists())
+
     def test_rebuild_clear_history_preserves_favorites(self):
         self.damage()
         self.assertEqual(lists.read(self.h),[{"q":self.marker}])

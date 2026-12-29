@@ -25,7 +25,9 @@ def _initial(path, raw, sync):
         if os.path.islink(target) or not os.path.isfile(target):
             raise OSError("Invalid snapshot path")
         return
-    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".hk-snapshot-")
+    name = os.path.basename(path)
+    prefix = ".hk-snapshot-" + name + "-" if name in ("history.json", "watched.json") else ".hk-snapshot-"
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=prefix)
     try:
         with os.fdopen(fd, "wb") as stream:
             stream.write(raw)
@@ -177,7 +179,7 @@ def _repair(filename, sync):
         return False
     if os.path.lexists(os.path.join(folder,".hk-completion.json")):
         return False
-    with tempfile.TemporaryDirectory(dir=folder) as temp:
+    with tempfile.TemporaryDirectory(prefix=".hk-profile-rebuild-", dir=folder) as temp:
         target = os.path.join(temp,DATABASE)
         with closing(sqlite3.connect(target)) as db, db:
             _schema(db)
@@ -204,6 +206,42 @@ def _repair(filename, sync):
         return True
 
 
+def _remove_rebuild(stage):
+    # Pin the directory on POSIX. A path exchanged for a symlink between
+    # discovery and cleanup must never redirect unlinks to another profile.
+    allowed = {DATABASE+s for s in ("", "-journal", "-wal", "-shm")}
+    fd = None
+    try:
+        info = os.lstat(stage)
+        if not stat.S_ISDIR(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
+            return False
+        if os.scandir in os.supports_fd and hasattr(os, "O_NOFOLLOW"):
+            fd = os.open(stage, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            if not os.path.samestat(info, os.fstat(fd)):
+                return False
+        with os.scandir(fd if fd is not None else stage) as entries:
+            children = list(entries)
+            for entry in children:
+                child = entry.stat(follow_symlinks=False)
+                if entry.name not in allowed or not stat.S_ISREG(child.st_mode) or child.st_nlink != 1:
+                    return False
+        for entry in children:
+            if fd is not None:
+                os.unlink(entry.name, dir_fd=fd)
+            elif os.path.samestat(info, os.lstat(stage)):
+                os.unlink(entry.path)
+        if not os.path.samestat(info, os.lstat(stage)):
+            return False
+        os.rmdir(stage)
+        return True
+    except OSError:
+        # A busy stage must not block cleanup of other interrupted rebuilds.
+        return False
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
 def _prune_legacy_quarantines(filename, sync):
     # Old 0.6.0 development builds produced raw mirrors after verified
     # reconstruction. Only discard these app-owned derivatives when the
@@ -215,9 +253,15 @@ def _prune_legacy_quarantines(filename, sync):
         if not _owned(filename) or os.path.lexists(os.path.join(folder, ".hk-completion.json")):
             return
         with os.scandir(folder) as entries:
-            candidates = [e.path for e in entries
-                          if re.fullmatch(r"\.hk-quarantine-[a-z0-9_]{8}", e.name)]
-        if not candidates:
+            candidates = []
+            staging = []
+            for entry in entries:
+                if re.fullmatch(r"\.hk-quarantine-[a-z0-9_]{8}", entry.name):
+                    candidates.append(entry.path)
+                elif (re.fullmatch(r"\.hk-profile-rebuild-[a-z0-9_]{8}", entry.name)
+                      and entry.is_dir(follow_symlinks=False)):
+                    staging.append(entry.path)
+        if not candidates and not staging:
             return
         for name in FILES:
             try:
@@ -234,6 +278,13 @@ def _prune_legacy_quarantines(filename, sync):
                     removed = True
             except FileNotFoundError:
                 pass
+        # A forced exit before atomic replacement leaves a staging DB.
+        # Only recognizable HK staging directories are considered. Honor
+        # unexpected content, symlinks and hardlinks rather than removing
+        # recursively. The shared maintenance lock excludes active HK repair.
+        for stage in staging:
+            if _remove_rebuild(stage):
+                removed = True
         if removed:
             sync(filename)
     except (OSError, ValueError, RecursionError):
@@ -279,7 +330,8 @@ def read_matching(path, number):
     with locked(filename+".maintenance") as acquired:
         if acquired:
             rows = _read_matching(path,number)
-            if rows == [] and os.path.basename(path) in ("history.json", "watched.json"):
+            # A partial deletion needs the same retry as a full clear.
+            if rows is not None and os.path.basename(path) in ("history.json", "watched.json"):
                 from .profile_rows import _sync_dir
                 _prune_legacy_quarantines(filename, _sync_dir)
             return rows

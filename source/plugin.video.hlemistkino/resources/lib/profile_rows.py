@@ -2,6 +2,8 @@
 import json
 import math
 import os
+import re
+import stat
 import tempfile
 import time
 from contextlib import contextmanager, ExitStack
@@ -44,6 +46,7 @@ def _exclusive(path):
     with ExitStack() as held:
         with _wait_lock(primary + '.turn', deadline):
             held.enter_context(_wait_lock(primary, deadline))
+        _prune_interrupted_history(path)
         yield
 
 
@@ -84,10 +87,54 @@ def _sync_dir(path):
         os.close(fd)
 
 
+def _history_stage_prefix(path):
+    name = os.path.basename(path)
+    for private in ('history.json', 'watched.json'):
+        if name in (private, private + '.good', private + '.before-sqlite-v1'):
+            return '.hk-list-' + name + '-'
+    return '.hk-list-'
+
+
+def _prune_interrupted_history(path):
+    # Called only under this list's exclusive lock. Old generic temporary
+    # files cannot be safely attributed to a specific list; leave those alone.
+    name = os.path.basename(path)
+    if name not in ('history.json', 'watched.json'):
+        return
+    folder = os.path.dirname(path)
+    prefixes = (_history_stage_prefix(path), _history_stage_prefix(path + '.good'),
+                _history_stage_prefix(path + '.before-sqlite-v1'), '.hk-snapshot-' + name + '-')
+    pattern = re.compile('(?:' + '|'.join(map(re.escape, prefixes)) + ')[a-z0-9_]{8}')
+    try:
+        with os.scandir(folder) as entries:
+            candidates = [e.path for e in entries if pattern.fullmatch(e.name)]
+        if not candidates:
+            return
+        # An absent primary means no committed data. A damaged primary may
+        # still need manual recovery, so preserve any staging files then.
+        try:
+            _read(path)
+        except FileNotFoundError:
+            pass
+        removed = False
+        for candidate in candidates:
+            try:
+                info = os.lstat(candidate)
+                if stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+                    os.unlink(candidate)
+                    removed = True
+            except FileNotFoundError:
+                pass
+        if removed:
+            _sync_dir(path)
+    except (OSError, ValueError, RecursionError):
+        return
+
+
 def _write(path, rows):
     if not _valid(rows):
         raise ValueError('Neplatný seznam.')
-    fd, temp = tempfile.mkstemp(prefix='.hk-list-', dir=os.path.dirname(path))
+    fd, temp = tempfile.mkstemp(prefix=_history_stage_prefix(path), dir=os.path.dirname(path))
     try:
         with os.fdopen(fd, 'w', encoding='utf-8') as stream:
             json.dump(rows, stream, ensure_ascii=False, allow_nan=False)
