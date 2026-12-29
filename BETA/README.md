@@ -1,8 +1,8 @@
-# Hlemist.kino 0.6.1.16 · veřejná beta
+# Hlemist.kino 0.6.1.16 · archiv veřejné bety (povýšeno na stabilní vydání)
 
-**[Stáhnout 0.6.1.16 – ZIP pro Kodi](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/beta/BETA/plugin.video.hlemistkino-0.6.1.16.zip)** · **[Návrat na stabilní 0.5.2.27](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/6b80df6cbcfe65789e319d64c3cc0d9467f0eae4/docs/plugin.video.hlemistkino-0.5.2.27.zip)**
+**[Stáhnout 0.6.1.16 – ZIP pro Kodi](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/beta/BETA/plugin.video.hlemistkino-0.6.1.16.zip)** · **[Návrat na předchozí stabilní 0.5.2.27](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/6b80df6cbcfe65789e319d64c3cc0d9467f0eae4/docs/plugin.video.hlemistkino-0.5.2.27.zip)**
 
-Veřejná beta je určena k dobrovolnému testování ruční instalací. Stabilní repozitář a automatické aktualizace zůstávají na 0.5.2.27.
+Tentýž bitově ověřený ZIP byl 29.12. na rozhodnutí Marka povýšen na stabilní vydání. **[Stabilní vydání na GitHubu](https://github.com/HlemistCz/Hlemist.kino/releases/tag/v0.6.1.16)** · [Hlavní repozitář](https://github.com/HlemistCz/Hlemist.kino). Automatický katalog Kodi nyní nabízí .16; .27 je zachována pro návrat.
 
 ## Novinky od 0.5.2.27
 - Interní SQLite pro odvozenou mezipaměť jazykových Novinek, bezpečná migrace, zámky a obnova.
@@ -14,7 +14,7 @@ Veřejná beta je určena k dobrovolnému testování ruční instalací. Stabil
 - TV program bez počátečního hromadného načítání, opravená chyba data v Kodi; Marek potvrdil funkčnost na TV v .13.
 - Sjednocené návody a 718/718 lokálních automatických testů, [CI Python 3.8, 3.11, 3.12](https://github.com/HlemistCz/Hlemist.kino/actions/runs/52574822630) zelené.
 
-[Kompletní uživatelský návod](https://github.com/HlemistCz/Hlemist.kino/blob/3cda993f281752a98fd97807cc26fdc459170f5b/docs-dev/NAVOD-061.md) · [Přehled všech změn](https://github.com/HlemistCz/Hlemist.kino/blob/3cda993f281752a98fd97807cc26fdc459170f5b/CHANGELOG.md) · [Testovací protokol](https://github.com/HlemistCz/Hlemist.kino/blob/3cda993f281752a98fd97807cc26fdc459170f5b/docs-dev/TEST-061.md) · [Zdrojový kód sestavení](https://github.com/HlemistCz/Hlemist.kino/tree/3cda993f281752a98fd97807cc26fdc459170f5b/source/plugin.video.hlemistkino)
+[Kompletní uživatelský návod](https://github.com/HlemistCz/Hlemist.kino/blob/main/docs-dev/NAVOD-061.md) · [Přehled všech změn](https://github.com/HlemistCz/Hlemist.kino/blob/3cda993f281752a98fd97807cc26fdc459170f5b/CHANGELOG.md) · [Testovací protokol](https://github.com/HlemistCz/Hlemist.kino/blob/3cda993f281752a98fd97807cc26fdc459170f5b/docs-dev/TEST-061.md) · [Zdrojový kód sestavení](https://github.com/HlemistCz/Hlemist.kino/tree/3cda993f281752a98fd97807cc26fdc459170f5b/source/plugin.video.hlemistkino)
 
 ## Instalace a návrat
 1. Zastavte přehrávání. V Rodinné profily → Správa profilů a PINu vytvořte soukromou zálohu profilů. Videa a celý adresář addon_data zálohujte zvlášť při ukončeném Kodi.
