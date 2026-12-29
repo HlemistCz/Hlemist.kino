@@ -91,6 +91,11 @@ def _with_recovery(operation):
     return run
 
 
+def valid_cache_text(value):
+    """Only Unicode scalar text that can reach SQLite and Kodi URLs."""
+    return isinstance(value, str) and not re.search(r"[\x00\ud800-\udfff]", value)
+
+
 def clean(row):
     if not isinstance(row, dict) or row.get("protected") or row.get("uncertain_movie"):
         return None
@@ -101,15 +106,15 @@ def clean(row):
     if not re.fullmatch(PATTERNS[source], url) or len(url)>250:
         return None
     name = row.get("name")
-    if not isinstance(name, str) or not name.strip() or len(name)>512:
+    if not valid_cache_text(name) or not name.strip() or len(name)>512:
         return None
     out = dict(name=name, source=source, url=url)
     for k in ("size","duration","resolution","quality"):
         v = row.get(k)
-        if isinstance(v,(str,int)) and len(str(v))<64:
+        if (valid_cache_text(v) or type(v) is int) and len(str(v))<64:
             out[k] = v
     tags = row.get("tags")
-    out["tags"] = [t for t in tags[:20] if isinstance(t,str) and len(t)<64] if isinstance(tags,list) else []
+    out["tags"] = [t for t in tags[:20] if valid_cache_text(t) and len(t)<64] if isinstance(tags,list) else []
     return out
 
 

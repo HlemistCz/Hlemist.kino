@@ -25,7 +25,12 @@ def _request(url, data=None, headers=None, timeout=18):
 
 
 def _clean(name):
-    return re.sub(r"\s+", " ", str(name or "")).strip()
+    name = str(name or "")
+    # Provider JSON can contain escaped lone surrogates. Such names are not
+    # representable by Kodi's UTF-8 API and must not reach route construction.
+    if re.search(r"[\x00\ud800-\udfff]", name):
+        return ""
+    return re.sub(r"\s+", " ", name).strip()
 
 
 _LANG = r"(cz|cze|czech|cesky|sk|slo|slovak|slovensky)"

@@ -1,4 +1,4 @@
-name: HK beta 060
+name: HK 0.6.0.1 Beta 2
 on:
   push:
     branches: [beta]
@@ -15,7 +15,7 @@ jobs:
           python-version: '3.12'
       - run: |
           python -B -c "from tools.regression import package, ROOT; package(ROOT / 'BETA')"
-          echo '702f7e1ec2204958eecac2bf654391554d36acdaadd4d03a8a7ae4db109e6d10  BETA/plugin.video.hlemistkino-0.6.0.zip' | sha256sum -c -
-          git add -f BETA/plugin.video.hlemistkino-0.6.0.zip
-          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'HK beta 0.6.0 – ověřený ZIP'
+          echo '3557f057338bb0201f91898f981981f57e82c2dacb37becab60ae03a43925a6c  BETA/plugin.video.hlemistkino-0.6.0.1.zip' | sha256sum -c -
+          git add -f BETA/plugin.video.hlemistkino-0.6.0.1.zip
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'HK beta 0.6.0.1 – ověřený ZIP'
           git push origin HEAD:refs/heads/beta

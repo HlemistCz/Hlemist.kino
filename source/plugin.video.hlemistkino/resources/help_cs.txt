@@ -1,4 +1,4 @@
-HLEMIST.KINO 0.6.0 – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.6.0.1 (Beta 2) – RYCHLÝ NÁVOD
 
 V nabídce Stažené filmy a seriály / Offline zvol Exportovat do knihovny Kodi. HK vytvoří odkazy STRM a popisy NFO dostupných videí bez kopírování videí.
 
