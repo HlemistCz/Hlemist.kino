@@ -1350,6 +1350,17 @@ def _remember_language_news(params, items, path=None, current=None):
             if old and (old.get("verified") or not confirmed):
                 continue
             safe = {k: params[k] for k in ("section", "q", "title", "original_title", "name", "tmdb_id", "year", "strict", "show_tmdb_id", "show_name", "search_name", "show_year", "season", "episode", "episode_title", "region", "absolute_episode", "next_season", "next_episode", "next_q", "next_name", "poster", "plot") if k in params}
+            # A malformed optional route must not abort an otherwise successful search.
+            if (not isinstance(safe.get("q"), str) or not safe["q"].strip()
+                    or any(type(v) not in (str, int, float, bool)
+                           or isinstance(v, str) and "\x00" in v for v in safe.values())):
+                continue
+            try:
+                for value in safe.values():
+                    if isinstance(value, str):
+                        value.encode("utf-8")
+            except UnicodeError:
+                continue
             data[key] = {"first": old.get("first", now), "verified": confirmed, "lang": lang, "params": safe}
             changed = True
     if changed and (current is None or current()):
@@ -1359,7 +1370,7 @@ def _remember_language_news(params, items, path=None, current=None):
                 json.dump(data, f, ensure_ascii=False)
             if current is None or current():
                 os.replace(tmp, path)
-        except OSError:
+        except (OSError, ValueError, RecursionError):
             pass
         finally:
             try:
@@ -1377,7 +1388,7 @@ def load_language_scan_state(path=None):
         return {k:v for k,v in state.items() if
                 (k in ("movies","series") and type(v) is int and 0 <= v < 2**31) or
                 (state.get("scoped") == 1 and k.endswith(("_last","_success")) and type(v) in (float,int) and 0 <= v <= time.time()+300)}
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return {}
 
 
