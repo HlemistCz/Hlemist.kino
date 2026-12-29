@@ -1,0 +1,55 @@
+name: Verify and release HK 0.6.1.16
+on:
+  push:
+    branches: [main]
+    paths: ['docs/plugin.video.hlemistkino-0.6.1.16.zip', '.github/workflows/release-06116.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    if: github.event.head_commit.message == 'HK 0.6.1.16 - verified stable catalog'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /docs/plugin.video.hlemistkino-0.6.1.16.zip
+            /docs/plugin.video.hlemistkino/plugin.video.hlemistkino-0.6.1.16.zip
+            /docs/plugin.video.hlemistkino-0.5.2.27.zip
+            /docs/SHA256-0.6.1.16.txt
+            /docs/addons.xml
+            /docs/addons.xml.md5
+            /docs/checksum.txt
+            /docs-dev/RELEASE-06116.md
+            /source/plugin.video.hlemistkino/
+          sparse-checkout-cone-mode: false
+      - name: Verify published catalog and original tested ZIP
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, zipfile, xml.etree.ElementTree as ET
+          root=Path('docs')
+          name='plugin.video.hlemistkino-0.6.1.16.zip'
+          raw=(root/name).read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='40517e734ddd1270ec8176d022517566831625df305033029cdacc7dfef5c468'
+          assert (root/'plugin.video.hlemistkino'/name).read_bytes()==raw
+          assert (root/'plugin.video.hlemistkino-0.5.2.27.zip').is_file()
+          catalog=(root/'addons.xml').read_bytes()
+          assert hashlib.sha256(catalog).hexdigest()==(root/'checksum.txt').read_text().strip()
+          assert hashlib.md5(catalog).hexdigest()==(root/'addons.xml.md5').read_text().strip()
+          addons=ET.fromstring(catalog)
+          assert [(a.get('id'),a.get('version')) for a in addons]==[('plugin.video.hlemistkino','0.6.1.16'),('repository.hlemistkino','0.1.1')]
+          assert addons[1].find('.//datadir').text=='https://hlemistcz.github.io/Hlemist.kino/'
+          with zipfile.ZipFile(root/name) as z:
+              assert z.testzip() is None
+              node=ET.fromstring(z.read('plugin.video.hlemistkino/addon.xml'))
+              assert ET.tostring(node)==ET.tostring(addons[0])
+              for member in z.namelist():
+                  if not member.endswith('/'):
+                      assert (Path('source')/member).read_bytes()==z.read(member),member
+          PY
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.6.1.16 --target "$GITHUB_SHA" --title "Hlemist.kino 0.6.1.16" --notes-file docs-dev/RELEASE-06116.md --latest docs/plugin.video.hlemistkino-0.6.1.16.zip docs/SHA256-0.6.1.16.txt

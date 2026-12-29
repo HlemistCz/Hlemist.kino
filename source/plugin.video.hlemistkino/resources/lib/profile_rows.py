@@ -2,11 +2,13 @@
 import json
 import math
 import os
+import re
+import stat
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 
-from .news_lock import locked
+from .news_lock import locked, LockBusy
 
 _PAIR = ('progress.json', 'completed.json')
 _JOURNAL = '.hk-completion.json'
@@ -20,18 +22,32 @@ def _pair_paths(path):
 
 
 @contextmanager
-def _exclusive(path):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    pair = _pair_paths(path)
-    lock_path = pair[0] + '.completion' if pair else path
-    for attempt in range(51):
-        with locked(lock_path + '.rows') as acquired:
+def _wait_lock(path, deadline):
+    while True:
+        with locked(path) as acquired:
             if acquired:
                 yield
                 return
-        if attempt < 50:
-            time.sleep(.02)
-    raise OSError('Seznam je zaneprázdněný. Zkus akci znovu.')
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise LockBusy('Seznam je zaneprázdněný. Zkus akci znovu.')
+        time.sleep(min(.003, remaining))
+
+
+@contextmanager
+def _exclusive(path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    pair = _pair_paths(path)
+    primary = (pair[0] + '.completion' if pair else path) + '.rows'
+    # Reserve the next turn while waiting for the current writer. Release
+    # the turn lock before doing I/O so a burst writer cannot immediately
+    # reclaim the primary ahead of the process that reserved it.
+    deadline = time.monotonic() + 4.0
+    with ExitStack() as held:
+        with _wait_lock(primary + '.turn', deadline):
+            held.enter_context(_wait_lock(primary, deadline))
+        _prune_interrupted_history(path)
+        yield
 
 
 def _finite_number(token):
@@ -71,10 +87,54 @@ def _sync_dir(path):
         os.close(fd)
 
 
+def _history_stage_prefix(path):
+    name = os.path.basename(path)
+    for private in ('history.json', 'watched.json'):
+        if name in (private, private + '.good', private + '.before-sqlite-v1'):
+            return '.hk-list-' + name + '-'
+    return '.hk-list-'
+
+
+def _prune_interrupted_history(path):
+    # Called only under this list's exclusive lock. Old generic temporary
+    # files cannot be safely attributed to a specific list; leave those alone.
+    name = os.path.basename(path)
+    if name not in ('history.json', 'watched.json'):
+        return
+    folder = os.path.dirname(path)
+    prefixes = (_history_stage_prefix(path), _history_stage_prefix(path + '.good'),
+                _history_stage_prefix(path + '.before-sqlite-v1'), '.hk-snapshot-' + name + '-')
+    pattern = re.compile('(?:' + '|'.join(map(re.escape, prefixes)) + ')[a-z0-9_]{8}')
+    try:
+        with os.scandir(folder) as entries:
+            candidates = [e.path for e in entries if pattern.fullmatch(e.name)]
+        if not candidates:
+            return
+        # An absent primary means no committed data. A damaged primary may
+        # still need manual recovery, so preserve any staging files then.
+        try:
+            _read(path)
+        except FileNotFoundError:
+            pass
+        removed = False
+        for candidate in candidates:
+            try:
+                info = os.lstat(candidate)
+                if stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+                    os.unlink(candidate)
+                    removed = True
+            except FileNotFoundError:
+                pass
+        if removed:
+            _sync_dir(path)
+    except (OSError, ValueError, RecursionError):
+        return
+
+
 def _write(path, rows):
     if not _valid(rows):
         raise ValueError('Neplatný seznam.')
-    fd, temp = tempfile.mkstemp(prefix='.hk-list-', dir=os.path.dirname(path))
+    fd, temp = tempfile.mkstemp(prefix=_history_stage_prefix(path), dir=os.path.dirname(path))
     try:
         with os.fdopen(fd, 'w', encoding='utf-8') as stream:
             json.dump(rows, stream, ensure_ascii=False, allow_nan=False)
@@ -121,7 +181,37 @@ def _mirror(path, rows):
         pass
 
 
+def _prune_history(path, rows):
+    # Retain only migration entries still present after a deletion, including
+    # changes made by an older release. Never add new searches to the snapshot.
+    if os.path.basename(path) not in ("history.json","watched.json"):
+        return
+    target = path + ".before-sqlite-v1"
+    if not os.path.lexists(target):
+        return
+    # The migration copy is secondary. Its contents cannot be used to
+    # reconstruct the current history, nor may it block the primary list.
+    try:
+        if os.path.islink(target) or not os.path.isfile(target):
+            return
+        try:
+            old = _read(target)
+        except (ValueError, RecursionError):
+            # A malformed copy cannot be pruned reliably. Keep no private
+            # fragments and never copy newer searches into the old snapshot.
+            _write(target, [])
+            return
+        kept = [entry for entry in old if entry in rows]
+        if kept != old:
+            _write(target, kept)
+    except (OSError, ValueError, RecursionError) as exc:
+        # Retry pruning on the next access, even on the SQLite fast path.
+        import logging
+        logging.getLogger(__name__).warning("HK history snapshot unavailable: %s", type(exc).__name__)
+
+
 def _set(path, rows):
+    _prune_history(path, rows)
     _write(path, rows)
     _mirror(path, rows)
 
@@ -185,6 +275,44 @@ def _journal(path):
     return journal, pair, rec
 
 
+def _database(records):
+    # A missing SQLite module, full disk or incompatible schema must not
+    # invalidate a committed JSON change. Retry on next access.
+    try:
+        from . import profile_db
+        if all(os.path.basename(p) in profile_db.FILES for p, _ in records):
+            return profile_db.sync_lists(records, _sync_dir)
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning("HK profile SQLite fallback: %s", type(exc).__name__)
+    return [rows if rows is not None else [] for _, rows in records]
+
+
+def _snapshot(path):
+    try:
+        os.lstat(path)
+    except FileNotFoundError:
+        _prune_history(path, [])
+        return None
+    rows = _current(path, refresh=True)
+    _prune_history(path, rows)
+    return rows
+
+
+def _profile_list(path):
+    if _anchored(path):
+        try:
+            from .profile_db import read_matching
+            rows = read_matching(path, _finite_number)
+            if _valid(rows):
+                _prune_history(path, rows)
+                return rows
+        except Exception:
+            # Slow path validates JSON and retries the import.
+            pass
+    return _database([(path, _snapshot(path))])[0]
+
+
 def _recover(path):
     """Materialize committed transaction, or return its logical state if blocked."""
     pending = _journal(path)
@@ -196,6 +324,7 @@ def _recover(path):
         # completed. The durable journal is authoritative in the intermediate state.
         for p, k in zip(pair, ('progress', 'completed')):
             _set(p, rec[k])
+        _database(list(zip(pair, (rec["progress"], rec["completed"]))))
         os.unlink(journal)
         _sync_dir(journal)
         return None
@@ -209,7 +338,7 @@ def read(path):
         pending = _recover(path)
         if pending is not None:
             return pending['progress' if os.path.basename(path) == _PAIR[0] else 'completed']
-        return _current(path, refresh=True)
+        return _profile_list(path)
 
 
 def edit(path, change, limit=None):
@@ -218,13 +347,14 @@ def edit(path, change, limit=None):
     with _exclusive(path):
         if _recover(path) is not None:
             raise OSError('Dokončení zatím nelze uložit. Zkus akci znovu.')
-        rows = _current(path)
+        rows = _profile_list(path)
         updated = change(rows)
         if updated is None:
             return False
         if limit is not None:
             updated = updated[:limit]
         _set(path, updated)
+        _database([(path, updated)])
         return True
 
 
@@ -237,7 +367,7 @@ def complete(progress_path, original, entry, same_item, limit=150):
     with _exclusive(progress_path):
         if _recover(progress_path) is not None:
             raise OSError('Předchozí dokončení zatím nelze uložit.')
-        progress, completed = (_current(p) for p in pair)
+        progress, completed = _database([(p, _snapshot(p)) for p in pair])
         if original not in progress:
             return False
         rec = {'schema': 1, 'old_progress': progress, 'old_completed': completed,

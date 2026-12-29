@@ -11,7 +11,7 @@ permissions:
   contents: write
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' && github.event.head_commit.message != 'HK 0.5.2.25 - overeny verejny katalog'
+    if: github.ref == 'refs/heads/main' && github.event.head_commit.message != 'HK 0.5.2.25 - overeny verejny katalog' && github.event.head_commit.message != 'HK 0.6.1.16 - verified stable catalog'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

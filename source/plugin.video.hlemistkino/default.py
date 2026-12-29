@@ -45,8 +45,8 @@ BASE = sys.argv[0]
 ACTIVE_PROFILE = profiles.MAIN
 
 SECTIONS = {
-    "movies": {"label": "Filmy", "icon": "🎬", "genres": ["Akční", "Komedie", "Drama", "Horor", "Krimi", "Sci-fi", "Romantické", "Thriller", "Dokumentární", "České", "Slovenské", "Kids"]},
-    "series": {"label": "Seriály", "icon": "📺", "genres": ["Akční", "Komedie", "Drama", "Krimi", "Sci-fi", "Horor", "České", "Slovenské", "Kids"]},
+    "movies": {"label": "Filmy", "icon": "🎬", "genres": ["Akční", "Komedie", "Drama", "Horor", "Krimi", "Sci-fi", "Fantasy", "Romantické", "Thriller", "Dokumentární", "České", "Slovenské", "Kids"]},
+    "series": {"label": "Seriály", "icon": "📺", "genres": ["Akční", "Komedie", "Drama", "Krimi", "Sci-fi a fantasy", "Horor", "České", "Slovenské", "Kids"]},
     "music": {"label": "Hudba", "icon": "🎵", "genres": ["Pop", "Rock", "Rap", "Hip-hop", "Elektronická", "Klasická", "Česká", "Slovenská", "Alba", "Koncerty"]},
 }
 
@@ -866,6 +866,8 @@ def viewing_label(label, state):
 
 def search_menu(section):
     add_folder("Nové vyhledávání", action="search_prompt", section=section)
+    if section in ("movies", "series"):
+        add_folder("Pokročilý filtr katalogu", action="filter_prompt", section=section)
     show_history(section)
     add_folder("Vymazat historii hledání", action="clear_search_history", section=section)
 
@@ -880,25 +882,31 @@ def show_history(section):
             add_folder(i.get("name") or i["q"], **route)
 
 
-def filter_prompt(section):
-    genres = ["Všechny žánry"] + [g for g in SECTIONS[section]["genres"]]
-    g = xbmcgui.Dialog().select("Žánr", genres)
-    if g < 0:
-        return
-    genre = "" if g == 0 else genres[g]
-    year = xbmcgui.Dialog().numeric(0, "Rok (nechte prázdné pro všechny)", "")
-    year = year.strip() if year and year.strip().isdigit() and len(year.strip()) == 4 else ""
-    sorts = [("popular", "Nejpopulárnější"), ("rating", "Nejlépe hodnocené"), ("newest", "Nejnovější")]
-    s = xbmcgui.Dialog().select("Řadit podle", [x[1] for x in sorts])
-    if s < 0:
-        return
-    xbmc.executebuiltin("Container.Update(%s)" % url_for(action="catalog_notice", section=section, period="filter", genre=genre, year=year, sort=sorts[s][0]))
+def _advanced_preset(scope, section):
+    if scope in ("catalog", "files") and section in ("movies", "series"):
+        return _personal_path("filter-%s-%s.json" % (scope, section))
+    return None
 
 
-def show_new_genres(section):
+def filter_prompt(section, params=None):
+    from resources.lib import advanced_filter as af
+    if section not in ("movies", "series"):
+        return
+    params = params or {}
+    fields = af.catalog_fields(SECTIONS[section]["genres"])
+    result = af.edit(xbmcgui.Dialog(), fields, params, "Pokročilý filtr · " + SECTIONS[section]["label"],
+                     _advanced_preset("catalog", section))
+    if result is None:
+        return
+    target = url_for(action="catalog_notice", section=section, period="filter", **result)
+    xbmc.executebuiltin("Container.Update(%s%s)" % (target, ",replace" if params.get("from_filter")=="1" else ""))
+
+
+def show_new_genres(section, news_filter=False):
     for genre in SECTIONS[section]["genres"]:
         if genre != "Kids":
-            add_folder(genre, action="catalog_notice", section=section, period="month", genre=genre)
+            add_folder(genre, action="catalog_notice", section=section, period="month", genre=genre,
+                       **({"news_filter": "1"} if news_filter else {}))
 
 
 def _mylist_path():
@@ -988,7 +996,6 @@ def check_sources():
 def featured_menu():
     """Menu requested by the user, excluding TV guide and live TV."""
     add_folder("Seriály", action="section", section="series")
-    add_folder("Pro tebe – podle toho, co sleduješ", action="featured", mode="for_you", section="movies")
     add_folder("Vánoční filmy – české a slovenské", action="featured", mode="christmas_cz", section="movies")
     add_folder("Vánoční filmy – zahraniční", action="featured", mode="christmas_foreign", section="movies")
     add_folder("Top 10 týdne – filmy", action="featured", mode="weekly_movies", section="movies")
@@ -1000,7 +1007,7 @@ def featured_menu():
     add_folder("Slovenské seriály", action="featured", mode="sk_series", section="series")
     add_folder("Nejlepší české a slovenské filmy (ČSFD)", action="featured", mode="best_cz_movies", section="movies", sort_csfd="1")
     add_folder("Nejlepší české a slovenské seriály (ČSFD)", action="featured", mode="best_cz_series", section="series", sort_csfd="1")
-    add_folder("České divadlo a Cimrman", action="featured", mode="cimrman", section="movies")
+    add_folder("České divadlo", action="theatre")
 
 
 def christmas_menu():
@@ -1009,12 +1016,133 @@ def christmas_menu():
     add_folder("Vánoční filmy – zahraniční", action="era_menu", mode="christmas_foreign", section="movies")
 
 
+def _news_path(viewer):
+    return os.path.join(profiles.directory(_profile_root(), viewer), "news-cache-v1.sqlite")
+
+
+def _news_settings():
+    return {k: ADDON.getSetting(k) for k in (
+        "fastshare_enabled","webshare_enabled","hellspy_enabled","fastshare_user",
+        "fastshare_pass","webshare_user","webshare_pass","webshare_token")}
+
+
+def _movie_cache(params, settings, rows, errors, background=False, scan=False, viewer=None, started=None):
+    try:
+        from resources.lib.news_db import reconcile, identity, availability
+        key = identity(params)
+        if not key:
+            return rows
+        path = _news_path(viewer or (profiles.active(_profile_root()) if background else ACTIVE_PROFILE))
+        if scan or params.get("discovery") == "1":
+            availability(path,settings,params["section"],params,rows,errors,started)
+        return reconcile(path,key,settings,rows,errors,started)
+    except Exception as exc:
+        xbmc.log("HK news cache unavailable: " + type(exc).__name__, xbmc.LOGWARNING)
+        return rows
+
+
+def available_news(section, refresh=False, news_filter=False):
+    if news_filter:
+        news_filter_header(section, "Nalezené zdroje za 24 hodin")
+    if refresh:
+        scan_language_news(section)
+    add_folder("Prověřit další tituly", action="available_news", section=section, refresh="1",
+               **({"news_filter": "1"} if news_filter else {}))
+    try:
+        from resources.lib.news_db import availability
+        hits = availability(_news_path(ACTIVE_PROFILE),_news_settings(),section)
+    except Exception:
+        add_info("Přehled zdrojů nelze načíst", "Zkus otevřít celý katalog.")
+    else:
+        if not hits:
+            add_info("Zatím žádný nález za 24 hodin", "Zkontroluj zapnuté zdroje a zvol Prověřit další tituly.")
+        for hit in hits:
+            p = hit["params"]
+            groups = {}
+            for source, stamp in hit["stamps"].items():
+                when = time.strftime("%d.%m. %H:%M",time.localtime(stamp))
+                groups.setdefault(when, []).append(source)
+            details = [", ".join(names) + " · " + when for when, names in groups.items()]
+            label = (p.get("name") or p["q"]) + " · " + " · ".join(details)
+            add_folder(label,action="search",files="1",discovery="1",**p)
+    add_folder("Celý katalog za poslední měsíc",action="catalog_notice",section=section,period="month",
+               **({"news_filter": "1"} if news_filter else {}))
+
+
+def recheck_news(section, cancelled):
+    from resources.lib.news_db import availability
+    root = _profile_root()
+    viewer = profiles.active(root)
+    # Providers may replace a token in their working settings. Keep the
+    # original owner separate throughout both the SQL and JSON writes.
+    initial = dict(_news_settings())
+    settings = initial.copy()
+
+    def stale():
+        return cancelled() or profiles.active(root) != viewer or _news_settings() != initial
+
+    hits = availability(_news_path(viewer), initial, section)
+    due = sorted((h for h in hits if time.time()-h["stamp"] >= 6*3600),key=lambda h:h["stamp"])
+    if not due:
+        return
+    # Rotate through stale hits even if the oldest provider remains offline.
+    start = (int(time.time()//900)*2) % len(due)
+    for hit in (due[start:]+due[:start])[:2]:
+        if stale():
+            return
+        p = hit["params"]
+        if section == "movies":
+            opts = dict(strict_titles=[p.get("title") or p["q"],p.get("original_title") or p["q"]],
+                        strict_year=p.get("year",""))
+        else:
+            opts = dict(series_titles=[p.get("show_name"),p.get("search_name")],
+                        episode_title=p.get("episode_title",""),absolute_episode=p.get("absolute_episode",0),
+                        region=p.get("region",""))
+        started = time.time()
+        rows, errors, _ = search_all(p["q"],settings,**opts)
+        if stale():
+            return
+        _movie_cache(p,initial,rows,errors,True,True,viewer,started)
+        if rows and not stale():
+            remember_language_news(p,rows,(viewer,initial))
+
+
+def _news_files(section, period="", lang=""):
+    # Reuse the initial provider response instead of querying again on folder entry.
+    return "1" if section == "movies" and (lang or period in ("week", "month", "genre")) else "0"
+
+
+def news_filter_header(section, label):
+    add_folder("Filtr: " + label, action="news_menu", section=section, filters="1")
+
+
 def news_menu(section):
+    """The seven original news categories are now the filter chooser."""
+    add_folder("Nalezené zdroje za 24 hodin", action="available_news", section=section, news_filter="1")
     for label, lang in (("Novinky s českým dabingem", "cz_audio"), ("Novinky se slovenským dabingem", "sk_audio"), ("Novinky s českými titulky", "cz_sub")):
-        add_folder(label, action="language_news", section=section, lang=lang)
-    add_folder("Poslední týden", action="catalog_notice", section=section, period="week")
-    add_folder("Poslední měsíc", action="catalog_notice", section=section, period="month")
-    add_folder("Novinky podle žánru", action="newgenres", section=section)
+        add_folder(label, action="language_news", section=section, lang=lang, news_filter="1")
+    add_folder("Poslední týden", action="catalog_notice", section=section, period="week", news_filter="1")
+    add_folder("Poslední měsíc", action="catalog_notice", section=section, period="month", news_filter="1")
+    add_folder("Novinky podle žánru", action="newgenres", section=section, news_filter="1")
+
+
+def news_catalog(params):
+    """Render the filter before the catalogue; preserve it on pagination."""
+    section = params.get("section", "movies")
+    period = params.get("period", "month")
+    if section not in ("movies", "series") or period not in ("week", "month"):
+        return False
+    genre = params.get("genre", "")
+    label = ("Poslední týden" if period == "week" else "Poslední měsíc")
+    if genre:
+        label += " · " + genre
+    news_filter_header(section, label)
+    query = dict(params, action="catalog_notice", section=section, period=period, news_filter="1")
+    query.pop("filters", None)
+    if show_catalog(query) is False:
+        # Keep the filter usable even when the catalogue provider is unavailable.
+        add_info("Novinky se nepodařilo načíst", "Zkus jiný filtr nebo později obnov seznam.")
+    return True
 
 
 def section_menu(section):
@@ -1023,8 +1151,9 @@ def section_menu(section):
         add_folder("Podle žánru a typu", action="genres", section="music")
         return
     movie = section == "movies"
-    add_folder("Anime", action="catalog_notice", section=section, period="anime")
     add_folder("Hledat film" if movie else "Hledat seriál", action="search_menu", section=section)
+    add_folder("Pokračovat ve sledování", action="continue", section=section)
+    add_folder("Můj seznam", action="mylist", section=section)
     add_folder("Novinky", action="news_menu", section=section)
     add_folder("Top 10 týdne", action="featured", mode="weekly_movies" if movie else "weekly_series", section=section)
     add_folder("Top 30 měsíce (odhad)", action="featured", mode="monthly_movies" if movie else "monthly_series", section=section)
@@ -1035,9 +1164,13 @@ def section_menu(section):
         add_folder("Vánoční filmy", action="christmas_menu")
     else:
         add_folder("Reality show", action="reality_menu", section="series")
+    add_folder("A–Z · moje knihovna Kodi", action="az", section=section)
     add_folder("Podle žánru", action="genres", section=section)
-    add_folder("Seřadit a filtrovat výsledky", action="filter_prompt", section=section)
+    add_folder("Pokročilý filtr katalogu", action="filter_prompt", section=section)
     add_folder("Stažené filmy" if movie else "Stažené seriály", action="offline_list", kind=section)
+    add_folder("Nedávno spuštěné", action="watched", section=section)
+    add_folder("Nedávno hledané", action="history", section=section)
+    add_folder("Zhlédnuté filmy" if movie else "Zhlédnuté seriály a epizody", action="completed", section=section)
 
 
 def era_menu(mode, section="movies"):
@@ -1169,39 +1302,77 @@ def diagnostics_menu():
     xbmcplugin.addDirectoryItem(HANDLE, url_for(action="check_sources"), li, False)
 
 
-def language_news_path():
-    return _shared_path("language_news.json")
+def language_news_path(owner=None):
+    root = _profile_root()
+    viewer, settings = owner if owner is not None else (profiles.active(root), None)
+    if not isinstance(viewer, str):
+        return _shared_path("language_news.json")
+    from resources.lib.news_db import scopes
+    import hashlib
+    folder = profiles.directory(root, viewer)
+    scope = hashlib.sha256(json.dumps(list(scopes(_news_settings() if settings is None else settings))).encode()).hexdigest()
+    return os.path.join(folder, "language-news-" + scope + ".json")
 
 
-def load_language_news():
+def load_language_news(path=None):
+    # This legacy cache feeds Kodi URLs too. Validate every stored route rather
+    # than letting a malformed value abort the entire listing.
+    def valid(row):
+        if not isinstance(row, dict):
+            return False
+        params = row.get("params")
+        if (not isinstance(params, dict) or {"action", "label"}.intersection(params)
+                or not isinstance(params.get("q"), str) or not params["q"].strip()
+                or type(row.get("first")) not in (float, int)
+                or not 0 < row["first"] <= time.time()+300):
+            return False
+        for key, value in params.items():
+            if not isinstance(key, str) or type(value) not in (str, int, float, bool):
+                return False
+            try:
+                key.encode("utf-8")
+                str(value).encode("utf-8")
+            except UnicodeError:
+                return False
+            if "\x00" in key or isinstance(value, str) and "\x00" in value:
+                return False
+        return True
+
     try:
-        with open(language_news_path(), encoding="utf-8") as f:
+        with open(path or language_news_path(), encoding="utf-8") as f:
             data = json.load(f)
         if not isinstance(data, dict):
             return {}
-        return {k:r for k,r in data.items() if isinstance(r, dict)
-                and isinstance(r.get("params"), dict)
-                and not {"action", "label"}.intersection(r["params"])
-                and isinstance(r["params"].get("q"), str)
-                and type(r.get("first")) in (float,int) and 0 < r["first"] <= time.time()+300}
-    except (OSError, ValueError):
+        return {k:r for k,r in data.items() if valid(r)}
+    except (OSError, ValueError, RecursionError):
         return {}
 
 
-def remember_language_news(params, items):
+def remember_language_news(params, items, owner):
     from resources.lib.news_lock import locked
-    with locked(language_news_path() + ".write.lock") as acquired:
-        if acquired:
-            _remember_language_news(params, items)
+    viewer, initial = owner
+    if viewer is None:
+        viewer = ACTIVE_PROFILE
+
+    def current():
+        return profiles.active(_profile_root()) == viewer and _news_settings() == initial
+
+    if not current():
+        return
+    path = language_news_path((viewer, initial))
+    with locked(path + ".write.lock") as acquired:
+        if acquired and current():
+            _remember_language_news(params, items, path, current)
 
 
-def _remember_language_news(params, items):
+def _remember_language_news(params, items, path=None, current=None):
     # Only identified catalogue films or episodes; never arbitrary search results.
     section = params.get("section")
     if not ((section == "movies" and params.get("strict") == "1" and params.get("tmdb_id")) or
             (section == "series" and params.get("show_tmdb_id") and params.get("episode"))):
         return
-    data = load_language_news()
+    data = load_language_news(path) if path is not None else load_language_news()
+    path = path or language_news_path()
     now = time.time()
     changed = False
     for item in items:
@@ -1219,27 +1390,45 @@ def _remember_language_news(params, items):
             if old and (old.get("verified") or not confirmed):
                 continue
             safe = {k: params[k] for k in ("section", "q", "title", "original_title", "name", "tmdb_id", "year", "strict", "show_tmdb_id", "show_name", "search_name", "show_year", "season", "episode", "episode_title", "region", "absolute_episode", "next_season", "next_episode", "next_q", "next_name", "poster", "plot") if k in params}
+            # A malformed optional route must not abort an otherwise successful search.
+            if (not isinstance(safe.get("q"), str) or not safe["q"].strip()
+                    or any(type(v) not in (str, int, float, bool)
+                           or isinstance(v, str) and "\x00" in v for v in safe.values())):
+                continue
+            try:
+                for value in safe.values():
+                    if isinstance(value, str):
+                        value.encode("utf-8")
+            except UnicodeError:
+                continue
             data[key] = {"first": old.get("first", now), "verified": confirmed, "lang": lang, "params": safe}
             changed = True
-    if changed:
+    if changed and (current is None or current()):
+        tmp = path + ".tmp"
         try:
-            with open(language_news_path() + ".tmp", "w", encoding="utf-8") as f:
+            with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False)
-            os.replace(language_news_path() + ".tmp", language_news_path())
-        except OSError:
+            if current is None or current():
+                os.replace(tmp, path)
+        except (OSError, ValueError, RecursionError):
             pass
+        finally:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
 
 
-def load_language_scan_state():
+def load_language_scan_state(path=None):
     try:
-        with open(language_news_path() + ".scan", encoding="utf-8") as f:
+        with open(path or language_news_path() + ".scan", encoding="utf-8") as f:
             state = json.load(f)
         if not isinstance(state, dict):
             return {}
         return {k:v for k,v in state.items() if
                 (k in ("movies","series") and type(v) is int and 0 <= v < 2**31) or
-                (k.endswith(("_last","_success")) and type(v) in (float,int) and 0 <= v <= time.time()+300)}
-    except (OSError, ValueError):
+                (state.get("scoped") == 1 and k.endswith(("_last","_success")) and type(v) in (float,int) and 0 <= v <= time.time()+300)}
+    except (OSError, ValueError, RecursionError):
         return {}
 
 
@@ -1251,21 +1440,31 @@ def language_scan_due(section, now=None):
 
 def scan_language_news(section, background=False, cancelled=None):
     from resources.lib.news_lock import locked
-    with locked(language_news_path() + ".scan.lock") as acquired:
-        if not acquired:
+    viewer = profiles.active(_profile_root()) if background else ACTIVE_PROFILE
+    owner = (viewer, dict(_news_settings()))
+    path = language_news_path(owner)
+
+    def stale():
+        return ((cancelled and cancelled()) or profiles.active(_profile_root()) != viewer
+                or _news_settings() != owner[1])
+
+    with locked(path + ".scan.lock") as acquired:
+        if not acquired or stale():
             return 0, 0
-        return _scan_language_news(section, background, cancelled)
+        return _scan_language_news(section, background, stale, owner)
 
 
-def _scan_language_news(section, background=False, cancelled=None):
+def _scan_language_news(section, background=False, cancelled=None, owner=None):
     """Bounded, cancellable catalogue scan; no downloads or playback."""
-    settings = {k: ADDON.getSetting(k) for k in (
+    settings = owner[1].copy() if owner else {k: ADDON.getSetting(k) for k in (
         "fastshare_enabled", "webshare_enabled", "hellspy_enabled",
         "fastshare_user", "fastshare_pass", "webshare_user", "webshare_pass", "webshare_token")}
+    original_token = settings.get("webshare_token", "")
     enabled = sum(settings.get(k) == "true" for k in (
         "fastshare_enabled", "webshare_enabled", "hellspy_enabled"))
-    path = language_news_path() + ".scan"
-    state = load_language_scan_state()
+    path = (language_news_path(owner) if owner else language_news_path()) + ".scan"
+    state = load_language_scan_state(path) if owner else load_language_scan_state()
+    scan_viewer = owner[0] if owner else None
     cursor = int(state.get(section, 0))
     # Alternate recent releases and popular older titles; rotate through pages.
     period = "month" if cursor % 2 == 0 else "filter"
@@ -1279,6 +1478,9 @@ def _scan_language_news(section, background=False, cancelled=None):
         def close(self):
             pass
     dialog = SilentProgress() if background else xbmcgui.DialogProgress()
+
+    def stopped():
+        return dialog.iscanceled() or (not background and cancelled and cancelled())
     if not background:
         dialog.create("Jazykové novinky", "Načítám kandidáty z TMDb…")
     errors = 0
@@ -1294,8 +1496,8 @@ def _scan_language_news(section, background=False, cancelled=None):
         if getattr(candidates, "notice", "") or (not candidates and page == 1):
             return 0, 1
         for i, item in enumerate(batch):
-            if dialog.iscanceled():
-                break
+            if stopped():
+                return completed, errors
             name = item.get("name", "")
             original = item.get("original_name") or name
             year = item.get("year", "")
@@ -1304,6 +1506,7 @@ def _scan_language_news(section, background=False, cancelled=None):
                 continue
             dialog.update(int(100*i/max(1,len(batch))), name)
             try:
+                started = time.time()
                 if section == "movies":
                     params = dict(section=section, q=name + (" " + year if year else ""), name=name, title=name, original_title=original, tmdb_id=ident, year=year, strict="1", poster=item.get("poster", ""), plot=item.get("plot", ""))
                     rows, errs, _ = search_all(params["q"], settings, strict_titles=[name, original], strict_year=year)
@@ -1324,17 +1527,23 @@ def _scan_language_news(section, background=False, cancelled=None):
                     rows, errs, _ = search_all(params["q"], settings, series_titles=[name,original],
                         episode_title=params["episode_title"], absolute_episode=params["absolute_episode"],
                         region=params["region"])
+                if stopped():
+                    return completed, errors
+                if owner:
+                    _movie_cache(params, owner[1], rows, errs, background, True, scan_viewer, started)
                 errors += len(errs)
                 if len(errs) >= enabled:
                     continue
                 cache = load_probe_cache()
                 for row in rows:
                     row["verified"] = cache.get(_probe_cache_key(row.get("url", ""))) or cache.get(row.get("name", ""))
-                remember_language_news(params, rows)
+                if stopped():
+                    return completed, errors
+                remember_language_news(params, rows, owner)
                 completed += 1
             except Exception:
                 errors += 1
-        if not dialog.iscanceled():
+        if not stopped():
             if completed or not errors:
                 # At least one successful query (including an empty response)
                 # advances the rotation even if another provider failed.
@@ -1345,6 +1554,7 @@ def _scan_language_news(section, background=False, cancelled=None):
             else:
                 # Retry failed batches, but avoid repeated requests on every menu entry.
                 state[section + "_last"] = time.time() - 5 * 3600
+            state["scoped"] = 1
             with open(path + ".tmp", "w", encoding="utf-8") as f:
                 json.dump(state, f)
             os.replace(path + ".tmp", path)
@@ -1353,13 +1563,17 @@ def _scan_language_news(section, background=False, cancelled=None):
     finally:
         dialog.close()
         token = settings.get("webshare_token", "")
-        if token and token != ADDON.getSetting("webshare_token"):
+        if token and token != original_token and not (cancelled and cancelled()) and original_token == ADDON.getSetting("webshare_token"):
             ADDON.setSetting("webshare_token", token)
     return completed, errors
 
 
-def show_language_news(section, lang, refresh=False):
-    add_folder("Aktualizovat jazykové novinky (další dávka)", action="language_news", section=section, lang=lang, refresh="1")
+def show_language_news(section, lang, refresh=False, news_filter=False):
+    if news_filter:
+        label = {"cz_audio": "Český dabing", "sk_audio": "Slovenský dabing", "cz_sub": "České titulky"}.get(lang, "Jazyk")
+        news_filter_header(section, label)
+    add_folder("Aktualizovat jazykové novinky (další dávka)", action="language_news", section=section, lang=lang, refresh="1",
+               **({"news_filter": "1"} if news_filter else {}))
     enabled = [src for src in ("fastshare","webshare","hellspy") if ADDON.getSetting(src+"_enabled") == "true"]
     if not enabled:
         add_info("Všechny zdroje jsou vypnuté", "Zapni alespoň jeden zdroj v nastavení.")
@@ -1379,16 +1593,20 @@ def show_language_news(section, lang, refresh=False):
         add_info("Zatím žádné potvrzené jazykové novinky", "Doplněk kontroluje postupně jen část titulů a služeb. Prázdný seznam neznamená, že dabing neexistuje. Můžete zkusit další dávku, procházet všechny nové tituly nebo hledat konkrétní film či seriál.")
     # Offer actual recent catalogue independently of the local audio discovery cache;
     # never claim a candidate is dubbed before an audio track is confirmed.
-    add_folder("Procházet novinky (dabing neověřen)", action="catalog_notice", section=section, period="month", page="1")
+    add_folder("Procházet novinky (dabing neověřen)", action="catalog_notice", section=section, period="month", page="1",
+               **({"news_filter": "1"} if news_filter else {}))
     add_folder("⌂ Návrat do menu", action="home")
     for row in sorted(rows, key=lambda r: r["first"], reverse=True):
         params = dict(row["params"])
         label = params.get("q") or params.get("name") or params.get("title") or "Video"
         params["news_lang"] = lang
+        params["files"] = _news_files(section, lang=lang)
         add_folder(label + (" [ověřeno]" if row.get("verified") else " [dle názvu]"), action="search", **params)
 
 
 def show_genres(section):
+    if section in ("movies", "series"):
+        add_folder("Anime", action="catalog_notice", section=section, period="anime")
     for genre in SECTIONS[section]["genres"]:
         add_folder(genre, action="catalog_notice", section=section, period="genre", genre=genre)
 
@@ -1467,50 +1685,23 @@ def _search_cache_path():
 
 
 def result_filter(params):
+    from resources.lib import advanced_filter as af
     try:
         with open(_search_cache_path(), encoding="utf-8") as f:
             data = json.load(f)
-    except Exception:
-        data = {"items": []}
+    except (OSError,ValueError,TypeError):
+        data = {}
     if not isinstance(data, dict) or data.get("q") != params.get("q"):
         data = {}
     items = data.get("items") or []
     items = [i for i in items if isinstance(i, dict)] if isinstance(items, list) else []
-    dlg = xbmcgui.Dialog()
-    qualities = sorted({i["quality"] for i in items if i.get("quality")}, key=lambda q: -_QRANK.get(q, 0))
-    q_opts = ["Všechny kvality"] + ["%s (%d)" % (q, sum(1 for i in items if i.get("quality") == q)) for q in qualities]
-    qi = dlg.select("Kvalita", q_opts)
-    if qi < 0:
+    preset = _advanced_preset("files", params.get("section"))
+    fields = af.file_fields(items, params, af.read_preset(preset))
+    result = af.edit(xbmcgui.Dialog(), fields, params, "Pokročilý filtr souborů",preset)
+    if result is None:
         return
-    langs = [k for k in ("czsk", "dub", "sub") if any(k in i.get("classes", []) for i in items)]
-    l_opts = ["Všechny jazyky"] + ["%s (%d)" % (_FILTER_LANG[k], sum(1 for i in items if k in i.get("classes", []))) for k in langs]
-    li = dlg.select("Jazyk", l_opts)
-    if li < 0:
-        return
-    years = sorted({str(i.get("year")) for i in items if i.get("year")}, reverse=True)
-    year_opts = ["Všechny roky"] + ["%s (%d)" % (y, sum(1 for i in items if str(i.get("year")) == y)) for y in years]
-    yi = dlg.select("Rok v názvu souboru", year_opts)
-    if yi < 0:
-        return
-    fq = qualities[qi - 1] if qi > 0 else ""
-    fl = langs[li - 1] if li > 0 else ""
-    fy = years[yi - 1] if yi > 0 else ""
-    sort_options = [
-        ("recommended", "Doporučené (CZ/SK + kvalita)"),
-        ("resolution", "Nejvyšší rozlišení"),
-        ("audio", "Nejlepší zvuk"),
-        ("smallest", "Nejmenší soubor"),
-        ("largest", "Největší soubor"),
-    ]
-    current_sort = params.get("sort", "recommended") or "recommended"
-    sort_labels = [x[1] for x in sort_options]
-    current_index = next((i for i, x in enumerate(sort_options) if x[0] == current_sort), 0)
-    si = dlg.select("Seřadit výsledky", sort_labels, preselect=current_index)
-    if si < 0:
-        return
-    sort_mode = sort_options[si][0]
-    next_params = dict(params)
-    next_params.update({"action": "search", "fq": fq, "fl": fl, "fy": fy, "sort": sort_mode})
+    next_params = dict(params, **result)
+    next_params["action"] = "search"
     xbmc.executebuiltin("Container.Update(%s,replace)" % url_for(**next_params))
 
 
@@ -1603,7 +1794,9 @@ def _sport_name_matches(name, kind, number):
 
 def episode_choices(params):
     add_info("Žádný dostupný zdroj pro tento díl" if params.get("episode") else "Žádné dostupné soubory", params.get("name") or params.get("q", ""))
-    retry = dict(params, action="search", files="1", fq="", fl="", fy="")
+    from resources.lib.advanced_filter import FIELDS
+    retry = dict(params, action="search", files="1")
+    retry.update({k: "" for k in FIELDS})
     retry.pop("news_lang", None)
     add_folder("Hledat znovu bez filtrů", **retry)
     if params.get("show_tmdb_id") and params.get("season"):
@@ -1624,11 +1817,17 @@ def movie_empty_info(total, note, hidden):
 
 
 def show_search(params):
+    import time
     play_meta = _episode_play_metadata(params)
     if params.get("section") == "series":
-        # Preserve resolved metadata through the intermediate directory,
-        # language/filter routes and temporary catalogue API failures.
+        # Preserve resolved episode metadata in the file list, filter and
+        # retry routes even when the catalogue API is temporarily unavailable.
         params = dict(params, **play_meta)
+    if params.get("section") in ("movies", "series") and not params.get("sport_kind"):
+        # The selected film/episode already identifies the directory.
+        # Mark the existing file-list route before building filter links so
+        # applying a filter never reintroduces the redundant folder.
+        params = dict(params, files="1")
     if params.get("hist") == "1":
         if params.get("section") == "series" and play_meta.get("show_tmdb_id") and play_meta.get("episode"):
             add_history(params.get("q", ""), "series", params.get("name",""), play_meta)
@@ -1643,6 +1842,9 @@ def show_search(params):
         "fastshare_enabled", "webshare_enabled", "hellspy_enabled",
         "fastshare_user", "fastshare_pass", "webshare_user", "webshare_pass", "webshare_token")}
     from resources.lib.catalogs import series_aliases
+    started = time.time()
+    initial_settings = provider_settings.copy()
+    original_token = provider_settings.get("webshare_token", "")
     items, errors, note = search_all(
         params.get("q", ""), provider_settings,
         episode_title=params.get("episode_title", ""),
@@ -1654,17 +1856,22 @@ def show_search(params):
         include_uncertain=bool(strict_titles),
         strict_year=params.get("year", ""),
     )
+    if "_movie_cache" in globals():
+        if profiles.active(_profile_root()) != ACTIVE_PROFILE or _news_settings() != initial_settings:
+            add_info("Účet nebo profil se změnil", "Otevři titul znovu.")
+            return
+        items = _movie_cache(params, initial_settings, items, errors, started=started)
     if params.get("sport_kind") in ("ufc", "oktagon") and params.get("sport_number", "").isdigit():
         items = [item for item in items if _sport_name_matches(
             item.get("name", ""), params["sport_kind"], params["sport_number"])]
-    refreshed_token = provider_settings.get("webshare_token", "")
-    if refreshed_token and refreshed_token != ADDON.getSetting("webshare_token"):
-        ADDON.setSetting("webshare_token", refreshed_token)
     hidden = 0
     if ADDON.getSetting("show_unplayable") != "true":
         playable = [i for i in items if is_playable(i)]
         hidden = len(items) - len(playable)
         items = playable
+    if params.get("theatre_play") == "1":
+        from resources.lib.providers import theatre_results
+        items = theatre_results(items, params.get("q", ""))
     cache = load_probe_cache()
     for item in items:
         c = cache.get(_probe_cache_key(item.get("url", ""))) or cache.get(item["name"])
@@ -1674,7 +1881,12 @@ def show_search(params):
         if "czsk" not in item["classes"] and ("dub" in item["classes"] or "sub" in item["classes"]):
             item["classes"].append("czsk")
             item["czsk"] = True
-    remember_language_news(params, [i for i in items if not i.get("uncertain_movie")])
+    remember_language_news(params, [i for i in items if not i.get("uncertain_movie") and not i.get("cached_at")], (None, initial_settings))
+    refreshed_token = provider_settings.get("webshare_token", "")
+    if (refreshed_token and refreshed_token != original_token
+            and profiles.active(_profile_root()) == ACTIVE_PROFILE
+            and _news_settings() == initial_settings):
+        ADDON.setSetting("webshare_token", refreshed_token)
     news_lang = params.get("news_lang", "")
     if news_lang in _NEWS_LANG:
         had_files = bool(items)
@@ -1694,6 +1906,7 @@ def show_search(params):
         atomic_json(_search_cache_path(), {"q": params.get("q", ""), "items": [{"quality": i.get("quality", ""), "classes": i["classes"], "year": _filename_year(i.get("name", ""))} for i in items]})
     except Exception:
         pass
+    from resources.lib import advanced_filter as af
     fq, fl, fy = params.get("fq", ""), params.get("fl", ""), params.get("fy", "")
     total = len(items)
     if fq:
@@ -1702,6 +1915,7 @@ def show_search(params):
         items = [i for i in items if fl in i["classes"]]
     if fy:
         items = [i for i in items if _filename_year(i.get("name", "")) == fy]
+    items = [i for i in items if af.matches_technical(i,params)]
     # Sorting only changes the order; it never starts playback automatically.
     from resources.lib.providers import size_bytes
     sort_mode = params.get("sort", "recommended") or "recommended"
@@ -1743,12 +1957,12 @@ def show_search(params):
         if sort_mode == "largest":
             return (-size, -qrank, cz_rank)
         # Recommended: Czech/Slovak availability first, then resolution, HDR and audio.
-        return (cz_rank, -qrank, -actual_pixels, -hdr_rank, -audio_rank, -size)
+        return (-item.get("stage_score", 0), cz_rank, -qrank, -actual_pixels, -hdr_rank, -audio_rank, -size)
     items = sorted(items, key=lambda item: (bool(item.get("uncertain_movie")), _sort_key(item), str(item.get("name") or "").casefold()))
     if total:
         sort_labels = {"recommended": "Doporučené", "resolution": "Nejvyšší rozlišení",
                        "audio": "Nejlepší zvuk", "smallest": "Nejmenší soubor", "largest": "Největší soubor"}
-        active = " | ".join(x for x in (_NEWS_LANG.get(news_lang, ("", "", "", ""))[3], fq, _FILTER_LANG.get(fl, ""), ("Rok " + fy) if fy else "", sort_labels.get(sort_mode, "Doporučené")) if x)
+        active = " | ".join(x for x in (_NEWS_LANG.get(news_lang, ("", "", "", ""))[3], fq, _FILTER_LANG.get(fl, ""), ("Rok " + fy) if fy else "", sort_labels.get(sort_mode, "Doporučené"), *af.tech_description(params)) if x)
         label = "Filtr výsledků: " + active
         filter_params = dict(params)
         filter_params.update({"action": "result_filter"})
@@ -1757,13 +1971,17 @@ def show_search(params):
         xbmcgui.Dialog().notification("Hlemist.kino", errors[0][:100], xbmcgui.NOTIFICATION_WARNING, 6000)
         for error in errors:
             xbmc.log("Hlemist.kino: " + error, xbmc.LOGWARNING)
-    if errors and not items and not total:
+    if params.get("theatre_play") == "1" and not items and not total and not errors:
+        add_info("Představení se nepodařilo najít", "Zkus jiný název nebo příjmení herce.")
+    elif errors and not items and not total:
         add_info("Vyhledávání není úplné", " | ".join(errors))
     elif not items and params.get("section") == "movies" and not params.get("sport_kind") and (total or news_lang not in _NEWS_LANG):
         movie_empty_info(total, note, hidden)
-        if strict_titles and not total:
-            add_folder("Hledat bez filtru názvu a roku", action="search", section="movies",
-                       files="1", q=params.get("title") or params.get("q",""), strict="0")
+    if not items and not total and strict_titles:
+        add_folder("Hledat bez filtru názvu a roku", action="search", section="movies",
+                   files="1", q=params.get("title") or params.get("q",""), strict="0")
+        if errors:
+            add_folder("Nastavení zdrojů", action="settings")
     if not items and params.get("section") == "series":
         episode_choices(params)
     if params.get("sport_kind") and not items:
@@ -1772,8 +1990,8 @@ def show_search(params):
         xbmcgui.Dialog().notification("Hlemist.kino", note, xbmcgui.NOTIFICATION_INFO, 5000)
     elif hidden:
         xbmcgui.Dialog().notification("Hlemist.kino", "Skryto %d výsledků, které nejde přehrát (bez přímého odkazu)." % hidden, xbmcgui.NOTIFICATION_INFO, 4000)
-    # Search always opens a directory first. The next level contains provider
-    # files, so movie/series search never dumps loose files into the parent view.
+    # Retain legacy grouping only for other sections (e.g. sport/music).
+    # Film/episode searches already render the source list directly.
     if items and params.get("files") != "1":
         title = params.get("title") or params.get("name") or params.get("q", "Výsledky hledání")
         label = "%s  ·  Dostupné soubory (%d)" % (title, len(items))
@@ -1789,35 +2007,50 @@ def show_search(params):
         xbmcplugin.addDirectoryItem(HANDLE, url_for(**next_params), li, True)
         xbmcplugin.setContent(HANDLE, "videos")
         return
+    from resources.lib import menu_art as stream_art
     for item in items:
         tags = item.get("tags", [])
         c = item.get("verified")
+        compact = params.get("section") in ("movies","series") and not params.get("sport_kind") and params.get("theatre_play") != "1"
         badge = ["Možná shoda"] if item.get("uncertain_movie") else []
-        if item.get("quality"):
-            badge.append(item["quality"])
+        cached_label = ""
+        if item.get("cached_at"):
+            cached_label = "Dříve nalezeno " + time.strftime("%d.%m. %H:%M", time.localtime(item["cached_at"]))
+            badge.append("Dříve" if compact else cached_label)
+        quality = stream_art.quality_badge(item.get("quality"))
+        if quality:
+            badge.append(quality)
+        elif item.get("quality"):
+            badge.append("Kvalita ?")
         release_meta = item.get("release_meta") or {}
-        # Compact filename-derived badges; detailed values remain in the plot.
-        for key in ("video_codec", "hdr", "source_type"):
-            value = release_meta.get(key)
-            if value and value not in badge:
-                badge.append(value)
         resolution = str(item.get("resolution") or "").strip()
-        if resolution and resolution.lower() not in ("x px", "0x0", "0"):
-            badge.append(resolution)
-        badge.append(language_badge(item))
+        full_language = language_badge(item)
+        if not compact:
+            for key in ("video_codec", "hdr", "source_type"):
+                value = release_meta.get(key)
+                if value and value not in badge:
+                    badge.append(value)
+            if resolution and resolution.lower() not in ("x px", "0x0", "0"):
+                badge.append(resolution)
+        badge.append(stream_art.compact_language(full_language) if compact else full_language)
         size_text = fmt_size(item.get("size"))
-        label = ("[%s] " % " | ".join(badge) if badge else "") + item["name"]
-        if size_text:
-            # Compact provider marker next to the file size: F = FastShare, W = WebShare.
-            source_names = item.get("sources") or [item.get("source", "")]
-            source_codes = []
-            for source_name in source_names:
-                normalized = str(source_name).strip().lower()
-                code = "F" if "fastshare" in normalized else ("W" if "webshare" in normalized else ("H" if "hellspy" in normalized else ""))
-                if code and code not in source_codes:
-                    source_codes.append(code)
-            source_mark = "/".join(source_codes)
-            label += "  ·  " + ((source_mark + " · ") if source_mark else "") + size_text
+        source_names = item.get("sources") or [item.get("source", "")]
+        source_codes = []
+        for source_name in source_names:
+            normalized = str(source_name).strip().lower()
+            code = "F" if "fastshare" in normalized else ("W" if "webshare" in normalized else ("H" if "hellspy" in normalized else ""))
+            if code and code not in source_codes:
+                source_codes.append(code)
+        source_mark = "/".join(source_codes)
+        if compact:
+            # Put decision-relevant information before the shortened display name.
+            # The full source identity and filename remain untouched below.
+            badge.extend(x for x in (size_text,source_mark) if x)
+            label = "[%s] " % " | ".join(badge) + stream_art.compact_filename(item["name"])
+        else:
+            label = "[%s] " % " | ".join(badge) + item["name"]
+            if size_text:
+                label += "  ·  " + ((source_mark + " · ") if source_mark else "") + size_text
         if item.get("count", 1) > 1:
             label += "  ×%d" % item["count"]
         source = " + ".join(item.get("sources") or [item.get("source", "")])
@@ -1827,7 +2060,12 @@ def show_search(params):
         li = xbmcgui.ListItem(label=label, label2=extra)
         if item.get("thumbnail"):
             li.setArt({"thumb": item["thumbnail"], "icon": item["thumbnail"], "poster": item["thumbnail"]})
-        plot_lines = ["Zdroj: %s" % extra]
+        plot_lines = ["Soubor: %s" % item["name"], "Zdroj: %s" % extra,
+                      "Jazyk: " + full_language]
+        if cached_label:
+            plot_lines.append(cached_label)
+        if item.get("quality"):
+            plot_lines.append("Kvalita: " + str(item["quality"]))
         if resolution:
             plot_lines.append("Rozlišení podle poskytovatele: %s" % resolution)
         if item.get("size"):
@@ -1937,9 +2175,10 @@ def _season_episode_file_counts(show_name, season_number, tmdb_id=""):
     try:
         if progress is not None:
             progress.update(45, "Vyhledávám soubory (až 3 stránky WebShare)…")
+        original_token = settings.get("webshare_token", "")
         files, errors, note = search_all(query, settings, pages=3, series_titles=[show_name])
         refreshed_token = settings.get("webshare_token", "")
-        if refreshed_token and refreshed_token != ADDON.getSetting("webshare_token"):
+        if refreshed_token and refreshed_token != original_token and original_token == ADDON.getSetting("webshare_token"):
             ADDON.setSetting("webshare_token", refreshed_token)
         if progress is not None:
             progress.update(85, "Vyhodnocuji nalezené díly…")
@@ -2064,11 +2303,23 @@ def show_series_search(params):
         add_history(query, "series", query)
     page = _page_number(params.get("page", "1"))
     try:
-        items, more = search_tv_shows(query, tmdb_key(), page)
+        year_hint = params.get("az_year", "")
+        if year_hint:
+            items, more = search_tv_shows(query, tmdb_key(), page, year=year_hint)
+        else:
+            items, more = search_tv_shows(query, tmdb_key(), page)
     except Exception as exc:
+        if params.get("az_year"):
+            add_info("Seriál se nepodařilo ověřit", safe_error(exc))
+            add_folder("Hledat ručně bez roku", action="series_search", q=query)
+            return True
         return series_recovery(params, "Seriály se nepodařilo vyhledat: %s" % safe_error(exc))
     if not items:
-        series_recovery(params, "Seriál nenalezen. Zkus také originální název.")
+        if year_hint:
+            add_info("Seriál v daném roce nenalezen", "Zkus ruční hledání bez omezení roku.")
+            add_folder("Hledat ručně bez roku", action="series_search", q=query)
+        else:
+            series_recovery(params, "Seriál nenalezen. Zkus také originální název.")
     for item in items:
         label = item["name"] + (" (%s)" % item["year"] if item.get("year") else "")
         li = xbmcgui.ListItem(label=label)
@@ -2088,7 +2339,10 @@ def show_series_search(params):
             url_for(action="tv_seasons", tmdb_id=item["tmdb_id"], name=item["name"],
                     search_name=item.get("original_name") or item["name"], year=item.get("year", "")),
             li, True)
-    add_pagination_navigation({"action": "series_search", "q": query}, page, more)
+    nav = {"action": "series_search", "q": query}
+    if year_hint:
+        nav["az_year"] = year_hint
+    add_pagination_navigation(nav, page, more)
     xbmcplugin.setContent(HANDLE, "tvshows")
     return True
 
@@ -2376,6 +2630,11 @@ def show_catalog(params):
     period = params.get("period", "")
     genre = params.get("genre", "")
     page = _page_number(params.get("page", "1"))
+    if period == "filter" and section in ("movies","series"):
+        order={"popular":"Nejpopulárnější","rating":"Nejlépe hodnocené","newest":"Nejnovější"}
+        label="Pokročilý filtr: " + " | ".join(x for x in (genre,params.get("year",""),order.get(params.get("sort"),"Nejpopulárnější")) if x)
+        add_folder(label,action="filter_prompt",section=section,genre=genre,year=params.get("year",""),
+                   sort=params.get("sort","popular"),from_filter="1")
     try:
         if params.get("featured"):
             items, more = get_featured_catalog(params.get("featured"), page, tmdb_key(), load_watched(), params.get("era", ""))
@@ -2396,17 +2655,22 @@ def show_catalog(params):
         return False
     if getattr(items, "notice", ""):
         add_info(items.notice, "Názvy a pořadí se mohou lišit. Seriály bez ID TMDb se otevírají vyhledáváním.")
-    if not items and (params.get("featured") in ("cz_series", "sk_series") or genre):
+    if not items and (params.get("featured") in ("cz_series", "sk_series") or genre or params.get("news_filter") == "1"):
         add_info("Na této stránce nejsou odpovídající tituly", "Zkuste další stranu." if more else "Zkuste jiný filtr nebo ověřte zdroje.")
     fast_chart = params.get("featured") in ("weekly_movies", "weekly_series", "monthly_movies", "monthly_series")
-    if section in ("movies", "series") and (ADDON.getSetting("show_ratings") != "false" or params.get("sort_csfd") == "1") and items and (not fast_chart or params.get("sort_csfd") == "1"):
+    local_tmdb = params.get("featured") in ("best_cz_movies", "best_cz_series") and params.get("sort_csfd") != "1"
+    if local_tmdb:
+        items = sorted(items, key=lambda row: row.get("tmdb") or 0, reverse=True)
+        add_info("TMDb · české a slovenské tituly" if items else "TMDb nevrátilo žádné tituly",
+                 "Řazení podle hodnocení TMDb na této stránce.")
+    if not local_tmdb and section in ("movies", "series") and (ADDON.getSetting("show_ratings") != "false" or params.get("sort_csfd") == "1") and items and (not fast_chart or params.get("sort_csfd") == "1"):
         try:
             items = ratings_mod.enrich(items, section, tmdb_key(), ADDON.getSetting("omdb_api_key"),
                                        (ADDON.getSetting("show_csfd") != "false" or params.get("sort_csfd") == "1"),
                                        _shared_path("ratings.json"))
             for err in ratings_mod.ERRORS:
                 xbmc.log("Hlemist.kino hodnocení: " + err, xbmc.LOGWARNING)
-            if ADDON.getSetting("show_csfd") != "false" and items and not any(i.get("csfd") is not None for i in items):
+            if params.get("sort_csfd") != "1" and ADDON.getSetting("show_csfd") != "false" and items and not any(i.get("csfd") is not None for i in items):
                 csfd_err = [e for e in ratings_mod.ERRORS if e.startswith("ČSFD")]
                 if csfd_err:
                     xbmcgui.Dialog().notification("Hlemist.kino", csfd_err[0][:90], xbmcgui.NOTIFICATION_WARNING, 6000)
@@ -2415,15 +2679,16 @@ def show_catalog(params):
     if params.get("sort_csfd") == "1":
         # These two catalogues explicitly promise a ČSFD ranking. Do not mix
         # unranked TMDb candidates into the list when ČSFD has no matching data.
-        items = ratings_mod.csfd_ranked(items)
+        candidates = items
+        items = ratings_mod.csfd_ranked(candidates)
         if not items:
-            xbmcgui.Dialog().ok(
-                "ČSFD žebříček",
-                "Pro tyto tituly se nepodařilo získat ověřené hodnocení ČSFD.\n\n"
-                "Nezobrazím náhradní pořadí podle IMDb ani TMDb jako žebříček ČSFD.\n"
-                "Zkus to později nebo použij samostatný katalog TMDb / IMDb."
-            )
-            add_info("Na této stránce nejsou ověřená hodnocení", "Zkuste další stranu, pokud je dostupná.")
+            if candidates:
+                add_info("ČSFD · bez ověřených známek", "Na této stránce se nepodařilo ověřit hodnocení.")
+                add_folder("Zobrazit tituly podle TMDb", action="featured", mode=params["featured"],
+                           section=section, page=page, sort_csfd="0")
+            else:
+                add_info("TMDb nevrátilo žádné tituly", "Chybí podklady pro výběr ČSFD.")
+                add_folder("České a slovenské tituly", action="local_catalog", section=section)
         else:
             add_info("ČSFD – výběr z této stránky", "Pořadí platí jen pro ověřené kandidáty na této stránce, nikoli celý katalog ČSFD.")
     if params.get("featured") == "for_you" and not items:
@@ -2436,6 +2701,8 @@ def show_catalog(params):
     for item in items:
         label = item["name"] + (" (%s)" % item["year"] if item["year"] else "")
         rtext = ratings_mod.label_text(item) if section in ("movies", "series") else ""
+        if local_tmdb and item.get("tmdb"):
+            rtext = "TMDb %.1f" % float(item["tmdb"])
         if fast_chart and not rtext and ADDON.getSetting("show_ratings") != "false" and item.get("tmdb"):
             try:
                 rtext = "TMDb %.1f" % float(item["tmdb"])
@@ -2497,12 +2764,12 @@ def show_catalog(params):
         else:
             if section == "movies" and item.get("tmdb_id"):
                 xbmcplugin.addDirectoryItem(HANDLE, url_for(
-                    action="search", q=q, section=section, hist="1", name=label,
+                    action="search", q=q, section=section, hist="1", name=label, files=_news_files(section, period),
                     strict="1", title=item.get("name", ""),
                     original_title=item.get("original_name", ""), tmdb_id=item.get("tmdb_id", ""),
                     year=item.get("year", ""), poster=item.get("poster", ""), plot=item.get("plot", "")), li, True)
             else:
-                xbmcplugin.addDirectoryItem(HANDLE, url_for(action="search", q=q, section=section, hist="1", name=label), li, True)
+                xbmcplugin.addDirectoryItem(HANDLE, url_for(action="search", q=q, section=section, hist="1", name=label, files=_news_files(section, period)), li, True)
     if params.get("featured"):
         navigation = {"action": "featured", "mode": params["featured"],
                       "section": section, "sort_csfd": params.get("sort_csfd", ""),
@@ -3103,15 +3370,15 @@ def main():
     elif action == "history":
         show_history(params.get("section", "movies"))
     elif action == "newgenres":
-        show_new_genres(params.get("section", "movies"))
+        show_new_genres(params.get("section", "movies"), params.get("news_filter") == "1")
     elif action == "filter_prompt":
         xbmcplugin.endOfDirectory(HANDLE)
-        filter_prompt(params.get("section", "movies"))
+        filter_prompt(params.get("section", "movies"),params)
         return
     elif action == "genres":
         show_genres(params.get("section", "movies"))
     elif action == "catalog_notice" and params.get("section") in ("movies", "series", "music"):
-        ok = show_catalog(params) is not False
+        ok = (news_catalog(params) if params.get("news_filter") == "1" else show_catalog(params)) is not False
     elif action == "catalog_notice":
         section = SECTIONS.get(params.get("section"), {}).get("label", "Katalog")
         period = params.get("period", "")
@@ -3138,22 +3405,47 @@ def main():
             tvguide.show(params, xbmc, _profile_root(), add_folder, add_info, past_item)
         except Exception as exc:
             xbmc.log("HK TV guide: " + type(exc).__name__, xbmc.LOGWARNING)
-            xbmcgui.Dialog().ok("TV program", "Program nebo archiv není dostupný. Zkontroluj TV službu v Kodi.")
             if action == "tv_replay":
+                xbmcgui.Dialog().ok("TV program", "Archiv TV služby Kodi není dostupný.")
                 return
-            ok = False
+            # Expose only the exception class and a known HK module/line, not
+            # external service URLs, credentials or arbitrary exception text.
+            import traceback
+            frames = traceback.extract_tb(exc.__traceback__)
+            location = next(("%s:%d" % (os.path.basename(frame.filename), frame.lineno)
+                             for frame in reversed(frames)
+                             if os.path.basename(frame.filename) in ("default.py", "tvguide.py", "tv_stations.py", "menu_art.py")), "TV")
+            diagnostic = "%s (%s)" % (type(exc).__name__, location)
+            add_info("TV program: " + diagnostic, "Pošli tento údaj vývojáři. Zkus veřejný program nebo jinou skupinu. Pro archiv je potřeba PVR.")
+            add_folder("Veřejný TV program", action="tvguide", channel="films", day="today", view="groups")
     elif action == "info":
         xbmcgui.Dialog().ok("Hlemist.kino", params.get("message", ""))
         ok = False
     elif action == "unavailable":
         xbmcgui.Dialog().ok("Hlemist.kino", "Výsledek byl nalezen, ale přehrávací odkaz zatím není zapojen.")
         ok = False
+    elif action == "available_news":
+        available_news(params.get("section","movies"), params.get("refresh")=="1", params.get("news_filter")=="1")
     elif action == "news_menu":
-        news_menu(params.get("section", "movies"))
+        if params.get("filters") == "1":
+            news_menu(params.get("section", "movies"))
+        else:
+            ok = news_catalog(dict(section=params.get("section", "movies"), period="month"))
     elif action == "language_news":
-        show_language_news(params.get("section", "movies"), params.get("lang", ""), params.get("refresh") == "1")
+        show_language_news(params.get("section", "movies"), params.get("lang", ""), params.get("refresh") == "1", params.get("news_filter") == "1")
     elif action == "local_catalog":
         local_catalog(params.get("section", "movies"))
+    elif action == "theatre":
+        add_folder("Cimrman", action="featured", mode="cimrman", section="movies")
+        add_folder("Ostatní divadlo (ve vývoji)", action="theatre_other")
+    elif action == "theatre_other":
+        add_folder("Hledat představení", action="search_prompt", section="movies")
+        from resources.lib.theatre import catalogue
+        for title, alias, stage, actors, year, minutes in catalogue(_shared_path("theatre-v1.sqlite")):
+            add_folder(title, action="search", section="movies", q=title, theatre_play="1", files="1")
+        for scene in ("Divadlo Na zábradlí", "Divadlo na Vinohradech", "Divadlo Bez zábradlí",
+                      "Divadlo Sklep", "Divadlo Semafor", "Divadlo Husa na provázku"):
+            add_folder(scene, action="search", section="movies", q=scene, files="1")
     elif action == "my_cinema":
         my_cinema()
     elif action == "show_support":
@@ -3190,6 +3482,15 @@ def main():
         xbmcplugin.endOfDirectory(HANDLE)
         sport_prompt(params.get("kind", "ufc"))
         return
+    elif action == "az":
+        import sqlite3
+        from types import SimpleNamespace
+        from resources.lib import az_menu
+        try:
+            az_menu.show(SimpleNamespace(**globals()), params)
+        except (ValueError, KeyError, OSError, sqlite3.Error):
+            add_info("Katalog A–Z není dostupný", "Znovu otevřete nabídku v aktivním profilu.")
+            ok = False
     elif action == "section":
         section_menu(params.get("section", "movies"))
     elif action == "setup_menu":
@@ -3216,12 +3517,12 @@ def main():
         add_folder("Profil: " + name, action="profiles")
         add_folder("Filmy", action="section", section="movies")
         add_folder("Seriály", action="section", section="series")
+        add_folder("A–Z", action="az")
         add_folder("SPORT – UFC, Oktagon, Box", action="sport")
-        add_folder("České divadlo a Cimrman", action="featured", mode="cimrman", section="movies")
-        add_folder("Pro tebe", action="featured", mode="for_you", section="movies")
-        add_folder("Právě se stahuje", action="fastshare_top")
+        add_folder("České divadlo", action="theatre")
         add_folder("Moje kino", action="my_cinema")
-        add_folder("TV program · 5 dní zpět / 14 dní dopředu", action="tvguide", channel="films", day="today")
+        add_folder("Právě se stahuje", action="fastshare_top")
+        add_folder("TV program · 5 dní zpět / 14 dní dopředu", action="tvguide", channel="films", day="today", view="groups")
         add_folder("Stažené filmy a seriály / Offline", action="offline_menu")
         add_folder("Nastavení a diagnostika", action="diagnostics_menu")
     xbmcplugin.endOfDirectory(HANDLE, succeeded=ok, cacheToDisc=False)

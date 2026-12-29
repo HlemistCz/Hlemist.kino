@@ -4,7 +4,7 @@
 
 # Hlemist.kino pro Kodi
 
-**[Stáhnout stabilní verzi 0.5.2.27](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.27.zip)** · [Veřejná beta 0.6.1.16 a návrat na stabilní verzi](https://github.com/HlemistCz/Hlemist.kino/tree/beta/BETA)
+**[Stáhnout stabilní verzi 0.6.1.16](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.1.16.zip)** · [Návrat na 0.5.2.27](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.27.zip)
 
 Pro běžné používání doporučujeme instalaci přes repozitář. Kodi pak může doplněk automaticky aktualizovat.
 
@@ -15,9 +15,9 @@ Pro běžné používání doporučujeme instalaci přes repozitář. Kodi pak m
 3. Po potvrzení instalace zvolte **Instalovat z repozitáře → Hlemist.kino Repository → Video doplňky → Hlemist.kino → Instalovat**.
 4. V nastavení doplňku zapněte své zdroje a podle potřeby se přihlaste.
 
-## Veřejná beta 0.6.1.16 (29. 12. 2026)
+## Stabilní vydání 0.6.1.16 (29. 12. 2026)
 
-**[Stáhnout betu 0.6.1.16 – ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/beta/BETA/plugin.video.hlemistkino-0.6.1.16.zip)** · **[Instalace a bezpečný návrat na stabilní .27](https://github.com/HlemistCz/Hlemist.kino/tree/beta/BETA)**
+**[Stáhnout 0.6.1.16 – ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.1.16.zip)** · [Kompletní návod](docs-dev/NAVOD-061.md)
 
 Novinky od 0.5.2.27:
 - Interní SQLite pro odvozenou mezipaměť Novinek; bezpečnější migrace, zámky a obnova.
@@ -29,7 +29,7 @@ Novinky od 0.5.2.27:
 
 **[Kompletní uživatelský návod 0.6.1](docs-dev/NAVOD-061.md)** · **[Všechny změny od .27](CHANGELOG.md)** · [Testovací protokol](docs-dev/TEST-061.md) · [Plán vývoje](ROADMAP.md).
 
-718/718 lokálních automatických testů a [GitHub Actions Python 3.8, 3.11 a 3.12](https://github.com/HlemistCz/Hlemist.kino/actions/runs/52574822630) úspěšně. ZIP a SHA-256 ověřeny i po zveřejnění. Beta je ruční dobrovolná instalace, před ní si zazálohujte profily a videa. Celý online katalog v A–Z a praktické ověření všech funkcí zatím nejsou hotové. **Stabilní repozitář a automatické aktualizace zůstávají na 0.5.2.27.**
+718/718 lokálních automatických testů a [GitHub Actions Python 3.8, 3.11 a 3.12](https://github.com/HlemistCz/Hlemist.kino/actions/runs/52574822630) úspěšně. ZIP a SHA-256 ověřeny i po zveřejnění. Vydání je stejné bitově ověřené sestavení jako původní komunitní beta .16 (vnitřní nápověda proto může mít označení komunitní test). Před aktualizací si zazálohujte profily a videa. Celý online katalog v A–Z a praktické ověření všech funkcí zatím nejsou hotové. **Původní repozitář Kodi nyní nabízí .16; při zapnutých automatických aktualizacích se doplněk aktualizuje.**
 
 ## Potřebujete pomoc?
 

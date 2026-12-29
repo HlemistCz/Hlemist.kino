@@ -6,17 +6,17 @@
 
 | Větev / verze | Doložený stav |
 |---|---|
-| 0.5.2.27 | Veřejná stabilní verze; [GitHub Latest](https://github.com/HlemistCz/Hlemist.kino/releases/latest). |
+| 0.5.2.27 | Předchozí stabilní verze, zachována pro návrat. |
 | 0.6.0.1 Beta 2 | Předchozí oddělená veřejná beta. Marek hlásí, že při dosavadním zkoušení funguje; kompletní praktická akceptace ještě neproběhla. |
 | 0.6.1 – pilot | [a9f5cc0](https://github.com/HlemistCz/Hlemist.kino/commit/a9f5cc06537ab7814fc32923e26f85f2031ec05e): 563/563 aktuálních (19 nových) + 83/83 historických testů lokálně; CI Python 3.8, 3.11 a 3.12 zelené. |
 | 0.6.1.15 – integrace | [330979c6b](https://github.com/HlemistCz/Hlemist.kino/commit/330979c6b): 633/633 + 83/83 historických, CI 3.8/3.11/3.12 zelené, ZIP ověřen. TV potvrzena Markem na .13; praktický test ostatních změn otevřený. |
-| 0.6.1.16 – veřejná ruční beta | [Návod](docs-dev/NAVOD-061.md), [changelog](CHANGELOG.md), [testovací protokol](docs-dev/TEST-061.md), [Muse/Discord](docs-dev/DISCORD-061.md). Funkčně odpovídá .15; 635 + 83 testů lokálně, CI 3.8/3.11/3.12 zelené, veřejný ZIP ověřen. [Stažení](https://github.com/HlemistCz/Hlemist.kino/tree/beta/BETA). |
+| 0.6.1.16 – stabilní vydání | [Návod](docs-dev/NAVOD-061.md), [changelog](CHANGELOG.md), [testovací protokol](docs-dev/TEST-061.md), [Muse/Discord](docs-dev/DISCORD-061.md). Funkčně odpovídá .15; 635 + 83 testů lokálně, CI 3.8/3.11/3.12 zelené, veřejný ZIP ověřen. [Veřejný katalog](https://hlemistcz.github.io/Hlemist.kino/addons.xml). Marek schválil povýšení na stabilní aktualizaci; úplná praktická akceptace ještě neproběhla. |
 
 ## Realizační pořadí (priority mají přednost před čísly verzí)
 
 | # | Priorita | Úkol | Stav / akceptační test |
 |---|---|---|---|
-| 1 | P0 | Stabilizace 0.6.0.x / 0.6.1.x | Probíhá: přesný ZIP, SHA-256, CI, restart, migrace a návrat na .27; na TV ověřit Novinky, hledání, tituly, profily, historii, oblíbené, přehrávání, titulky, intro/další díl, offline a USB. Stabilní .27 neměnit před akceptací. |
+| 1 | P0 | Stabilizace 0.6.0.x / 0.6.1.x | Probíhá: přesný ZIP, SHA-256, CI, restart, migrace a návrat na .27; na TV ověřit Novinky, hledání, tituly, profily, historii, oblíbené, přehrávání, titulky, intro/další díl, offline a USB. Marek 29.12. výslovně schválil stabilní .16; ponechat záložní .27 a sledovat praktickou zpětnou vazbu. |
 | 2 | P1 | SQL index, A–Z, přesné hledání a navigace | Místní knihovna Kodi pilot ověřen; celý online katalog neimplementován. Novinky, přímé výsledky, pokročilé filtry a kompaktní výpis implementovány; praktická kontrola otevřená. Test napříč katalogem i stránkami, CZ/SK diakritika, rok, žánry, jazyk, duplicity, přerušení obnovy, profilem povolená data, slabší TV. |
 | 3 | P1 | ČSFD – kompletní ověření | Otevřeno: správný titul, rok a typ film/seriál, procentní hodnocení, odkaz/QR a nabídka po zhlédnutí; shodojmenné filmy, výpadek, neplatná a chybějící odpověď. Nepřihlašovat uživatele neověřeným způsobem. |
 | 4 | P1 | Animované seriály pro dospělé | Nový bod: samostatná kategorie pro Simpsonovy, Futuramu, South Park, Ricka a Mortyho; před Sportem. Test správné klasifikace, bez smíchání s anime/pohádkami a respektování profilů. |

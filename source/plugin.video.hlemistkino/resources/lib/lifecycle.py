@@ -8,7 +8,7 @@ from .updates import version_key
 from . import profile_backup
 from .news_lock import locked
 
-FILES = ('history.json', 'watched.json', 'progress.json', 'completed.json', 'mylist.json', 'lastsearch.json', 'setup_state.json')
+FILES = ('history.json', 'watched.json', 'progress.json', 'completed.json', 'mylist.json', 'lastsearch.json', 'setup_state.json', 'filter-files-movies.json', 'filter-files-series.json', 'filter-catalog-movies.json', 'filter-catalog-series.json')
 
 
 def _state(profile):

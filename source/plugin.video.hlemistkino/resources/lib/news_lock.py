@@ -2,7 +2,7 @@
 import os
 import stat
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 
 
 @contextmanager
@@ -40,3 +40,34 @@ def locked(path):
     finally:
         if fd is not None:
             os.close(fd)
+
+
+class LockBusy(OSError):
+    """The operation did not start because its bounded lock wait expired."""
+
+
+@contextmanager
+def wait_for_lock(path, deadline, message, interval=.005):
+    while True:
+        with locked(path) as acquired:
+            if acquired:
+                yield
+                return
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise LockBusy(message)
+        time.sleep(min(interval, remaining))
+
+
+@contextmanager
+def queued_lock(path, timeout, message):
+    """Reserve next turn so a burst writer cannot leapfrog a reserved waiter.
+
+    Keep original primary lock for cross-version safety. Never hold the turn
+    lock during I/O. Both acquisitions share the same bounded deadline.
+    """
+    deadline = time.monotonic() + timeout
+    with ExitStack() as held:
+        with wait_for_lock(path + '.turn', deadline, message):
+            held.enter_context(wait_for_lock(path, deadline, message))
+        yield

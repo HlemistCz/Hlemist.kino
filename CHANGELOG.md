@@ -2,9 +2,9 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
-## 0.6.1.16 – 29. 12. 2026 (veřejná ruční beta)
+## 0.6.1.16 – 29. 12. 2026 (stabilní vydání)
 
-Sjednocený aktuální návod v doplňku (README.txt a resources/help_cs.txt), na GitHubu, přehled změn, roadmapa, testovací protokol a návrh pro Muse/Discord. Obsahuje změny od veřejné stabilní 0.5.2.27, včetně 0.6.0 a všech meziverzí 0.6.1. Žádné nové funkční zásahy do přehrávání; nový ZIP má vlastní číslo. 635 aktuálních + 83 historických testů lokálně, celkem 718 PASS. Veřejná ruční beta .16 je dostupná na [beta větvi](https://github.com/HlemistCz/Hlemist.kino/tree/beta/BETA). Stabilní katalog .27 se nemění. CI 3.8/3.11/3.12 zelené, ZIP po zveřejnění ověřen.
+Sjednocený aktuální návod v doplňku (README.txt a resources/help_cs.txt), na GitHubu, přehled změn, roadmapa, testovací protokol a návrh pro Muse/Discord. Obsahuje změny od veřejné stabilní 0.5.2.27, včetně 0.6.0 a všech meziverzí 0.6.1. Žádné nové funkční zásahy do přehrávání; nový ZIP má vlastní číslo. 635 aktuálních + 83 historických testů lokálně, celkem 718 PASS. Povýšeno rozhodnutím Marka z ruční bety na stabilní aktualizaci. Použit stejný bitově ověřený ZIP bez přepakování pod existujícím číslem; původní označení komunitní test může v nápovědě zůstat. Návrat na .27 je zachován; praktická kontrola všech funkcí zatím není dokončena. CI 3.8/3.11/3.12 zelené, ZIP po zveřejnění ověřen.
 
 ## 0.6.1.15 (komunitní test)
 - Paleta podle připomínky Otik69: 4K žlutá/zlatá, 1080p zelená, 720p modrá, SD šedobílá.

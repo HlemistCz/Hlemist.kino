@@ -230,11 +230,13 @@ class PopupTests(unittest.TestCase):
 
 
 class MetadataTests(unittest.TestCase):
-    def test_resolved_search_successor_survives_intermediate_and_filter_folder(self):
+    def test_resolved_search_successor_survives_direct_files_and_filter(self):
         dirs=[]
         class Li:
             def __init__(self,**k): pass
             def setArt(self,*a): pass
+            def setProperty(self,*a): pass
+            def addContextMenuItems(self,*a): pass
         meta={"season":"1","episode":"2","show_tmdb_id":"55","next_q":"Fixture S01E03",
               "next_name":"Fixture E03","next_season":"1","next_episode":"3","next_status":"known"}
         provider=types.ModuleType("resources.lib.providers");provider.size_bytes=lambda v:0
@@ -244,14 +246,20 @@ class MetadataTests(unittest.TestCase):
             "remember_language_news":lambda *a:None,"_NEWS_LANG":{},"atomic_json":lambda *a:None,
             "_search_cache_path":lambda:"fixture","_filename_year":lambda n:"","_QRANK":{},"_FILTER_LANG":{},
             "xbmcplugin":types.SimpleNamespace(addDirectoryItem=lambda h,route,li,isfolder:dirs.append(route),setContent=lambda *a:None),
-            "xbmcgui":types.SimpleNamespace(ListItem=Li),"HANDLE":7,"url_for":lambda **p:p,"set_info":lambda *a:None}
+            "xbmcgui":types.SimpleNamespace(ListItem=Li),"HANDLE":7,"url_for":lambda **p:p,"set_info":lambda *a:None,
+            "language_badge":lambda item:"CZ", "fmt_size":lambda *a:"", "fmt_duration":lambda *a:"",
+            "estimated_bitrate":lambda *a:"", "duration_seconds":lambda *a:0,
+            "parental":types.SimpleNamespace(source_allowed=lambda url:False), "_offer_subtitles_for_film":lambda *a:False}
         with patch.dict(sys.modules,{"resources.lib.providers":provider}):
             extract(DEFAULT,"show_search",ns)(dict(action="search",section="series",q="Fixture S01E02",show_tmdb_id="55",season="1",episode="2"))
-        route=next(x for x in dirs if x.get("files")=="1")
+        route=next(x for x in dirs if x.get("action")=="play")
         self.assertEqual(route["next_q"],meta["next_q"])
         self.assertEqual(route["next_episode"],"3")
         self.assertEqual(route["next_status"],"known")
-        self.assertEqual(next(x for x in dirs if x.get("action")=="result_filter")["next_q"],meta["next_q"])
+        filt=next(x for x in dirs if x.get("action")=="result_filter")
+        self.assertEqual(filt["next_q"],meta["next_q"])
+        self.assertEqual(filt["files"],"1")
+        self.assertNotIn("search",[x.get("action") for x in dirs])
 
     def test_confirmed_no_successor_clears_previous_but_unknown_preserves_it(self):
         ns={"_EPISODE_TEXT":("show_tmdb_id","show_name","search_name","show_year","year","original_title","next_q","next_name"),

@@ -1,8 +1,8 @@
 # Text pro Muse – Discord (#novinky, #testovani)
 
-**Text pro oznámení veřejné ruční bety 0.6.1.16.** Muse může použít níže uvedený text; stabilní repozitář zůstává na .27.
+**Text pro oznámení veřejného stabilního vydání 0.6.1.16.** Muse může použít přímo níže uvedený text.
 
-🎬 **Hlemist.kino 0.6.1.16 – veřejná beta: novinky od stabilní 0.5.2.27**
+🎬 **Hlemist.kino 0.6.1.16 – stabilní vydání: novinky od stabilní 0.5.2.27**
 
 - Interní SQLite pro mezipaměť Novinek; bezpečnější migrace, obnovování a souběžná práce.
 - Přehlednější české/slovenské a vánoční katalogy, České divadlo: Cimrman a Ostatní divadlo (ve vývoji).
@@ -21,4 +21,4 @@ Prosíme komunitu o ověření na Android TV / Google TV a dalších zařízení
 
 0.6.1.16: 718/718 automatických testů, GitHub Actions zelené pro Python 3.8/3.11/3.12, ZIP ověřen.
 
-[Stáhnout betu a návod](https://github.com/HlemistCz/Hlemist.kino/tree/beta/BETA) · [Všechny změny a úplný návod](https://github.com/HlemistCz/Hlemist.kino). **Stabilní repozitář zůstává na .27; beta je ruční dobrovolná instalace.**
+**Aktualizace se nabízí přes původní repozitář Kodi.** [Stažení, úplný návod a přehled změn](https://github.com/HlemistCz/Hlemist.kino). Pokud se verze ještě neobjevila, obnovte informace o repozitáři. Před aktualizací doporučujeme zálohu; návrat na .27 zůstává dostupný.

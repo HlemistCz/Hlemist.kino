@@ -1,6 +1,6 @@
 # Hlemist.kino 0.6.1 – aktuální uživatelský návod
 
-**Veřejná ruční beta 0.6.1.16; veřejná stabilní verze zůstává 0.5.2.27. [Stáhnout betu](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/beta/BETA/plugin.video.hlemistkino-0.6.1.16.zip).** Návod platí pro komunitní sestavení, nikoli pro starší stabilní verzi.
+**Stabilní vydání 0.6.1.16, [stáhnout ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.1.16.zip).** Nyní dostupné i přes původní repozitář Kodi. Jde o stejný bitově ověřený balíček jako komunitní sestavení .16; vnitřní text může ještě uvádět komunitní test. Návrat na .27 je možný po soukromé záloze. Úplná praktická akceptace všech funkcí zatím neproběhla.
 
 Instalace: použijte ověřený samostatný ZIP testovacího sestavení, v Kodi otevřete Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Před aktualizací ukončete Kodi a soukromě zazálohujte celý addon_data; nemažte původní data. [Obecný návod k instalaci](../README.md).
 
@@ -34,7 +34,7 @@ Hlavní menu → TV program · 5 dní zpět / 14 dní dopředu → Filmové stan
 Kompletní program, seriály a archiv PVR nabízí i ostatní pořady. Veřejný přehled nevyžaduje PVR a nezajišťuje živý přenos ani předplatné. Zpětné přehrávání vyžaduje podporovanou TV službu Kodi/PVR a oprávnění. Při výpadku lze použít dostupný uložený program, označený jako starší. Jsou-li data nedostupná, zvolte jinou skupinu, opakujte načtení nebo zkontrolujte internet a datum/čas zařízení. Vyfotografujte případný diagnostický údaj (typ chyby a modul, nikoli citlivý log).
 
 7. Stabilita a soukromí
-0.6.1.7: sjednocená práce se zámky a bezpečné opakování při souběhu. A–Z udržuje oddělené ověřené snímky; uživatelská data nemaže. 0.6.1.13 opravila nekompatibilní převod data na Kodi. Marek potvrdil funkčnost TV programu na své televizi. Další praktické testy katalogu, A–Z, filtrů, vzhledu, přehrávání a migrace jsou stále potřebné. Testovací balíky jsou oddělené od veřejné stabilní verze; nemažte data ani neměňte nastavení repozitáře bez potřeby.
+0.6.1.7: sjednocená práce se zámky a bezpečné opakování při souběhu. A–Z udržuje oddělené ověřené snímky; uživatelská data nemaže. 0.6.1.13 opravila nekompatibilní převod data na Kodi. Marek potvrdil funkčnost TV programu na své televizi. Další praktické testy katalogu, A–Z, filtrů, vzhledu, přehrávání a migrace jsou stále potřebné. Verze .16 byla povýšena na stabilní na základě rozhodnutí Marka; nemažte data ani neměňte nastavení repozitáře bez potřeby.
 
 
 ## Další návody

@@ -2,6 +2,7 @@
 """Catalogs for Hlemist.kino: TMDB (with user's own key, Czech) or Cinemeta (no key, English)."""
 import datetime
 import json
+import re
 import urllib.parse
 import urllib.error
 import urllib.request
@@ -9,9 +10,9 @@ import urllib.request
 UA = "HlemistKino/0.4.4.52 Kodi"
 
 TMDB_GENRES = {
-    "movie": {"Akční": 28, "Komedie": 35, "Drama": 18, "Horor": 27, "Krimi": 80, "Sci-fi": 878,
+    "movie": {"Akční": 28, "Komedie": 35, "Drama": 18, "Horor": 27, "Krimi": 80, "Sci-fi": 878, "Fantasy": 14,
               "Romantické": 10749, "Thriller": 53, "Dokumentární": 99, "Kids": "10751|16"},
-    "tv": {"Akční": 10759, "Komedie": 35, "Drama": 18, "Krimi": 80, "Sci-fi": 10765, "Dokumentární": 99, "Kids": "10762|16"},
+    "tv": {"Akční": 10759, "Komedie": 35, "Drama": 18, "Krimi": 80, "Sci-fi": 10765, "Sci-fi a fantasy": 10765, "Dokumentární": 99, "Kids": "10762|16"},
 }
 TMDB_LANG = {"České": "cs", "Slovenské": "sk"}
 TMDB_GENRE_NAMES = {
@@ -28,7 +29,7 @@ TMDB_GENRE_NAMES = {
 def _genre_names(ids):
     return [TMDB_GENRE_NAMES[x] for x in (ids or []) if x in TMDB_GENRE_NAMES]
 CINEMETA_GENRES = {"Akční": "Action", "Komedie": "Comedy", "Drama": "Drama", "Horor": "Horror", "Krimi": "Crime",
-                   "Sci-fi": "Sci-Fi", "Romantické": "Romance", "Thriller": "Thriller", "Dokumentární": "Documentary", "Kids": "Family"}
+                   "Sci-fi": "Sci-Fi", "Fantasy": "Fantasy", "Romantické": "Romance", "Thriller": "Thriller", "Dokumentární": "Documentary", "Kids": "Family"}
 
 
 class CatalogError(Exception):
@@ -329,7 +330,7 @@ def get_movie_search_titles(tmdb_id, key, fallback_titles=None):
     return titles
 
 
-def search_tv_shows(query, key, page=1):
+def search_tv_shows(query, key, page=1, year=""):
     """Search TV series metadata; results lead to seasons, never provider files."""
     query = str(query or '').strip()
     if not query:
@@ -337,6 +338,11 @@ def search_tv_shows(query, key, page=1):
     if not key:
         raise CatalogError("Vyhledávání seriálů potřebuje TMDb klíč.")
     params = {'query': query, 'page': max(1, int(page or 1)), 'include_adult': 'false'}
+    if year:
+        year = str(year)
+        if not re.fullmatch(r"(?:18|19|20|21)\d{2}|2200", year):
+            raise CatalogError("Neplatný rok seriálu.")
+        params["first_air_date_year"] = year
     data = _tmdb('search/tv', key, params, language='cs-CZ')
     rows = data.get('results') or []
     # Use English metadata only when Czech title/description is missing.
@@ -363,6 +369,8 @@ def search_tv_shows(query, key, page=1):
         seen.add(identity)
         original = row.get('original_name') or fallback.get('original_name') or name
         date = row.get('first_air_date') or fallback.get('first_air_date') or ''
+        if year and date[:4] != year:
+            continue
         poster = row.get('poster_path') or fallback.get('poster_path') or ''
         backdrop = row.get('backdrop_path') or fallback.get('backdrop_path') or ''
         items.append({
@@ -491,6 +499,7 @@ class BackupItems(list):
 
 def get_catalog(section, period, genre, page, tmdb_key, year="", sort=""):
     key = tmdb_key.strip()
+    combined = section == "series" and genre == "Sci-fi a fantasy"
     horror = section == "series" and genre == "Horor"
     reason = "Žánr Horor" if horror else "Chybí klíč TMDb"
     if key and not horror:
@@ -498,14 +507,37 @@ def get_catalog(section, period, genre, page, tmdb_key, year="", sort=""):
             return _tmdb_catalog(section, period, genre, page, key, year, sort)
         except (OSError, ValueError, CatalogError) as exc:
             if (period not in ("genre", "week", "month", "filter", "csfd")
-                    or (genre and genre not in CINEMETA_GENRES)):
+                    or (genre and not combined and genre not in CINEMETA_GENRES)):
                 raise
             reason = ("TMDb HTTP %d" % exc.code if isinstance(exc, urllib.error.HTTPError)
                       else "TMDb není dostupný")
     if period == "anime":
         raise CatalogError("Katalog Anime potřebuje klíč TMDb.")
     try:
-        rows, more = _cinemeta_catalog(section, period, genre, page, "", year, sort)
+        if combined:
+            rows, more, seen, errors = [], False, set(), []
+            for part in ("Sci-fi", "Fantasy"):
+                try:
+                    batch, following = _cinemeta_catalog(section, period, part, page, "", year, sort)
+                except (OSError, ValueError, CatalogError) as exc:
+                    errors.append(exc)
+                    continue
+                more = more or following
+                for item in batch:
+                    identity = str(item["imdb_id"] or (item["name"], item["year"]))
+                    if identity not in seen:
+                        rows.append(item)
+                        seen.add(identity)
+            if len(errors) == 2:
+                raise errors[0]
+            if errors:
+                reason += " – část žánrů se nepodařilo načíst"
+            if sort == "rating":
+                rows.sort(key=lambda item: item["rating"], reverse=True)
+            elif sort == "newest" or period in ("week", "month"):
+                rows.sort(key=lambda item: item["release_date"] or item["year"], reverse=True)
+        else:
+            rows, more = _cinemeta_catalog(section, period, genre, page, "", year, sort)
     except (OSError, ValueError, CatalogError) as exc:
         raise CatalogError(reason + ". Záložní katalog není pro tento výběr dostupný.") from exc
     rows = BackupItems(rows)
@@ -713,31 +745,60 @@ def get_featured_catalog(mode, page, key, watched=None, era=''):
         # The old implementation confused original language with production
         # country. Use TMDb's country metadata where available and apply a
         # defensive local check to avoid Czech/Slovak titles in the foreign list.
-        params = dict(_era_params(era), page=page, with_keywords='207317')
-        data = _tmdb('discover/movie', key, params)
-        rows = data.get('results', [])
-        checked = []
-        for row in rows:
-            date = row.get('release_date') or ''
-            if not date or date > params['primary_release_date.lte'] or date < params.get('primary_release_date.gte', ''):
+        params = dict(_era_params(era), page=page, with_keywords='207317', include_adult='false')
+        domestic = {'CZ', 'SK', 'XC', 'CS'}
+        checked, errors, more = {}, [], False
+        # Filter before TMDb paginates. Discover rows may omit country metadata.
+        for country in (('CZ', 'SK', 'XC') if mode == 'christmas_cz' else (None,)):
+            query = dict(params, with_origin_country=country) if country else params
+            try:
+                data = _tmdb('discover/movie', key, query)
+                more = more or page < int(data.get('total_pages') or 1)
+            except (OSError, ValueError, CatalogError) as exc:
+                errors.append(exc)
                 continue
-            countries = _production_country_codes(row)
-            lang = (row.get('original_language') or '').lower()
-            is_cz_sk = bool(countries.intersection({'CZ', 'SK'})) if countries else lang in ('cs', 'sk')
-            if mode == 'christmas_cz' and is_cz_sk:
-                checked.append(row)
-            elif mode == 'christmas_foreign' and not is_cz_sk:
-                checked.append(row)
-        return _normalize_featured(checked), page < int(data.get('total_pages', 1))
+            for row in data.get('results', []):
+                date = row.get('release_date') or ''
+                if not date or not params.get('primary_release_date.gte', '') <= date <= params['primary_release_date.lte']:
+                    continue
+                if row.get('adult') or not row.get('id'):
+                    continue
+                countries = _production_country_codes(row)
+                if countries:
+                    local = bool(countries & domestic)
+                else:
+                    local = bool(country) or (row.get('original_language') or '').lower() in ('cs', 'sk')
+                if local == bool(country):
+                    checked[row['id']] = row
+        if errors and not checked and len(errors) == (3 if mode == 'christmas_cz' else 1):
+            raise errors[0]
+        rows = sorted(checked.values(), key=lambda row: row['release_date'], reverse=True)
+        return _normalize_featured(rows), more
 
     if mode in ('best_cz_movies', 'best_cz_series'):
-        # Legacy combined Czech/Slovak high-rated list. This is a TMDb candidate
-        # list subsequently ranked only where verified ČSFD ratings exist.
         kind = 'movie' if mode == 'best_cz_movies' else 'tv'
-        params = {'page': page, 'sort_by': 'popularity.desc', 'with_original_language': 'cs|sk',
-                  'vote_count.gte': 30 if kind == 'movie' else 15}
-        data = _tmdb('discover/' + kind, key, params)
-        return _normalize_featured(data.get('results', [])), page < int(data.get('total_pages', 1))
+        rows, seen, errors = [], set(), []
+        more = False
+        for country in ('CZ', 'SK'):
+            params = {'page': page, 'sort_by': 'popularity.desc', 'with_origin_country': country,
+                      'include_adult': 'false'}
+            try:
+                data = _tmdb('discover/' + kind, key, params)
+                more = more or page < int(data.get('total_pages') or 1)
+            except (OSError, ValueError, CatalogError) as exc:
+                errors.append(exc)
+                continue
+            for row in data.get('results', []):
+                origins = _production_country_codes(row)
+                if (origins and country not in origins) or row.get('adult'):
+                    continue
+                if not row.get('id') or row['id'] in seen:
+                    continue
+                seen.add(row['id'])
+                rows.append(row)
+        if errors and not rows:
+            raise errors[0]
+        return _normalize_featured(rows), more
 
     if mode in ('cz_movies', 'sk_movies', 'cz_series', 'sk_series'):
         # Separate country catalogues use TMDb production-country metadata.

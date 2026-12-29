@@ -50,7 +50,10 @@ class VerifiedPaths(unittest.TestCase):
                   if isinstance(n, ast.keyword) and n.arg == "action"
                   and isinstance(n.value, ast.Constant)}
         self.assertEqual(direct - dispatcher - {"home"}, set())
-        self.assertEqual(len(dispatcher), 75)
+        self.assertIn("available_news", direct & dispatcher)
+        self.assertIn("az", direct & dispatcher)
+        self.assertTrue({"theatre", "theatre_other"} <= dispatcher)
+        self.assertEqual(len(dispatcher - {"available_news", "az"}), 77)
 
     def test_settings_ids_for_literal_calls(self):
         ids = {x.get("id") for x in ET.parse(ROOT / "resources/settings.xml").iter("setting")}
@@ -188,13 +191,13 @@ class FixedPaths(unittest.TestCase):
               "ADDON": types.SimpleNamespace(getSetting=lambda k: "false"),
               "_shared_path": lambda k: k,
               "ratings_mod": types.SimpleNamespace(enrich=enrich, ERRORS=[], csfd_ranked=ratings.csfd_ranked),
-              "xbmcgui": types.SimpleNamespace(Dialog=lambda: types.SimpleNamespace(ok=lambda *a: messages.append(a))),
+              "add_folder": lambda label, **kw: messages.append((label,kw)),
               "xbmcplugin": types.SimpleNamespace(setContent=lambda *a: None), "HANDLE":1,
               "add_info": lambda *a: None, "add_pagination_navigation": nav}
         self.assertTrue(fn("show_catalog", ns)({"section":"series","featured":"best_cz_series","sort_csfd":"1"}))
         self.assertTrue(called[0][3])
         self.assertTrue(nav.call_args.args[2])
-        self.assertTrue(messages)
+        self.assertEqual(messages[0][1]["sort_csfd"], "0")
 
     def test_csfd_same_year_wrong_title_rejected(self):
         from resources.lib import ratings

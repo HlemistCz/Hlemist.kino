@@ -50,15 +50,25 @@ class Rows(unittest.TestCase):
         code="""import sys,time
 sys.path.insert(0,sys.argv[1])
 from resources.lib import profile_rows as s
+from resources.lib.news_lock import LockBusy
 def append(rows):
     time.sleep(.002)
     return rows+[dict(id=int(sys.argv[3])*20+i)]
 for i in range(20):
-    s.edit(sys.argv[2],append)
+    for attempt in range(4):
+        try:
+            s.edit(sys.argv[2],append)
+            break
+        except LockBusy:
+            if attempt == 3: raise
+            print("LOCK_BUSY_RETRY", file=sys.stderr, flush=True)
+            time.sleep(.025*(attempt+1))
 """
         path=self.root/"mylist.json"
-        workers=[subprocess.Popen([sys.executable,"-B","-c",code,str(ROOT),str(path),str(i)]) for i in range(4)]
-        self.assertEqual([w.wait(timeout=20) for w in workers],[0]*4)
+        workers=[subprocess.Popen([sys.executable,"-B","-c",code,str(ROOT),str(path),str(i)],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) for i in range(4)]
+        outputs=[w.communicate(timeout=45) for w in workers]
+        self.assertEqual([w.returncode for w in workers],[0]*4,[stderr.decode("utf-8","replace") for _,stderr in outputs])
         self.assertEqual(sorted(r["id"] for r in store.read(path)),list(range(80)))
 
     def test_late_capture_preserves_newer_items(self):

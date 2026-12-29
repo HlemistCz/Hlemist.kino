@@ -31,13 +31,46 @@ def open_url(root, profile, url, mode):
                                                   tmdb_api_key="fixture").get(k, "false")
     rows, calls = [], []
     xbmcgui.Dialog().select.return_value = -1
+    if mode == "fantasy" and "action=filter_prompt" in url:
+        import xbmc
+        genre = "Fantasy" if "section=movies" in url else "Sci-fi a fantasy"
+        def select_filter(label,opts,**kw):
+            if label == "Žánr":
+                return opts.index(genre)
+            if any(x=="Žánr: Vše" for x in opts):
+                return opts.index("Žánr: Vše")
+            return opts.index("Použít filtr")
+        xbmcgui.Dialog().select.side_effect = select_filter
+        xbmcgui.Dialog().numeric.return_value = ""
+        xbmc.executebuiltin.side_effect = lambda cmd: calls.append(cmd)
+    if mode == "filter_apply" and "action=result_filter" in url:
+        import xbmc
+        xbmcgui.Dialog().select.side_effect = lambda label,opts,**kw: opts.index("Použít filtr")
+        xbmc.executebuiltin.side_effect = lambda cmd: calls.append(cmd)
+    if mode == "filter_quality":
+        choices=iter((0,-1,-1))
+        xbmcgui.Dialog().select.side_effect=lambda *a,**kw: next(choices)
     xbmcgui.ListItem.side_effect = lambda label="", **kw: MagicMock(label=label)
-    xbmcplugin.addDirectoryItem.side_effect = lambda h, u, li, folder: rows.append([u, str(li.label), folder])
+    plots = []
+    def directory_item(h,u,li,folder):
+        rows.append([u,str(li.label),folder])
+        for arg in li.getVideoInfoTag().setPlot.call_args_list:
+            plots.append(str(arg.args[0]))
+    xbmcplugin.addDirectoryItem.side_effect = directory_item
     urllib.request.urlopen = MagicMock(side_effect=AssertionError("network"))
     from resources.lib import providers, catalogs, maintenance
     maintenance.is_paused = lambda: False
 
     def get(u, *args, **kwargs):
+        if mode == "fantasy" and "cinemeta" in u:
+            from datetime import date
+            today = date.today().isoformat()
+            tag = "Fantasy" if "genre=Fantasy" in u else "Sci-Fi"
+            return {"metas": [{"id": tag, "name": tag + "Only", "genres": [tag], "released": today},
+                              {"id": "both", "name": "BothKinds", "genres": ["Fantasy", "Sci-Fi"], "released": today},
+                              {"name": "WrongGenre", "genres": ["Comedy"], "released": today}]}
+        if mode == "fantasy":
+            raise HTTPError(u, 401, "Unauthorized", {}, None)
         if "cinemeta" in u:
             return {"metas": [{"name": "DramaOne", "genres": ["Drama"]},
                               {"name": "ComedyTwo", "genres": ["Comedy"]}]}
@@ -56,9 +89,45 @@ def open_url(root, profile, url, mode):
 
     def hell(*args, **kwargs):
         calls.append("hell")
+        if mode == "play":
+            names = ["Drákula S01E07 Sluha dvou pánů.avi", "Drákula - 07. Sluha dvou pánů.avi",
+                     "Šógun S01E02 Sluhové dvou mistrů.mkv", "Narodni divadlo - Sluha dvou panu.mkv",
+                     "Narodni divadlo - Sluha dvou panu.mkv", "Sluha.dvou.pánů.avi"]
+            return [dict(name=n, size="522 MB", source="HellSpy", ident=str(i), url="hellspy://%d/abc" % i)
+                    for i,n in enumerate(names, 11)]
+        if mode == "fixture_movie":
+            return [dict(name="Fixture.Movie.2026.CZ.mkv",source="HellSpy",ident="11",url="hellspy://11/abc")]
+        if mode == "fixture_tech":
+            return [dict(name="Fixture.Movie.2026.CZ.2160p.Dolby.Vision.HEVC.Atmos.mkv",source="HellSpy",ident="11",url="hellspy://11/abc",size="8 GB",duration="2:00:00"),
+                    dict(name="Fixture.Movie.2026.CZ.1080p.AVC.AAC.mkv",source="HellSpy",ident="12",url="hellspy://12/abc",size="2 GB",duration="2:00:00")]
         return [] if mode == "empty" else [dict(name="Vraždy.v.Midsomeru.S01E01.CZ.mkv",
                                                  source="HellSpy", ident="11", url="hellspy://11/abc")]
 
+    if mode.startswith("chart"):
+        from resources.lib import ratings
+        def chart(path, key, params):
+            country = params["with_origin_country"]
+            if mode == "chart_empty":
+                return {"results":[]}
+            return {"results":[dict(id=1 if country=="CZ" else 2, title="Titul"+country,
+                                    vote_average=8.5, release_date="2019-01-01"),
+                               dict(id=3,title="Koprodukce",vote_average=6.0)],"total_pages":3}
+        catalogs._tmdb = chart
+        def enrich(items, *args):
+            calls.append("ratings")
+            if mode == "chart_partial":
+                items[0]["csfd"] = 80
+            return items
+        ratings.enrich = enrich
+        xbmcgui.Dialog().ok.side_effect = AssertionError("blocking dialog")
+    if mode == "tv_fixture":
+        from resources.lib import tv_stations
+        tv_stations.schedule = lambda root, group, day: {"5":["HBO",[[100,90,"Fixture",True,"2010"]]]}
+    if mode == "tv_error":
+        from resources.lib import tvguide
+        def fail(*args):
+            raise TypeError("secret fixture")
+        tvguide.show = fail
     catalogs._get = get
     providers.fastshare_search = fast
     providers.hellspy_search = hell
@@ -66,7 +135,7 @@ def open_url(root, profile, url, mode):
     exec(compile(entry.read_bytes(), str(entry), "exec"), {"__name__": "__main__", "__file__": str(entry)})
     assert all(row[0].startswith(BASE) for row in rows), rows
     print(json.dumps(dict(rows=rows, calls=calls, end=str(xbmcplugin.endOfDirectory.call_args),
-                          alerts=str(xbmcgui.Dialog().notification.call_args_list),
+                          plots=plots, alerts=str(xbmcgui.Dialog().notification.call_args_list),
                           choices=str(xbmcgui.Dialog().select.call_args_list))))
 
 
@@ -97,11 +166,118 @@ class Directories(unittest.TestCase):
         self.assertEqual(child.returncode, 0, child.stderr)
         return json.loads(child.stdout)
 
-    def link(self, page, **match):
-        for url, label, folder in page["rows"]:
+    def link(self, listing, **match):
+        for url, label, folder in listing["rows"]:
             if all(route(url).get(k) == v for k, v in match.items()):
                 return url
-        self.fail(str(page)[:900])
+        self.fail(str(listing)[:900])
+
+    def test_tv_home_group_and_station(self):
+        home = self.visit()
+        entry = self.link(home, action="tvguide", channel="films", day="today", view="groups")
+        group_menu = self.visit(entry)  # all network access fails by default
+        self.assertTrue(any(label=="Filmové stanice" for _,label,_ in group_menu["rows"]))
+        group = self.link(group_menu, action="tvguide", channel="films", group="filmove")
+        listing = self.visit(group, mode="tv_fixture")
+        station = self.link(listing, action="tvguide", channel="films", station="5")
+        movies = self.visit(station, mode="tv_fixture")
+        self.link(movies, action="movie_search", q="Fixture", tv_year="2010")
+
+    def test_tv_route_error_shows_safe_diagnostic_and_fallback(self):
+        output=self.visit(action="tvguide",channel="films",day="today",mode="tv_error")
+        self.assertTrue(any(label.startswith("TV program: TypeError") for _,label,_ in output["rows"]))
+        self.assertNotIn("secret fixture",str(output))
+        self.link(output,action="tvguide",channel="films",view="groups")
+
+    def test_theatre(self):
+        self.assertIn("České divadlo", [r[1] for r in self.visit()["rows"]])
+        menu = self.visit(self.link(self.visit(), action="theatre"))
+        self.assertEqual([r[1] for r in menu["rows"]], ["Cimrman", "Ostatní divadlo (ve vývoji)"])
+        self.assertEqual(len(menu["rows"]), 2)
+        self.link(menu, action="featured", mode="cimrman")
+        other = self.visit(self.link(menu, action="theatre_other"))
+        self.assertFalse(other["calls"])
+        self.assertNotIn("Cimrman", str(other["rows"]))
+        self.link(other, action="search", q="Divadlo Sklep")
+        play = self.link(other, action="search", q="Sluha dvou pánů", theatre_play="1", files="1")
+        self.assertIn("hell", self.visit(play, "empty")["calls"])
+        labels = str([r[1] for r in self.visit(play, "play")["rows"]])
+        self.assertNotIn("Drákula", labels)
+        self.assertNotIn("Šógun", labels)
+        self.assertEqual(labels.count("Narodni divadlo"), 1, labels)
+        self.assertIn("Sluha.dvou.pánů", labels)
+        self.assertLess(labels.index("Narodni divadlo"), labels.index("Sluha.dvou.pánů"))
+
+    def test_home_az(self):
+        home = self.visit()
+        self.assertIn("A–Z", [r[1] for r in home["rows"]])
+        az = self.visit(self.link(home, action="az"))
+        self.link(az, action="az", section="movies")
+        self.link(az, action="az", section="series")
+
+    def test_anime_under_genres(self):
+        for section in ("movies", "series"):
+            listing = self.visit(action="section", section=section)
+            self.assertNotIn("Anime", [r[1] for r in listing["rows"]])
+            genres = self.visit(self.link(listing, action="genres", section=section))
+            urls = [u for u, label, folder in genres["rows"] if label == "Anime" and folder]
+            self.assertEqual(len(urls), 1)
+            self.assertEqual(urls[0], self.link(genres, action="catalog_notice", section=section, period="anime"))
+            self.visit(urls[0])
+        music = self.visit(action="genres", section="music")
+        self.assertNotIn("Anime", [r[1] for r in music["rows"]])
+
+    def test_personal_sections(self):
+        home = self.visit()
+        labels = [r[1] for r in home["rows"]]
+        self.assertEqual(labels.count("Moje kino"), 1)
+        self.assertNotIn("Pro tebe", labels)
+        self.assertNotIn("for_you", str(home["rows"]))
+        cinema = self.visit(self.link(home, action="my_cinema"))
+        for action in ("continue", "mylist", "watched", "history"):
+            self.link(cinema, action=action, section="all")
+        for kind in ("movies", "series"):
+            self.link(cinema, action="completed", section=kind)
+        for section in ("movies", "series"):
+            listing = self.visit(self.link(home, action="section", section=section))
+            for action in ("continue", "mylist", "watched", "history", "completed"):
+                self.link(listing, action=action, section=section)
+        self.link(self.visit(action="my_cinema"), action="continue", section="all")
+
+    def test_fantasy_navigation(self):
+        for section, genre in (("movies", "Fantasy"), ("series", "Sci-fi a fantasy")):
+            commands = self.visit(mode="fantasy", action="filter_prompt", section=section)["calls"]
+            selected = next(c[len("Container.Update("):-1] for c in commands if c.startswith("Container.Update("))
+            self.assertEqual(route(selected)["genre"], genre)
+            self.assertIn("FantasyOnly", str(self.visit(selected, "fantasy")["rows"]))
+            for action in ("genres", "newgenres"):
+                url = self.link(self.visit(action=action, section=section), genre=genre)
+                rows = self.visit(url, "fantasy")["rows"]
+                labels = [r[1] for r in rows]
+                self.assertIn("FantasyOnly", str(labels))
+                self.assertEqual("Sci-FiOnly" in str(labels), section == "series")
+                self.assertEqual(str(labels).count("BothKinds"), 1)
+                self.assertNotIn("WrongGenre", str(labels))
+
+    def test_czsk_chart_fallback(self):
+        for section in ("movies","series"):
+            url = BASE + urlencode(dict(action="featured",mode="best_cz_"+section, section=section,
+                                         sort_csfd="1",page="2"))
+            empty = self.visit(url,"chart_empty")
+            self.link(empty,action="local_catalog")
+            missing = self.visit(url,"chart")
+            self.assertNotIn("TitulCZ",str(missing["rows"]))
+            fallback = self.link(missing, action="featured",sort_csfd="0",page="2")
+            result = self.visit(fallback,"chart")
+            self.assertNotIn("ratings",result["calls"])
+            labels = [r[1] for r in result["rows"]]
+            self.assertIn("TitulCZ",str(labels))
+            self.assertIn("TitulSK",str(labels))
+            self.assertEqual(str(labels).count("Koprodukce"),1)
+            self.link(result,sort_csfd="0",page="3")
+            partial = self.visit(url,"chart_partial")
+            self.assertIn("TitulCZ",str(partial["rows"]))
+            self.assertNotIn("TitulSK",str(partial["rows"]))
 
     def test_restart(self):
         saved = self.link(self.visit(action="search", section="series", q=TITLE), action="tv_seasons")
@@ -131,8 +307,8 @@ class Directories(unittest.TestCase):
     def test_filter_cache(self):
         cache = self.profile / "lastsearch.json"
         cache.write_text('{"q":"other","items":[{"quality":"4K"}]}')
-        self.assertIn("4K", self.visit(action="result_filter", q="other")["choices"])
-        self.assertNotIn("4K", self.visit(action="result_filter", q=TITLE)["choices"])
+        self.assertIn("4K", self.visit(action="result_filter", q="other",mode="filter_quality")["choices"])
+        self.assertNotIn("4K", self.visit(action="result_filter", q=TITLE,mode="filter_quality")["choices"])
 
     def test_invalid_saved_season(self):
         for season in ("S01", "-1"):
@@ -165,8 +341,59 @@ class Directories(unittest.TestCase):
     def test_partial(self):
         page = self.visit(action="search", section="series", q=TITLE + " S01E01",
                           season="1", episode="1", show_name=TITLE)
-        self.link(page, files="1")
+        self.link(page, action="result_filter",files="1")
+        self.link(page, action="play",episode="1")
+        self.assertFalse(any("Dostupné soubory" in label for _,label,_ in page["rows"]))
         self.assertIn("Fast", page["alerts"])
+
+    def test_combined_technical_filters_real_directory(self):
+        params=dict(action="search",section="movies",q="Fixture Movie 2026",files="1")
+        result=self.visit(mode="fixture_tech",**params)
+        self.assertEqual(sum(route(url).get("action")=="play" for url,_,_ in result["rows"]),2)
+        filtered=self.visit(mode="fixture_tech",**dict(params,fdv="no",fcodec="AVC / H.264",fsize="max2"))
+        labels=[label for url,label,_ in filtered["rows"] if route(url).get("action")=="play"]
+        self.assertEqual(len(labels),1)
+        self.assertIn("1080p",labels[0])
+        filt=self.link(filtered,action="result_filter",files="1")
+        self.assertEqual(route(filt)["fdv"],"no")
+        self.assertEqual(route(filt)["fsize"],"max2")
+
+    def test_compact_colored_quality_does_not_change_identity(self):
+        params=dict(action="search",section="movies",q="Fixture Movie 2026",files="1")
+        result=self.visit(mode="fixture_tech",**params)
+        playing=[(route(url),label) for url,label,_ in result["rows"] if route(url).get("action")=="play"]
+        self.assertEqual(len(playing),2)
+        for q,label in playing:
+            self.assertIn(q["name"]," ".join(result["plots"]))
+            self.assertIn("Fixture Movie",label)
+            self.assertNotIn(".mkv",label)
+            self.assertIn("GB",label)
+            self.assertIn(" | H]",label)
+        labels=" ".join(x[1] for x in playing)
+        self.assertIn("[COLOR FFFFD76A]4K[/COLOR]",labels)
+        self.assertIn("[COLOR FF8FE39D]1080p[/COLOR]",labels)
+        self.assertIn("Dolby Vision"," ".join(result["plots"]))
+
+    def test_episode_filter_replace_stays_on_file_list(self):
+        page=self.visit(action="search",section="series",q=TITLE+" S01E01",season="1",episode="1",
+                        show_name=TITLE, next_episode="2",next_season="1",next_q=TITLE+" S01E02",
+                        next_status="known")
+        filt=self.link(page,action="result_filter",files="1")
+        applied=self.visit(filt,"filter_apply")
+        command=next(c for c in applied["calls"] if c.startswith("Container.Update("))
+        self.assertTrue(command.endswith(",replace)"))
+        target=command[len("Container.Update("):-len(",replace)")]
+        self.assertEqual(route(target)["files"],"1")
+        self.assertEqual(route(target)["episode"],"1")
+        result=self.visit(target)
+        self.link(result,action="play",episode="1")
+        self.assertFalse(any("Dostupné soubory" in label for _,label,_ in result["rows"]))
+
+    def test_selected_film_direct_files(self):
+        page=self.visit(action="search",section="movies",q="Fixture Movie 2026",mode="fixture_movie")
+        self.link(page,action="result_filter",files="1")
+        self.link(page,action="play")
+        self.assertFalse(any("Dostupné soubory" in label for _,label,_ in page["rows"]))
 
 
 if __name__ == "__main__":

@@ -186,14 +186,14 @@ class FixedPaths(unittest.TestCase):
               "ADDON": types.SimpleNamespace(getSetting=lambda k: "false"),
               "_shared_path": lambda k: k,
               "ratings_mod": types.SimpleNamespace(enrich=enrich, ERRORS=[], csfd_ranked=ratings.csfd_ranked),
-              "xbmcgui": types.SimpleNamespace(Dialog=lambda: types.SimpleNamespace(ok=lambda *a: messages.append(a))),
+              "add_folder": lambda label, **kw: messages.append((label,kw)),
               "xbmcplugin": types.SimpleNamespace(setContent=lambda *a: None), "HANDLE":1,
               "add_info": lambda *a: None, "add_pagination_navigation": nav}
         fn("_page_number", ns)
         self.assertTrue(fn("show_catalog", ns)({"section":"series","featured":"best_cz_series","sort_csfd":"1"}))
         self.assertTrue(called[0][3])
         self.assertTrue(nav.call_args.args[2])
-        self.assertTrue(messages)
+        self.assertEqual(messages[0][1]["sort_csfd"], "0")
 
     def test_csfd_same_year_wrong_title_rejected(self):
         from resources.lib import ratings

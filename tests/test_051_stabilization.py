@@ -706,7 +706,7 @@ class GuideTests(unittest.TestCase):
                 raise OSError()
             return {"1":["HBO",[[60,90,"Test",True]]]}
         with patch.object(tv,"schedule",side_effect=fetch):
-            tv.films({},"",dt.date.today(),folder,info)
+            tv.films({"view":"all"},"",dt.date.today(),folder,info)
         self.assertEqual(folder.call_count,3)
         self.assertEqual(folder.call_args[1]["group"],"filmove")
         info.assert_called_once()

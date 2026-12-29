@@ -1,4 +1,38 @@
-HLEMIST.KINO 0.5.2.27 – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.6.1.16 (komunitní test) – UŽIVATELSKÝ NÁVOD
+
+PŘECHOD Z VEŘEJNÉ 0.5.2.27 – PŘEHLED
+0.6.0 zavedla interní SQLite pro odvozenou mezipaměť jazykových Novinek a pilotní data, oddělené podle účtu/profilu, bezpečnou migraci, obnovu po vadných datech, zámky a zachování stáří jednotlivých zdrojů. Nemění se databáze Kodi; část osobních dat zůstává uložena bezpečně v JSON. 0.6.0.1 opravila zpracování chybných znaků a poškozeného stavu skenování. Veřejná Beta 2 byla určena k praktickému ověření.
+0.6.1 pilot rozšířil místní index A–Z, žánry, katalogové hledání a stránkování. Fantasy je ve Filmech samostatně, u Seriálů pod Sci-fi a fantasy. .1 upravila český/slovenský výběr bez blokujícího dialogu ČSFD; .2 domácí vánoční filmy filtruje před stránkováním. .3 přidala osobní seznamy ve Filmech a Seriálech a dvě větve Českého divadla; .4 opravila vyřazování epizod/duplicit divadelních předvoleb; .5 přidala Ostatní divadlo (ve vývoji) a přesnější párování inscenací. Stav funkcí se může lišit podle katalogu a zdrojů. Ostatní divadlo je stále označené „ve vývoji“.
+
+CO JE NOVÉ OD 0.6.1.6 – NÁVOD PRO KOMUNITNÍ TEST
+
+1. Moje kino a Anime
+Hlavní menu → Moje kino: pokračování, Můj seznam, nedávno spuštěné, historie hledání a zhlédnuté tituly aktivního profilu. Zkratky zůstávají i ve Filmech a Seriálech. Samostatná nabídka Pro tebe je odstraněna. Anime najdete v obou sekcích pod Podle žánru → Anime; katalog Anime potřebuje TMDb.
+
+2. A–Z (místní knihovna Kodi)
+Hlavní menu → A–Z → Filmy nebo Seriály → Načíst / obnovit knihovnu Kodi na pozadí. Potvrďte import a po dokončení otevřete A–Z znovu. Volba Pozastavit načítání zastaví import; opětovné načtení obnoví práci na novém ověřeném snímku. Nejde o index celého online katalogu HK. Je-li knihovna prázdná, HK to výslovně oznámí. Po aktualizaci obnovte index pro nové filtry.
+Tituly jsou pod počátečním písmenem českého/slovenského i originálního názvu, pokud jsou dostupné, bez duplicit pod jedním písmenem. Diakritika patří pod základní písmeno (Č → C), číslice do 0–9, jiné písmo do #. Anglické členy The, A, An mají i variantu bez členu. Kombinovat filtry umožňuje název, písmeno, žánr, rok, jazyk metadat, zvuk, titulky a rozlišení. Neznámé údaje nejsou vydávány za ověřené. U seriálů bez agregovaných metadat lze použít explicitní štítky lang:cs, audio:cs, sub:sk, quality:1080p. Při neúplné obnově je zachován předchozí platný snímek.
+
+3. Novinky
+Filmy / Seriály → Novinky zobrazí přímo katalog za poslední měsíc. Horní položka Filtr nabídne zdroje za posledních 24 hodin, CZ dabing, SK dabing, CZ titulky, týden, měsíc a žánr. Při jazycích rozlišujeme odhad z názvu od ověřené stopy. Katalogová premiéra neznamená automaticky dostupný video soubor. Při návratu či stránkování zůstává zvolený filtr.
+
+4. Hledání a pokročilé filtrování
+Filmy → Hledat film → Nové vyhledávání (nebo Seriály → Hledat seriál → název → řada → díl). Po výběru filmu či epizody se rovnou zobrazí dostupné varianty s filtrem nahoře; odpadla mezisložka Dostupné soubory. Přehrávání se samo nespustí.
+Filmy/Seriály → Pokročilý filtr katalogu (také v nabídce hledání): žánr, rok a pořadí (popularita, hodnocení, nejnovější). Při výpadku TMDb může být omezený náhradní katalog; nejde o úplný globální index.
+Ve výběru souboru → Filtr výsledků: kvalita, jazyk, rok v názvu souboru, označení HDR/Dolby Vision, Atmos, video kodek, velikost, odhad celkového datového toku a řazení lze nastavit společně. Každou volbu potvrďte, poté Použít filtr. Reset vyčistí pracovní volby, Zrušit nezmění výpis. Předvolbu Uložit filtr / Načíst uložený filtr lze použít v daném profilu a typu výpisu (katalog/soubory, film/seriál); nepřenáší se mezi zařízeními. Uložená volba sama nic nepřehraje.
+HDR, DV, Atmos a kodek jsou odhady z názvu, „bez označení“ neznamená zaručenou absenci. Neznámá velikost nebo délka neprojde odpovídajícím číselným filtrem. Při prázdných výsledcích otevřete filtr, Reset a Použít filtr nebo Hledat znovu bez filtrů u epizody.
+
+5. Kompaktní výsledky
+Barva označení kvality: 4K UHD žlutá/zlatá, 1080p Full HD zelená, 720p HD modrá, SD šedobílá. V řádku je zkratka jazyka (~ odhad, ✓ ověřeno, ? neznámý), velikost, F = FastShare, W = WebShare, H = HellSpy, a zkrácený název. Označení Možná shoda a Dříve nalezeno neznamená jistou aktuální shodu. Pro úplný název, zdroj, HDR, kodek, odhad datového toku a stopy otevřete Informace. Nemění se skutečný název, identita souboru, URL ani volba přehrávání. Barvy závisí na podpoře skinu.
+
+6. TV program
+Hlavní menu → TV program · 5 dní zpět / 14 dní dopředu → Filmové stanice → HBO (nebo jiná skupina/stanice). Menu skupin se otevírá okamžitě bez internetu; teprve výběr skupiny načte veřejný program z iDNES.cz. Změnit den umožňuje 5 dní zpět až 14 dní dopředu, všechny stanice lze načíst ručně. Výpis u stanice zobrazuje označené filmy s časem; výběr filmu otevře katalogové hledání a při jediné přesné shodě názvu/roku výběr zdroje.
+Kompletní program, seriály a archiv PVR nabízí i ostatní pořady. Veřejný přehled nevyžaduje PVR a nezajišťuje živý přenos ani předplatné. Zpětné přehrávání vyžaduje podporovanou TV službu Kodi/PVR a oprávnění. Při výpadku lze použít dostupný uložený program, označený jako starší. Jsou-li data nedostupná, zvolte jinou skupinu, opakujte načtení nebo zkontrolujte internet a datum/čas zařízení. Vyfotografujte případný diagnostický údaj (typ chyby a modul, nikoli citlivý log).
+
+7. Stabilita a soukromí
+0.6.1.7: sjednocená práce se zámky a bezpečné opakování při souběhu. A–Z udržuje oddělené ověřené snímky; uživatelská data nemaže. 0.6.1.13 opravila nekompatibilní převod data na Kodi. Marek potvrdil funkčnost TV programu na své televizi. Další praktické testy katalogu, A–Z, filtrů, vzhledu, přehrávání a migrace jsou stále potřebné. Testovací balíky jsou oddělené od veřejné stabilní verze; nemažte data ani neměňte nastavení repozitáře bez potřeby.
+
+DALŠÍ FUNKCE A PODROBNOSTI
 
 V nabídce Stažené filmy a seriály / Offline zvol Exportovat do knihovny Kodi. HK vytvoří odkazy STRM a popisy NFO dostupných videí bez kopírování videí.
 
@@ -12,7 +46,7 @@ Když některá služba neodpoví nebo najde jen soubor chráněný heslem, HK p
 
 Při výběru dílu z katalogu může HK po neúspěšném hledání podle čísla zkusit název seriálu spolu s názvem epizody. Uzná i průběžné číslo mezi názvy. Samotné průběžné číslo k přiřazení nestačí.
 
-TV program otevře dnešní seznam stanic s počtem filmů. Filmové stanice včetně HBO jsou nahoře. Vyber stanici a pak film podle začátku od 00:00 do 23:00 včetně. Výběr filmu otevře hledání v HK. Program nezahrnuje předplatné ani přímý přenos. Přes Změnit den lze vybrat 5 dní zpět až 14 dní dopředu. Seriály a všechny časy najdeš pod Kompletní program, seriály a archiv PVR.
+TV program ihned otevře skupiny stanic. Vyber Filmové stanice včetně HBO nebo Všechny stanice (načíst). Poté se zobrazí stanice s počtem filmů. Vyber stanici a pak film podle začátku od 00:00 do 23:00 včetně. Výběr filmu otevře hledání v HK. Program nezahrnuje předplatné ani přímý přenos. Přes Změnit den lze vybrat 5 dní zpět až 14 dní dopředu. Seriály a všechny časy najdeš pod Kompletní program, seriály a archiv PVR.
 
 TV program zobrazuje rok výroby, pokud je uveden u filmu. Při jediné přesné shodě názvu a roku se otevře rovnou výběr zdrojů. Bez roku nebo při více shodách vyber správný titul. Podobné názvy zobrazí až volba Hledat ručně v katalogu.
 
@@ -32,7 +66,7 @@ TV program bez PVR nabízí české, slovenské a tematické stanice. Zvol skupi
 
 TV program v hlavním menu nabízí 5 dní zpět, dnešek a 14 dní dopředu. Vyber stanici a den. U TV služby Kodi (PVR) lze zkusit přehrát skončený pořad, pokud to podporuje poskytovatel a předplatné. Rozsah dat závisí na zdroji. V nastavení PVR a živého vysílání v Kodi nastav ukládání programu alespoň na 5 dní zpět a 14 dní dopředu. Samostatné stanice ČT nabízejí popis a odkazy, nikoli přehrávání. ČT povoluje jeden nový dotaz za minutu a od 1. 1. 2027 budou minulé dny dostupné jen z dříve načtených dat nebo přes PVR. Značka +1 znamená vysílání po půlnoci dalšího dne.
 
-Ve Filmech i Seriálech otevři Anime pro japonsky mluvené animované tituly z TMDb. Pro konkrétní díl zvol Seriály → Hledat seriál → název → řada → díl. HK kontroluje název a číslo dílu. U první řady zkusí při prázdném výsledku také samotné číslo za názvem. Bez čitelného názvu nebo dostupných údajů o titulu nelze soubor spolehlivě přiřadit.
+Ve Filmech i Seriálech otevři Podle žánru → Anime pro japonsky mluvené animované tituly z TMDb. Pro konkrétní díl zvol Seriály → Hledat seriál → název → řada → díl. HK kontroluje název a číslo dílu. U první řady zkusí při prázdném výsledku také samotné číslo za názvem. Bez čitelného názvu nebo dostupných údajů o titulu nelze soubor spolehlivě přiřadit.
 
 0. Instalace a aktualizace
 Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.kino/ . Samostatný ZIP nainstalujte přes Nastavení → Doplňky → Instalovat ze souboru ZIP. ZIP nerozbalujte. Při aktualizaci nemažte doplněk ani jeho data. Před aktualizací zazálohujte celý adresář userdata/addon_data/plugin.video.hlemistkino při ukončeném Kodi; zálohu nesdílejte. Po instalaci znovu spusťte Kodi a zkontrolujte verzi v Moje doplňky → Video doplňky → Hlemist.kino.
@@ -43,21 +77,24 @@ Nastavení a diagnostika → Průvodce nastavením. Zapněte požadované zdroje
 2. Filmy a seriály
 Vyberte Filmy → Hledat film nebo Seriály → Hledat seriál. Vyberte titul, u seriálu řadu a epizodu, poté dostupný zdroj. Katalog není zárukou dostupnosti souboru. Ve Filmech → České a slovenské filmy jsou společný katalog, české a slovenské filmy a výběr podle ČSFD. Vánoční filmy mají společnou, CZ/SK a zahraniční nabídku, všechny podle období. Pořadí ČSFD platí pro ověřené kandidáty na konkrétní stránce; při prázdné stránce lze pokračovat dál.
 
+České divadlo → Cimrman otevře katalog TMDb. V části Ostatní divadlo (ve vývoji) vyberte představení nebo scénu. Doplněk vyhledá záznamy v nastavených zdrojích až po výběru. Dostupnost se může lišit.
+
 3. Kvalita a jazyk
 V nastavení výsledků lze upřednostnit CZ/SK zvuk a automatický výběr zvuku a titulků. Údaje z názvu souboru nejsou ověřené stopy. Bitrate vypočtený z velikosti a délky je odhad celkového datového toku.
 
-4. Moje kino
+4. Osobní seznamy a historie
+V hlavní nabídce otevřete Moje kino. Najdete tam společné seznamy aktivního profilu. Ve Filmech a Seriálech jsou také zkratky pro danou sekci.
 Pokračovat ve sledování obnovuje uloženou pozici. V kontextovém menu rozkoukané položky zvolte Vyhledat jiný zdroj; pozice se přenese při shodě ID filmu nebo přesného čísla řady a epizody. Jiný střih může mít odlišnou časovou osu; použijte Přehrát od začátku, pokud pozice nesedí. Bez katalogového ID se pozice přenáší jen u stejného souboru. Můj seznam uchovává vybrané tituly včetně ID a roku u nově přidaných katalogových položek. Seriál otevře své řady, film přesnější výběr zdroje. Staré položky zůstávají dostupné přes hledání; nepřiřazují se automaticky k neověřenému titulu. Nedávno spuštěné a Nedávno hledané zobrazují historii. Zhlédnuté filmy a epizody mají vlastní sekce.
 
 5. Rodinné profily
 V hlavní nabídce otevřete Profil: Hlavní (nebo jméno aktivního profilu), případně Nastavení a diagnostika → Rodinné profily. Stejná možnost je v Nastavení doplňku → Rodinné profily → Vybrat nebo přidat profil a v Průvodci nastavením.
-Pro vytvoření zvolte Přidat profil, zadejte jedinečné jméno do 24 znaků a potvrďte. Nový profil se aktivuje. Pro přepnutí zvolte jméno jiného profilu. Nejdříve ukončete přehrávání. Hlavní profil zachová dosavadní historii a data. Každý profil má vlastní historii, rozkoukané, zhlédnuté, Můj seznam a doporučení. Účty poskytovatelů a technické nastavení jsou společné. K dispozici je až osm profilů včetně Hlavního. Běžné profily nejsou chráněny PINem. V Rodinných profilech → Správa profilů a PINu lze přejmenovat profil, archivovat neaktivní profil bez smazání dat a obnovit archivovaný profil. Hlavní a aktivní profil nelze archivovat. Při nastaveném rodičovském PINu je správa profilů chráněná tímto PINem. Zde lze také změnit PIN po zadání původního. Archiv pojme až 32 profilů. Obnovení je možné, pokud je volné místo mezi osmi aktivními profily. Název musí být jedinečný i v archivu.
+Pro vytvoření zvolte Přidat profil, zadejte jedinečné jméno do 24 znaků a potvrďte. Nový profil se aktivuje. Pro přepnutí zvolte jméno jiného profilu. Nejdříve ukončete přehrávání. Hlavní profil zachová dosavadní historii a data. Každý profil má vlastní historii, rozkoukané, zhlédnuté, Můj seznam a místní předvolby filtrů. Účty poskytovatelů a technické nastavení jsou společné. K dispozici je až osm profilů včetně Hlavního. Běžné profily nejsou chráněny PINem. V Rodinných profilech → Správa profilů a PINu lze přejmenovat profil, archivovat neaktivní profil bez smazání dat a obnovit archivovaný profil. Hlavní a aktivní profil nelze archivovat. Při nastaveném rodičovském PINu je správa profilů chráněná tímto PINem. Zde lze také změnit PIN po zadání původního. Archiv pojme až 32 profilů. Obnovení je možné, pokud je volné místo mezi osmi aktivními profily. Název musí být jedinečný i v archivu.
 
 Dětské kino (beta)
 V Rodinných profilech zvolte Přidat dětský profil a vytvořte šestimístný rodičovský PIN. Zůstanete v dospělém profilu, abyste mohli připravit nabídku. Ve výsledcích vyhledávání otevřete kontextové menu (např. dlouhý stisk OK) konkrétního souboru WebShare nebo HellSpy, který jste osobně zkontrolovali, a zvolte Schválit soubor pro dětské kino. Vyberte dítě a zadejte PIN. V nabídce Rodinné profily → Správa schválených souborů lze schválení odebrat. Poté přepněte na dětský profil. Dítě uvidí pouze schválené položky a může pokračovat ve sledování. K návratu do běžného profilu je potřeba PIN; po pěti chybných pokusech je přístup na pět minut uzamčen. PIN nelze obnovit uvnitř této beta funkce. Nejsou dostupné volné vyhledávání, jiné zdroje, externí titulky ani automatická další epizoda. FastShare zatím nelze schvalovat. Rodič musí zkontrolovat skutečný obsah; automatické věkové hodnocení není součástí této beta funkce. Režim chrání pouze nabídku HK, nikoli celý Kodi, jeho historii, jiná rozšíření nebo zařízení.
 
 Záloha profilů (lokální, soukromá)
-V Rodinných profilech → Správa profilů a PINu → Vytvořit soukromou zálohu profilů. Stejnou cestu otevřete z nastavení doplňku nebo průvodce přes výběr rodinných profilů. Ukončete přehrávání a případně zadejte rodičovský PIN. ZIP je v userdata/addon_data/plugin.video.hlemistkino/profile-backups. Před změnou verze se vytvoří automatická záloha (poslední tři automatické se uchovávají). Ruční zálohy doplněk nemaže. ZIP obsahuje aktivní i archivované profily, jejich historii, rozkoukané, zhlédnuté, Můj seznam, intro a schválené dětské soubory. V běžných profilech obsahuje také offline index, metadata, ověřené plakáty a frontu bez zdrojových odkazů. Nehotové úlohy jsou v záloze zrušené; po obnovení je znovu přidejte ručně. ZIP neobsahuje videa ani rozpracované soubory. Před zálohováním ukončete nebo pozastavte přenos. Neobsahuje settings.xml ani uložená hesla poskytovatelů jako samostatné nastavení; záznamy historie a ověřovací údaje rodičovského PINu jsou soukromé, ZIP není šifrovaný. Nesdílejte jej.
+V Rodinných profilech → Správa profilů a PINu → Vytvořit soukromou zálohu profilů. Stejnou cestu otevřete z nastavení doplňku nebo průvodce přes výběr rodinných profilů. Ukončete přehrávání a případně zadejte rodičovský PIN. ZIP je v userdata/addon_data/plugin.video.hlemistkino/profile-backups. Před změnou verze se vytvoří automatická záloha (poslední tři automatické se uchovávají). Ruční zálohy doplněk nemaže. ZIP obsahuje aktivní i archivované profily, jejich historii, rozkoukané, zhlédnuté, Můj seznam, uložené předvolby filtrů, intro a schválené dětské soubory. V běžných profilech obsahuje také offline index, metadata, ověřené plakáty a frontu bez zdrojových odkazů. Nehotové úlohy jsou v záloze zrušené; po obnovení je znovu přidejte ručně. ZIP neobsahuje videa ani rozpracované soubory. Před zálohováním ukončete nebo pozastavte přenos. Neobsahuje settings.xml ani uložená hesla poskytovatelů jako samostatné nastavení; záznamy historie a ověřovací údaje rodičovského PINu jsou soukromé, ZIP není šifrovaný. Nesdílejte jej.
 Obnova je ruční, při zcela ukončeném Kodi. Nejdříve zkopírujte celý současný addon_data/plugin.video.hlemistkino na bezpečné místo. ZIP rozbalte do samostatné složky a zkontrolujte snapshot-manifest.json: obsahuje seznam souborů a SHA-256, také chybějící spravované soubory. V každém obnovovaném profilu nejprve odložte .hk-completion.json a *.json.good i *.json.anchor k history, watched, progress, completed a mylist. Soubory *.damaged-* uchovejte zvlášť. Obnovte do původního addon_data pouze vyjmenované soubory se stejnou relativní cestou; soubory uvedené v absent nejprve přesuňte mimo pracovní adresář (nevracejte staré schválené dětské položky). Manifest do addon_data nekopírujte. Nevstupujte do zálohy cizí osoby; převzetí starší zálohy vrací i tehdejší rodičovský PIN a schválení. Po spuštění zkontrolujte všechny profily a dětská schválení. Offline evidenci obnovujte jen ve stejné cestě profilu a s původním úložištěm; jinak videa nemusí být dostupná. Automatická obnova záměrně není k dispozici. Pro úplnou zálohu účtů a nastavení zálohujte celý addon_data zvlášť, bezpečně.
 
 6. Značky intra a další epizoda
@@ -82,7 +119,7 @@ Při hlášení chyby uveďte zařízení, verzi Kodi, verzi HK, popis postupu a
 
 9. Aktualizace
 Po přechodu na novější verzi se při otevření Hlemist.kino jednou zobrazí potvrzení s QR kódem pro dobrovolnou podporu. Okno zavřete tlačítkem Pokračovat do kina nebo Zpět. Platnost 180 dní se počítá od vydání verze. Přeinstalace stejné verze ji neprodlouží.
-Nastavení a diagnostika → Zkontrolovat aktualizace. Kontrola porovnává ZIP balíčky na GitHubu, nezaručuje dostupnost aktualizace v Kodi a sama nic neinstaluje.
+Nastavení a diagnostika → Zkontrolovat aktualizace. Kontrola porovnává veřejný katalog Kodi s jeho kontrolním součtem; samostatný testovací ZIP není automatická aktualizace. Sama nic neinstaluje.
 
 10. Soukromí
 Historie a nastavení se ukládají do profilu Kodi. Hesla nejsou tímto doplňkem dodatečně šifrována. Při vyhledávání a přehrávání komunikujete s vybranými externími službami. Před sdílením logu odstraňte osobní údaje, tokeny a odkazy.
@@ -96,4 +133,4 @@ V Nastavení a diagnostika lze zobrazit QR kód. Všechny funkce jsou zdarma.
 V běžném profilu otevřete Vybrat úložiště (interní / USB). Zvolte zapisovatelnou složku a ověřte volné místo. Změna úložiště nepřesune uložená videa.
 Přidejte vlastní místní video nebo oprávněný přímý odkaz HTTP(S) se známou velikostí, bez parametrů, podpisu a přihlašovacích údajů. Playlisty a DRM nejsou podporovány. Potvrďte oprávnění a zadejte údaje filmu nebo epizody.
 Přenos běží na pozadí při spuštěném Kodi. Během přehrávání se odloží. Ve volbě Fronta stahování vyberte položku a podle stavu zvolte Pozastavit, Pokračovat, Opakovat nebo Zrušit přenos. Po restartu zkontrolujte frontu. Obnova od poslední pozice závisí na zdroji.
-Dokončená videa přehrajete bez internetu v nabídce Stažené filmy nebo Stažené seriály. USB musí zůstat připojené. Dětský profil nemá přístup. Záloha profilů nezahrnuje offline videa ani jejich index.
+Dokončená videa přehrajete bez internetu v nabídce Stažené filmy nebo Stažené seriály. USB musí zůstat připojené. Dětský profil nemá přístup. Záloha profilů zahrnuje offline index, metadata a frontu bez zdrojových odkazů, nikoli samotná videa. Videa zálohujte zvlášť.
