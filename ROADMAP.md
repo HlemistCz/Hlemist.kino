@@ -23,10 +23,12 @@
 | 5 | P1 | Rozšíření Sportu | Zachovat UFC / Oktagon; přidat F1, hokej, fotbal, šipky, kulečník, tenis, cyklistiku a MotoGP. Kategorie a relevantní metadata/legální zdroje, ověřit správné události a ročníky, ošetřit chybějící přenos. |
 | 6 | P2 | Relax | Celoobrazovkové smyčky: krb, prales, řeka, bouřka, akvárium; vlastní/licitně dostupné záběry a zvuk, volba hlasitosti, časovač a bezpečný návrat do menu. Před Rádiem. |
 | 7 | P2 | Internetová rádia | České a zahraniční stanice, oblíbené podle profilu, loga a právě hraná skladba podle dostupnosti. Ověřit oprávněné streamy, přepnutí, výpadek a stabilitu při delším poslechu. |
-| 8 | P2 | YouTube | Poslední z nových mediálních sekcí. Porovnat existující Kodi doplněk a alternativní klienty, licence, kompatibilitu, přihlášení a legální podporované přehrávání bez reklam. Zatím rešerše, nikoli schválená integrace. |
+| 8 | P2 | Live TV | Nový schválený bod: samostatná sekce, volitelné napojení na [Kodi IPTV Simple Client](https://kodi.wiki/view/Add-on:IPTV_Simple_Client) / PVR. Vlastní oprávněné M3U zdroje, XMLTV EPG, skupiny, oblíbené a aktuálně vysílaný pořad. Test: instalovaný i chybějící PVR klient, prázdný seznam, časové pásmo EPG, výpadek/přepnutí stanice, ochrana přístupových údajů a zachování TV programu bez PVR. Žádné automatické přidávání neověřených streamů ani povinná závislost. |
+| 9 | P2 | YouTube | Poslední z nových mediálních sekcí. Porovnat existující Kodi doplněk a alternativní klienty, licence, kompatibilitu, přihlášení a legální podporované přehrávání bez reklam. Zatím rešerše, nikoli schválená integrace. |
 
 ### Další dříve schválené oblasti (zůstávají v backlogu)
 
+- Inspirace z BestOnKodi schválená Markem: principy TMDb Helper (tematické seznamy, herci, filmografie a doporučení) a Radio (vyhledávání a oblíbené stanice); používat vlastní implementaci nebo až po auditu kompatibilní licencované rozhraní.
 - TV program: základ Dnes / Změnit den, tematické skupiny, HBO, 14 dní dopředu / 5 zpět, samostatné načítání a oprava chyby data hotovy; funkční na Markově TV v .13. Oblíbené stanice a širší ověření EPG/PVR zůstávají v backlogu.
 - Katalogy a poskytovatelé: KRA, Sledování/Sleduj a případně CZ.TOR pouze po ověření konkrétní služby, licencí a oprávněného rozhraní; neobcházet přístupová omezení.
 - Hudba: koncerty – s komunitou upřesnit funkčnost existující kategorie.
