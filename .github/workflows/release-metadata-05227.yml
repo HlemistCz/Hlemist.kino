@@ -1,0 +1,63 @@
+name: Synchronize released HK 0.5.2.27 metadata
+on:
+  push:
+    branches: ['release/metadata-05227']
+concurrency:
+  group: release-metadata-05227
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.8', '3.11', '3.12']
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7c6a524e6b2b14f9eac5d51e8fd2e009aefb45fe
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python tools/regression.py
+      - run: python tools/regression.py --legacy
+      - name: Verify published package rather than replace it
+        run: |
+          echo 'bd587fd8e212ce1a06e4fffb7517a345ff10c79f0d6cb9298019dfd57a813138  docs/plugin.video.hlemistkino/plugin.video.hlemistkino-0.5.2.27.zip' | sha256sum -c -
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          import hashlib
+          original = Path('docs/plugin.video.hlemistkino/plugin.video.hlemistkino-0.5.2.27.zip')
+          with zipfile.ZipFile(original) as a, zipfile.ZipFile(Path('audit-output')/original.name) as b:
+              assert a.testzip() is None
+              assert set(a.namelist()) == set(b.namelist())
+              assert all(a.read(n) == b.read(n) for n in a.namelist())
+          raw = Path('docs/addons.xml').read_bytes()
+          assert ET.fromstring(raw)[0].get('version') == '0.5.2.27'
+          assert hashlib.md5(raw).hexdigest() == Path('docs/addons.xml.md5').read_text().strip()
+          assert hashlib.sha256(raw).hexdigest() == Path('docs/checksum.txt').read_text().strip()
+          PY
+  publish:
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7c6a524e6b2b14f9eac5d51e8fd2e009aefb45fe
+          persist-credentials: false
+      - name: Publish only existing stable archive as GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive=docs/plugin.video.hlemistkino/plugin.video.hlemistkino-0.5.2.27.zip
+          echo "bd587fd8e212ce1a06e4fffb7517a345ff10c79f0d6cb9298019dfd57a813138  $archive" | sha256sum -c -
+          printf 'bd587fd8e212ce1a06e4fffb7517a345ff10c79f0d6cb9298019dfd57a813138  plugin.video.hlemistkino-0.5.2.27.zip\n' > SHA256.txt
+          gh release create v0.5.2.27 --repo HlemistCz/Hlemist.kino --target 7c6a524e6b2b14f9eac5d51e8fd2e009aefb45fe --title 'Hlemist.kino 0.5.2.27' --latest --notes-file docs-dev/VYDANI-05227.md "$archive" SHA256.txt
