@@ -89,7 +89,7 @@ class CatalogIndex:
     def initialize(self):
         with self._connect() as conn:
             version = conn.execute("PRAGMA user_version").fetchone()[0]
-            if version == 1:
+            if version == 2:
                 return
             if version != 0 or conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' LIMIT 1").fetchone():
                 raise CatalogIndexError("Neznámá databáze katalogu; nebyla změněna.")
@@ -110,7 +110,12 @@ class CatalogIndex:
                     PRIMARY KEY(scope,kind,source,external_id,name),
                     FOREIGN KEY(scope,kind,source,external_id) REFERENCES titles(scope,kind,source,external_id) ON DELETE CASCADE);
                 CREATE INDEX IF NOT EXISTS aliases_name ON aliases(scope,kind,name,source,external_id);
-                PRAGMA user_version=1;
+                CREATE TABLE IF NOT EXISTS facets (
+                    scope TEXT, kind TEXT, source TEXT, external_id TEXT, field TEXT, value TEXT,
+                    PRIMARY KEY(scope,kind,source,external_id,field,value),
+                    FOREIGN KEY(scope,kind,source,external_id) REFERENCES titles(scope,kind,source,external_id) ON DELETE CASCADE);
+                CREATE INDEX IF NOT EXISTS facet_values ON facets(scope,kind,field,value);
+                PRAGMA user_version=2;
                 COMMIT;
             """)
 
@@ -163,6 +168,13 @@ class CatalogIndex:
                     raise CatalogIndexError("Duplicitní identifikátor v katalogu.") from None
                 conn.executemany("INSERT INTO aliases VALUES(?,?,?,?,?)",
                                  [(scope, kind, src, eid, a) for a in aliases])
+                for field in ("genres", "languages"):
+                    values = raw.get(field, [])
+                    if not isinstance(values, list) or len(values) > 64:
+                        raise CatalogIndexError("Neplatná metadata filtru.")
+                    conn.executemany("INSERT INTO facets VALUES(?,?,?,?,?,?)",
+                                     [(scope, kind, src, eid, field, v)
+                                      for v in {_text(v, True) for v in values}])
                 count += 1
                 if progress and count % 250 == 0:
                     progress(count)
@@ -183,7 +195,7 @@ class CatalogIndex:
             row = conn.execute("SELECT refreshed,count,revision FROM snapshots WHERE scope=? AND kind=?", (scope,kind)).fetchone()
             return dict(refreshed=row[0], count=row[1], revision=row[2]) if row else None
 
-    def browse(self, scope, kind, *, initial=None, query=None, year=None, page=1, size=50):
+    def browse(self, scope, kind, *, initial=None, query=None, year=None, genre=None, language=None, page=1, size=50):
         """Filter the entire committed snapshot, then paginate; no external lookup."""
         scope, kind = self._scope(scope, kind)
         if type(page) is not int or not 1 <= page <= 100000 or type(size) is not int or not 1 <= size <= 100:
@@ -197,6 +209,11 @@ class CatalogIndex:
             if type(year) is not int or not 1800 <= year <= 2200:
                 raise CatalogIndexError("Neplatný rok.")
             where.append("t.year=?"); params.append(year)
+        for field, value in (("genres", genre), ("languages", language)):
+            if value is not None:
+                where.append("EXISTS (SELECT 1 FROM facets f WHERE f.scope=t.scope AND f.kind=t.kind "
+                             "AND f.source=t.source AND f.external_id=t.external_id AND f.field=? AND f.value=?)")
+                params.extend((field, _text(value, True)))
         if query is not None:
             key = normalized(query)
             if not key:
@@ -212,3 +229,11 @@ class CatalogIndex:
                                 " ORDER BY sort_key,source,external_id LIMIT ? OFFSET ?",
                                 params + [size+1,(page-1)*size]).fetchall()
             return [dict(r) for r in rows[:size]], len(rows)>size
+
+    def options(self, scope, kind, field):
+        self._scope(scope, kind)
+        self.initialize()
+        with self._connect() as conn:
+            return [r[0] for r in conn.execute(
+                "SELECT DISTINCT value FROM facets WHERE scope=? AND kind=? AND field=? ORDER BY value",
+                (scope, kind, field))]

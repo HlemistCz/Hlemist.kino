@@ -1128,6 +1128,7 @@ def section_menu(section):
         add_folder("Vánoční filmy", action="christmas_menu")
     else:
         add_folder("Reality show", action="reality_menu", section="series")
+    add_folder("A–Z · moje knihovna Kodi", action="az", section=section)
     add_folder("Podle žánru", action="genres", section=section)
     add_folder("Seřadit a filtrovat výsledky", action="filter_prompt", section=section)
     add_folder("Stažené filmy" if movie else "Stažené seriály", action="offline_list", kind=section)
@@ -3379,6 +3380,15 @@ def main():
         xbmcplugin.endOfDirectory(HANDLE)
         sport_prompt(params.get("kind", "ufc"))
         return
+    elif action == "az":
+        import sqlite3
+        from types import SimpleNamespace
+        from resources.lib import az_menu
+        try:
+            az_menu.show(SimpleNamespace(**globals()), params)
+        except (ValueError, KeyError, OSError, sqlite3.Error):
+            add_info("Katalog A–Z není dostupný", "Znovu otevřete nabídku v aktivním profilu.")
+            ok = False
     elif action == "section":
         section_menu(params.get("section", "movies"))
     elif action == "setup_menu":

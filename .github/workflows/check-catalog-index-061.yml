@@ -1,7 +1,7 @@
-name: HK 0.6.1 catalog index pilot
+name: HK 0.6.1 catalog integration
 on:
   push:
-    branches: ['dev/catalog-index-061-wilson']
+    branches: ['dev/catalog-061-integration']
 permissions:
   contents: read
 jobs:

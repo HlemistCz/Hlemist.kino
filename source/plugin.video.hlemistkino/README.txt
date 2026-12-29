@@ -1,4 +1,6 @@
-HLEMIST.KINO 0.6.0.1 (Beta 2) – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.6.1 (komunitní test) – RYCHLÝ NÁVOD
+
+A–Z v sekcích Filmy a Seriály pracuje s knihovnou Kodi. Vyber Načíst, potvrď import a po dokončení otevři A–Z znovu. Pozastavené načítání obnovíš stejnou volbou. Jazyky pocházejí ze zvukových stop filmů a štítků lang:cs nebo lang:sk. U seriálů jsou potřeba štítky. Výběr názvu otevře hledání.
 
 V nabídce Stažené filmy a seriály / Offline zvol Exportovat do knihovny Kodi. HK vytvoří odkazy STRM a popisy NFO dostupných videí bez kopírování videí.
 

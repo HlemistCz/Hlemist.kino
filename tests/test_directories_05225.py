@@ -31,6 +31,12 @@ def open_url(root, profile, url, mode):
                                                   tmdb_api_key="fixture").get(k, "false")
     rows, calls = [], []
     xbmcgui.Dialog().select.return_value = -1
+    if mode == "fantasy" and "action=filter_prompt" in url:
+        import xbmc
+        genre = "Fantasy" if "section=movies" in url else "Sci-fi a fantasy"
+        xbmcgui.Dialog().select.side_effect = lambda label, opts: opts.index(genre) if label == "Žánr" else 0
+        xbmcgui.Dialog().numeric.return_value = ""
+        xbmc.executebuiltin.side_effect = lambda cmd: calls.append(cmd)
     xbmcgui.ListItem.side_effect = lambda label="", **kw: MagicMock(label=label)
     xbmcplugin.addDirectoryItem.side_effect = lambda h, u, li, folder: rows.append([u, str(li.label), folder])
     urllib.request.urlopen = MagicMock(side_effect=AssertionError("network"))
@@ -38,6 +44,15 @@ def open_url(root, profile, url, mode):
     maintenance.is_paused = lambda: False
 
     def get(u, *args, **kwargs):
+        if mode == "fantasy" and "cinemeta" in u:
+            from datetime import date
+            today = date.today().isoformat()
+            tag = "Fantasy" if "genre=Fantasy" in u else "Sci-Fi"
+            return {"metas": [{"id": tag, "name": tag + "Only", "genres": [tag], "released": today},
+                              {"id": "both", "name": "BothKinds", "genres": ["Fantasy", "Sci-Fi"], "released": today},
+                              {"name": "WrongGenre", "genres": ["Comedy"], "released": today}]}
+        if mode == "fantasy":
+            raise HTTPError(u, 401, "Unauthorized", {}, None)
         if "cinemeta" in u:
             return {"metas": [{"name": "DramaOne", "genres": ["Drama"]},
                               {"name": "ComedyTwo", "genres": ["Comedy"]}]}
@@ -102,6 +117,21 @@ class Directories(unittest.TestCase):
             if all(route(url).get(k) == v for k, v in match.items()):
                 return url
         self.fail(str(page)[:900])
+
+    def test_fantasy_navigation(self):
+        for section, genre in (("movies", "Fantasy"), ("series", "Sci-fi a fantasy")):
+            commands = self.visit(mode="fantasy", action="filter_prompt", section=section)["calls"]
+            selected = next(c[len("Container.Update("):-1] for c in commands if c.startswith("Container.Update("))
+            self.assertEqual(route(selected)["genre"], genre)
+            self.assertIn("FantasyOnly", str(self.visit(selected, "fantasy")["rows"]))
+            for action in ("genres", "newgenres"):
+                url = self.link(self.visit(action=action, section=section), genre=genre)
+                rows = self.visit(url, "fantasy")["rows"]
+                labels = [r[1] for r in rows]
+                self.assertIn("FantasyOnly", str(labels))
+                self.assertEqual("Sci-FiOnly" in str(labels), section == "series")
+                self.assertEqual(str(labels).count("BothKinds"), 1)
+                self.assertNotIn("WrongGenre", str(labels))
 
     def test_restart(self):
         saved = self.link(self.visit(action="search", section="series", q=TITLE), action="tv_seasons")

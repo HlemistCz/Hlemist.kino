@@ -28,7 +28,7 @@ TMDB_GENRE_NAMES = {
 def _genre_names(ids):
     return [TMDB_GENRE_NAMES[x] for x in (ids or []) if x in TMDB_GENRE_NAMES]
 CINEMETA_GENRES = {"Akční": "Action", "Komedie": "Comedy", "Drama": "Drama", "Horor": "Horror", "Krimi": "Crime",
-                   "Sci-fi": "Sci-Fi", "Sci-fi a fantasy": "Sci-Fi", "Fantasy": "Fantasy", "Romantické": "Romance", "Thriller": "Thriller", "Dokumentární": "Documentary", "Kids": "Family"}
+                   "Sci-fi": "Sci-Fi", "Fantasy": "Fantasy", "Romantické": "Romance", "Thriller": "Thriller", "Dokumentární": "Documentary", "Kids": "Family"}
 
 
 class CatalogError(Exception):
@@ -491,6 +491,7 @@ class BackupItems(list):
 
 def get_catalog(section, period, genre, page, tmdb_key, year="", sort=""):
     key = tmdb_key.strip()
+    combined = section == "series" and genre == "Sci-fi a fantasy"
     horror = section == "series" and genre == "Horor"
     reason = "Žánr Horor" if horror else "Chybí klíč TMDb"
     if key and not horror:
@@ -498,14 +499,37 @@ def get_catalog(section, period, genre, page, tmdb_key, year="", sort=""):
             return _tmdb_catalog(section, period, genre, page, key, year, sort)
         except (OSError, ValueError, CatalogError) as exc:
             if (period not in ("genre", "week", "month", "filter", "csfd")
-                    or (genre and genre not in CINEMETA_GENRES)):
+                    or (genre and not combined and genre not in CINEMETA_GENRES)):
                 raise
             reason = ("TMDb HTTP %d" % exc.code if isinstance(exc, urllib.error.HTTPError)
                       else "TMDb není dostupný")
     if period == "anime":
         raise CatalogError("Katalog Anime potřebuje klíč TMDb.")
     try:
-        rows, more = _cinemeta_catalog(section, period, genre, page, "", year, sort)
+        if combined:
+            rows, more, seen, errors = [], False, set(), []
+            for part in ("Sci-fi", "Fantasy"):
+                try:
+                    batch, following = _cinemeta_catalog(section, period, part, page, "", year, sort)
+                except (OSError, ValueError, CatalogError) as exc:
+                    errors.append(exc)
+                    continue
+                more = more or following
+                for item in batch:
+                    identity = str(item["imdb_id"] or (item["name"], item["year"]))
+                    if identity not in seen:
+                        rows.append(item)
+                        seen.add(identity)
+            if len(errors) == 2:
+                raise errors[0]
+            if errors:
+                reason += " – část žánrů se nepodařilo načíst"
+            if sort == "rating":
+                rows.sort(key=lambda item: item["rating"], reverse=True)
+            elif sort == "newest" or period in ("week", "month"):
+                rows.sort(key=lambda item: item["release_date"] or item["year"], reverse=True)
+        else:
+            rows, more = _cinemeta_catalog(section, period, genre, page, "", year, sort)
     except (OSError, ValueError, CatalogError) as exc:
         raise CatalogError(reason + ". Záložní katalog není pro tento výběr dostupný.") from exc
     rows = BackupItems(rows)
