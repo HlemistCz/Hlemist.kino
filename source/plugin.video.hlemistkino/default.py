@@ -1803,9 +1803,6 @@ def show_search(params):
     if params.get("sport_kind") in ("ufc", "oktagon") and params.get("sport_number", "").isdigit():
         items = [item for item in items if _sport_name_matches(
             item.get("name", ""), params["sport_kind"], params["sport_number"])]
-    refreshed_token = provider_settings.get("webshare_token", "")
-    if refreshed_token and refreshed_token != original_token and original_token == ADDON.getSetting("webshare_token"):
-        ADDON.setSetting("webshare_token", refreshed_token)
     hidden = 0
     if ADDON.getSetting("show_unplayable") != "true":
         playable = [i for i in items if is_playable(i)]
@@ -1821,6 +1818,11 @@ def show_search(params):
             item["classes"].append("czsk")
             item["czsk"] = True
     remember_language_news(params, [i for i in items if not i.get("uncertain_movie") and not i.get("cached_at")], (None, initial_settings))
+    refreshed_token = provider_settings.get("webshare_token", "")
+    if (refreshed_token and refreshed_token != original_token
+            and profiles.active(_profile_root()) == ACTIVE_PROFILE
+            and _news_settings() == initial_settings):
+        ADDON.setSetting("webshare_token", refreshed_token)
     news_lang = params.get("news_lang", "")
     if news_lang in _NEWS_LANG:
         had_files = bool(items)
