@@ -4,7 +4,7 @@
 
 # Hlemist.kino pro Kodi
 
-**[Stáhnout stabilní verzi 0.5.2.27](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.27.zip)** · [Beta 0.6.0 a návrat na stabilní verzi](https://github.com/HlemistCz/Hlemist.kino/tree/beta/BETA)
+**[Stáhnout stabilní verzi 0.5.2.27](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.27.zip)** · [Beta 2 (0.6.0.1) a návrat na stabilní verzi](https://github.com/HlemistCz/Hlemist.kino/tree/beta/BETA)
 
 Pro běžné používání doporučujeme instalaci přes repozitář. Kodi pak může doplněk automaticky aktualizovat.
 
@@ -15,11 +15,11 @@ Pro běžné používání doporučujeme instalaci přes repozitář. Kodi pak m
 3. Po potvrzení instalace zvolte **Instalovat z repozitáře → Hlemist.kino Repository → Video doplňky → Hlemist.kino → Instalovat**.
 4. V nastavení doplňku zapněte své zdroje a podle potřeby se přihlaste.
 
-## Beta 0.6.0 a návrat na 0.5.2.27
+## Beta 2 (0.6.0.1) a návrat na 0.5.2.27
 
 Beta testuje ukládání dat do SQLite. Na Android TV ještě potřebujeme ověřit, jak funguje. Před instalací si zálohujte profily a zvlášť i stažená videa.
 
-**[Stáhnout betu a přečíst postup návratu](https://github.com/HlemistCz/Hlemist.kino/tree/beta/BETA)**
+**[Stáhnout Betu 2 – ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/2cdfe6cb8fe4b35bc5895eddac730765d17a14cf/BETA/plugin.video.hlemistkino-0.6.0.1.zip)** · **[Instalace a návrat na stabilní verzi](https://github.com/HlemistCz/Hlemist.kino/tree/beta/BETA)**
 
 ## Potřebujete pomoc?
 
