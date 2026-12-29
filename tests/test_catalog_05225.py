@@ -51,6 +51,28 @@ class Christmas(unittest.TestCase):
                 self.assertEqual([i['name'] for i in items],[name])
                 self.assertFalse(more)
 
+class Stage(unittest.TestCase):
+    def test_actor_and_alias(self):
+        names = ["Miroslav Donutil - Sluha dvou pánů.avi", "Sluha dvou panu - Donutil.mkv",
+                 "Sluha 2 panu.avi", "Drákula S01E07 Sluha dvou pánů Donutil.avi"]
+        rows = fs.theatre_results([dict(name=n) for n in names], "Sluha dvou pánů")
+        self.assertEqual([i["name"] for i in rows], names[:3])
+
+    def test_stage_score(self):
+        rows = fs.theatre_results([dict(name="Sluha dvou pánů.avi"),
+                                   dict(name="Sluha dvou pánů 2000.avi",duration="2:38:00")], "Sluha dvou pánů")
+        self.assertEqual([i["stage_score"] for i in rows], [0,3])
+
+    def test_stage_database(self):
+        from resources.lib.theatre import catalogue, PLAYS
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            db = Path(d)/"plays.sqlite"
+            self.assertEqual(tuple(catalogue(db)), PLAYS)
+            self.assertTrue(db.exists())
+            db.write_bytes(b"broken database content")
+            self.assertEqual(tuple(catalogue(db)), PLAYS)
+
 class FastShare(unittest.TestCase):
     def search(self, data):
         with patch.object(fs,"_request",return_value=json.dumps(data).encode()):

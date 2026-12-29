@@ -1934,7 +1934,7 @@ def show_search(params):
         if sort_mode == "largest":
             return (-size, -qrank, cz_rank)
         # Recommended: Czech/Slovak availability first, then resolution, HDR and audio.
-        return (not item.get("stage_match"), cz_rank, -qrank, -actual_pixels, -hdr_rank, -audio_rank, -size)
+        return (-item.get("stage_score", 0), cz_rank, -qrank, -actual_pixels, -hdr_rank, -audio_rank, -size)
     items = sorted(items, key=lambda item: (bool(item.get("uncertain_movie")), _sort_key(item), str(item.get("name") or "").casefold()))
     if total:
         sort_labels = {"recommended": "Doporučené", "resolution": "Nejvyšší rozlišení",
@@ -1948,7 +1948,9 @@ def show_search(params):
         xbmcgui.Dialog().notification("Hlemist.kino", errors[0][:100], xbmcgui.NOTIFICATION_WARNING, 6000)
         for error in errors:
             xbmc.log("Hlemist.kino: " + error, xbmc.LOGWARNING)
-    if errors and not items and not total:
+    if params.get("theatre_play") == "1" and not items and not total and not errors:
+        add_info("Představení se nepodařilo najít", "Zkus jiný název nebo příjmení herce.")
+    elif errors and not items and not total:
         add_info("Vyhledávání není úplné", " | ".join(errors))
     elif not items and params.get("section") == "movies" and not params.get("sport_kind") and (total or news_lang not in _NEWS_LANG):
         movie_empty_info(total, note, hidden)
@@ -3362,11 +3364,11 @@ def main():
         local_catalog(params.get("section", "movies"))
     elif action == "theatre":
         add_folder("Cimrman", action="featured", mode="cimrman", section="movies")
-        add_folder("Ostatní divadlo", action="theatre_other")
+        add_folder("Ostatní divadlo (ve vývoji)", action="theatre_other")
     elif action == "theatre_other":
         add_folder("Hledat představení", action="search_prompt", section="movies")
-        for title in ("Sluha dvou pánů", "Brouk v hlavě", "Drobečky z perníku",
-                      "Blbec k večeři", "Testosteron", "Vše o mužích", "Vše o ženách"):
+        from resources.lib.theatre import catalogue
+        for title, alias, stage, actors, year, minutes in catalogue(_shared_path("theatre-v1.sqlite")):
             add_folder(title, action="search", section="movies", q=title, theatre_play="1", files="1")
         for scene in ("Divadlo Na zábradlí", "Divadlo na Vinohradech", "Divadlo Bez zábradlí",
                       "Divadlo Sklep", "Divadlo Semafor", "Divadlo Husa na provázku"):

@@ -1,4 +1,4 @@
-HLEMIST.KINO 0.6.1.4 (komunitní test) – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.6.1.5 (komunitní test) – RYCHLÝ NÁVOD
 
 A–Z v sekcích Filmy a Seriály pracuje s knihovnou Kodi. Vyber Načíst, potvrď import a po dokončení otevři A–Z znovu. Pozastavené načítání obnovíš stejnou volbou. Jazyky pocházejí ze zvukových stop filmů a štítků lang:cs nebo lang:sk. U seriálů jsou potřeba štítky. Výběr názvu otevře hledání.
 
@@ -45,7 +45,7 @@ Nastavení a diagnostika → Průvodce nastavením. Zapněte požadované zdroje
 2. Filmy a seriály
 Vyberte Filmy → Hledat film nebo Seriály → Hledat seriál. Vyberte titul, u seriálu řadu a epizodu, poté dostupný zdroj. Katalog není zárukou dostupnosti souboru. Ve Filmech → České a slovenské filmy jsou společný katalog, české a slovenské filmy a výběr podle ČSFD. Vánoční filmy mají společnou, CZ/SK a zahraniční nabídku, všechny podle období. Pořadí ČSFD platí pro ověřené kandidáty na konkrétní stránce; při prázdné stránce lze pokračovat dál.
 
-České divadlo → Cimrman otevře katalog TMDb. V části Ostatní divadlo vyberte představení nebo scénu. Doplněk vyhledá záznamy v nastavených zdrojích až po výběru. Dostupnost se může lišit.
+České divadlo → Cimrman otevře katalog TMDb. V části Ostatní divadlo (ve vývoji) vyberte představení nebo scénu. Doplněk vyhledá záznamy v nastavených zdrojích až po výběru. Dostupnost se může lišit.
 
 3. Kvalita a jazyk
 V nastavení výsledků lze upřednostnit CZ/SK zvuk a automatický výběr zvuku a titulků. Údaje z názvu souboru nejsou ověřené stopy. Bitrate vypočtený z velikosti a délky je odhad celkového datového toku.

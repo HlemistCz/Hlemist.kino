@@ -690,21 +690,36 @@ def theatre_results(items, title):
     key = _title_key(title)
     if not key:
         return []
+    from .theatre import PLAYS
+    record = next((r for r in PLAYS if key in (_title_key(r[0]), _title_key(r[1]))),
+                  (title, "", "", "", None, None))
+    primary, alias, scene, actors, year, minutes = record
+    titles = [t for t in (primary, alias) if t]
+    keys = [_title_key(t) for t in titles]
     found, seen = [], set()
     for item in items:
         name = _title_key(item.get("name"))
-        match = re.search(r"\b" + re.escape(key) + r"\b", name)
-        if not match or re.search(r"\b(?:s\d{1,2}\s*e\d{1,3}|\d{1,2}\s*x\s*\d{1,3}|e\d{1,3}|(?:epizoda|dil) \d+)\b", name):
+        if not any(" " + t + " " in " " + name + " " for t in keys):
             continue
-        stage = re.search(r"\b(?:divadlo|divadla|divadelni|predstaveni|inscenace|nd|cinohra)\b", name)
-        if not stage and not _matches_catalog_title(item["name"], [title]):
+        if re.search(r"\b(?:s\d{1,2}\s*e\d{1,3}|\d{1,2}\s*x\s*\d{1,3}|e\d{1,3}|(?:epizoda|dil|ep) \d+|\d+ dil)\b", name):
             continue
+        stage = bool(re.search(r"\b(?:divadlo|divadla|divadelni|predstaveni|inscenace|nd|cinohra)\b", name))
+        actor = bool(set(_title_key(actors).split()).intersection(name.split()))
+        if not stage and not actor and not _matches_catalog_title(item["name"], titles):
+            continue
+        score = 4 * actor + 2 * stage
+        if scene and _title_key(scene) in name:
+            score += 2
+        if year and str(year) in name.split():
+            score += 1
+        if minutes and abs(duration_seconds(item.get("duration")) - minutes * 60) <= 300:
+            score += 2
         size = size_bytes(item.get("size"))
         identity = (item.get("source"), name, size)
         if size and identity in seen:
             continue
         seen.add(identity)
-        found.append(dict(item, stage_match=bool(stage)))
+        found.append(dict(item, stage_score=score))
     return found
 
 

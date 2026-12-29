@@ -142,7 +142,9 @@ class Directories(unittest.TestCase):
         self.fail(str(listing)[:900])
 
     def test_theatre(self):
+        self.assertIn("České divadlo", [r[1] for r in self.visit()["rows"]])
         menu = self.visit(self.link(self.visit(), action="theatre"))
+        self.assertEqual([r[1] for r in menu["rows"]], ["Cimrman", "Ostatní divadlo (ve vývoji)"])
         self.assertEqual(len(menu["rows"]), 2)
         self.link(menu, action="featured", mode="cimrman")
         other = self.visit(self.link(menu, action="theatre_other"))
