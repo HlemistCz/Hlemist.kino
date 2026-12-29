@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.6.1.14" provider-name="Hlemist">
+<addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.6.1.15" provider-name="Hlemist">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
@@ -22,6 +22,6 @@
     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
     <website>https://github.com/HlemistCz/Hlemist.kino</website>
     <source>https://github.com/HlemistCz/Hlemist.kino</source>
-    <news>Test 0.6.1.14: společný Pokročilý filtr katalogu i souborů s kombinací podmínek, resetem a místní předvolbou. Zachována oprava TV programu.</news>
+    <news>Test 0.6.1.15: barevné označení kvality podle domluvy komunity, přehlednější krátké řádky filmů a epizod. Původní název i identita přehrávání zachovány.</news>
   </extension>
 </addon>

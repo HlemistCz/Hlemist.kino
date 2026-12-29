@@ -51,7 +51,12 @@ def open_url(root, profile, url, mode):
         choices=iter((0,-1,-1))
         xbmcgui.Dialog().select.side_effect=lambda *a,**kw: next(choices)
     xbmcgui.ListItem.side_effect = lambda label="", **kw: MagicMock(label=label)
-    xbmcplugin.addDirectoryItem.side_effect = lambda h, u, li, folder: rows.append([u, str(li.label), folder])
+    plots = []
+    def directory_item(h,u,li,folder):
+        rows.append([u,str(li.label),folder])
+        for arg in li.getVideoInfoTag().setPlot.call_args_list:
+            plots.append(str(arg.args[0]))
+    xbmcplugin.addDirectoryItem.side_effect = directory_item
     urllib.request.urlopen = MagicMock(side_effect=AssertionError("network"))
     from resources.lib import providers, catalogs, maintenance
     maintenance.is_paused = lambda: False
@@ -130,7 +135,7 @@ def open_url(root, profile, url, mode):
     exec(compile(entry.read_bytes(), str(entry), "exec"), {"__name__": "__main__", "__file__": str(entry)})
     assert all(row[0].startswith(BASE) for row in rows), rows
     print(json.dumps(dict(rows=rows, calls=calls, end=str(xbmcplugin.endOfDirectory.call_args),
-                          alerts=str(xbmcgui.Dialog().notification.call_args_list),
+                          plots=plots, alerts=str(xbmcgui.Dialog().notification.call_args_list),
                           choices=str(xbmcgui.Dialog().select.call_args_list))))
 
 
@@ -352,6 +357,22 @@ class Directories(unittest.TestCase):
         filt=self.link(filtered,action="result_filter",files="1")
         self.assertEqual(route(filt)["fdv"],"no")
         self.assertEqual(route(filt)["fsize"],"max2")
+
+    def test_compact_colored_quality_does_not_change_identity(self):
+        params=dict(action="search",section="movies",q="Fixture Movie 2026",files="1")
+        result=self.visit(mode="fixture_tech",**params)
+        playing=[(route(url),label) for url,label,_ in result["rows"] if route(url).get("action")=="play"]
+        self.assertEqual(len(playing),2)
+        for q,label in playing:
+            self.assertIn(q["name"]," ".join(result["plots"]))
+            self.assertIn("Fixture Movie",label)
+            self.assertNotIn(".mkv",label)
+            self.assertIn("GB",label)
+            self.assertIn(" | H]",label)
+        labels=" ".join(x[1] for x in playing)
+        self.assertIn("[COLOR FFFFD76A]4K[/COLOR]",labels)
+        self.assertIn("[COLOR FF8FE39D]1080p[/COLOR]",labels)
+        self.assertIn("Dolby Vision"," ".join(result["plots"]))
 
     def test_episode_filter_replace_stays_on_file_list(self):
         page=self.visit(action="search",section="series",q=TITLE+" S01E01",season="1",episode="1",

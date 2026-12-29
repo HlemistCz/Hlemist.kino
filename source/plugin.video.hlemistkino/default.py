@@ -2007,37 +2007,50 @@ def show_search(params):
         xbmcplugin.addDirectoryItem(HANDLE, url_for(**next_params), li, True)
         xbmcplugin.setContent(HANDLE, "videos")
         return
+    from resources.lib import menu_art as stream_art
     for item in items:
         tags = item.get("tags", [])
         c = item.get("verified")
+        compact = params.get("section") in ("movies","series") and not params.get("sport_kind") and params.get("theatre_play") != "1"
         badge = ["Možná shoda"] if item.get("uncertain_movie") else []
+        cached_label = ""
         if item.get("cached_at"):
-            badge.append("Dříve nalezeno " + time.strftime("%d.%m. %H:%M", time.localtime(item["cached_at"])))
-        if item.get("quality"):
-            badge.append(item["quality"])
+            cached_label = "Dříve nalezeno " + time.strftime("%d.%m. %H:%M", time.localtime(item["cached_at"]))
+            badge.append("Dříve" if compact else cached_label)
+        quality = stream_art.quality_badge(item.get("quality"))
+        if quality:
+            badge.append(quality)
+        elif item.get("quality"):
+            badge.append("Kvalita ?")
         release_meta = item.get("release_meta") or {}
-        # Compact filename-derived badges; detailed values remain in the plot.
-        for key in ("video_codec", "hdr", "source_type"):
-            value = release_meta.get(key)
-            if value and value not in badge:
-                badge.append(value)
         resolution = str(item.get("resolution") or "").strip()
-        if resolution and resolution.lower() not in ("x px", "0x0", "0"):
-            badge.append(resolution)
-        badge.append(language_badge(item))
+        full_language = language_badge(item)
+        if not compact:
+            for key in ("video_codec", "hdr", "source_type"):
+                value = release_meta.get(key)
+                if value and value not in badge:
+                    badge.append(value)
+            if resolution and resolution.lower() not in ("x px", "0x0", "0"):
+                badge.append(resolution)
+        badge.append(stream_art.compact_language(full_language) if compact else full_language)
         size_text = fmt_size(item.get("size"))
-        label = ("[%s] " % " | ".join(badge) if badge else "") + item["name"]
-        if size_text:
-            # Compact provider marker next to the file size: F = FastShare, W = WebShare.
-            source_names = item.get("sources") or [item.get("source", "")]
-            source_codes = []
-            for source_name in source_names:
-                normalized = str(source_name).strip().lower()
-                code = "F" if "fastshare" in normalized else ("W" if "webshare" in normalized else ("H" if "hellspy" in normalized else ""))
-                if code and code not in source_codes:
-                    source_codes.append(code)
-            source_mark = "/".join(source_codes)
-            label += "  ·  " + ((source_mark + " · ") if source_mark else "") + size_text
+        source_names = item.get("sources") or [item.get("source", "")]
+        source_codes = []
+        for source_name in source_names:
+            normalized = str(source_name).strip().lower()
+            code = "F" if "fastshare" in normalized else ("W" if "webshare" in normalized else ("H" if "hellspy" in normalized else ""))
+            if code and code not in source_codes:
+                source_codes.append(code)
+        source_mark = "/".join(source_codes)
+        if compact:
+            # Put decision-relevant information before the shortened display name.
+            # The full source identity and filename remain untouched below.
+            badge.extend(x for x in (size_text,source_mark) if x)
+            label = "[%s] " % " | ".join(badge) + stream_art.compact_filename(item["name"])
+        else:
+            label = "[%s] " % " | ".join(badge) + item["name"]
+            if size_text:
+                label += "  ·  " + ((source_mark + " · ") if source_mark else "") + size_text
         if item.get("count", 1) > 1:
             label += "  ×%d" % item["count"]
         source = " + ".join(item.get("sources") or [item.get("source", "")])
@@ -2047,7 +2060,12 @@ def show_search(params):
         li = xbmcgui.ListItem(label=label, label2=extra)
         if item.get("thumbnail"):
             li.setArt({"thumb": item["thumbnail"], "icon": item["thumbnail"], "poster": item["thumbnail"]})
-        plot_lines = ["Zdroj: %s" % extra]
+        plot_lines = ["Soubor: %s" % item["name"], "Zdroj: %s" % extra,
+                      "Jazyk: " + full_language]
+        if cached_label:
+            plot_lines.append(cached_label)
+        if item.get("quality"):
+            plot_lines.append("Kvalita: " + str(item["quality"]))
         if resolution:
             plot_lines.append("Rozlišení podle poskytovatele: %s" % resolution)
         if item.get("size"):

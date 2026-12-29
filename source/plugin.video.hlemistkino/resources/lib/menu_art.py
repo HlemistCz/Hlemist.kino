@@ -33,3 +33,34 @@ def apply(li, label, query):
         # Keep the original folder icon and thumb; skins choose the preview artwork.
         background = MEDIA.parent / 'background' / (path.stem + '.jpg')
         li.setArt({'poster': str(path), 'landscape': str(background), 'fanart': str(background)})
+
+# Palette agreed with the community on 26 Dec 2026. Text remains visible
+# without colour support; ARGB values are constants, not provider markup.
+QUALITY_COLORS = {"4K":"FFFFD76A","1080p":"FF8FE39D","720p":"FF9ACDFF","SD":"FFE2E2E2"}
+
+def quality_badge(quality):
+    color = QUALITY_COLORS.get(quality) if isinstance(quality,str) else None
+    return "[COLOR %s]%s[/COLOR]" % (color,quality) if color else ""
+
+
+def compact_filename(name, limit=44):
+    """Presentation only. Preserve start and tail; never change play identity."""
+    import re
+    value = str(name or "")
+    value = re.sub(r"\.(?:mkv|mp4|avi|mov|wmv|m4v|ts|webm|mpg|mpeg)$","",value,flags=re.I)
+    value = re.sub(r"[._]+"," ",value)
+    value = " ".join(value.split())
+    # Avoid accidental markup originating from filename brackets.
+    value = value.replace("[","(").replace("]",")")
+    if len(value) <= limit:
+        return value
+    tail = min(12,max(4,limit//3))
+    return value[:limit-tail-1].rstrip() + "…" + value[-tail:].lstrip()
+
+
+def compact_language(full):
+    """Keep actual CZ/SK and subtitle labels, communicate evidence compactly."""
+    value = str(full or "").replace(" + 💬","+tit.").replace("🇨🇿 ","").replace("🇸🇰 ","").replace("💬 ","")
+    value = value.replace(" / ","/").replace(" TIT"," tit.")
+    value = value.replace(" (odhad)"," ~").replace(" (ověřeno)"," ✓")
+    return {"❔ Jazyk neověřen":"Jazyk ?", "Jiné / nezjištěné stopy":"Jiné / ?"}.get(full,value)

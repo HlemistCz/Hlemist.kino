@@ -1,4 +1,6 @@
-HLEMIST.KINO 0.6.1.14 (komunitní test) – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.6.1.15 (komunitní test) – RYCHLÝ NÁVOD
+
+Výsledky filmů a seriálů: barva označuje kvalitu (4K žlutá/zlatá, 1080p zelená, 720p modrá, SD šedobílá). V řádku je zkrácený název, jazyk (~ odhad, ✓ ověřeno), velikost a zdroj F/W/H. Úplný původní název a technické údaje najdeš v Informacích.
 
 Pokročilý filtr: v menu Hledat film/seriál nebo Filmy/Seriály nastav žánr, rok a pořadí katalogu, potom Použít filtr. U seznamu souborů otevři Filtr výsledků: kvalita, jazyk, rok v názvu, HDR/Dolby Vision, Atmos, kodek, velikost, odhad datového toku a řazení lze kombinovat. Technické příznaky vycházejí z označení souboru, nejsou zárukou parametrů. Reset vyčistí pracovní filtr; Zrušit nezmění výsledky. Uložit/Načíst filtr pracuje s jednou předvolbou v každém profilu a typu výpisu.
 
