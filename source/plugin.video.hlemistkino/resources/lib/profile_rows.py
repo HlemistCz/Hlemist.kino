@@ -134,10 +134,25 @@ def _prune_history(path, rows):
     target = path + ".before-sqlite-v1"
     if not os.path.lexists(target):
         return
-    old = _read(target)
-    kept = [entry for entry in old if entry in rows]
-    if kept != old:
-        _write(target, kept)
+    # The migration copy is secondary. Its contents cannot be used to
+    # reconstruct the current history, nor may it block the primary list.
+    try:
+        if os.path.islink(target) or not os.path.isfile(target):
+            return
+        try:
+            old = _read(target)
+        except (ValueError, RecursionError):
+            # A malformed copy cannot be pruned reliably. Keep no private
+            # fragments and never copy newer searches into the old snapshot.
+            _write(target, [])
+            return
+        kept = [entry for entry in old if entry in rows]
+        if kept != old:
+            _write(target, kept)
+    except (OSError, ValueError, RecursionError) as exc:
+        # Retry pruning on the next access, even on the SQLite fast path.
+        import logging
+        logging.getLogger(__name__).warning("HK history snapshot unavailable: %s", type(exc).__name__)
 
 
 def _set(path, rows):
