@@ -1,0 +1,27 @@
+name: HK 0.6.1 catalog index pilot
+on:
+  push:
+    branches: ['dev/catalog-index-061-wilson']
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.8', '3.11', '3.12']
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python tools/regression.py
+      - run: python tools/regression.py --legacy
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-${{ matrix.python }}
+          path: |
+            audit-output/*.csv
+            audit-output/*.log
