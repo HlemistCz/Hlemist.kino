@@ -1,0 +1,55 @@
+name: HK CI failure triage
+on:
+  push:
+    branches: ['diagnostic/ci-0617-wilson']
+    paths: ['.github/workflows/diagnose-ci-0617.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summarize exact historical failure artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/hk-triage"
+          cd "${RUNNER_TEMP}/hk-triage"
+          for id in 18150785255 18148672340 18146941434 18146681771 18146298897; do
+            if ! gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/$id/zip" > "$id.zip"; then
+              echo "::notice title=Artifact $id::Archive unavailable"
+              rm -f "$id.zip"
+            fi
+          done
+          python - <<'PY'
+          import csv, io, pathlib, re, zipfile
+          # Never publish raw logs, paths, query strings, tokens or exception messages.
+          # Report only sanitized test identifiers, observed status and error class.
+          for p in sorted(pathlib.Path('.').glob('*.zip')):
+              found = []
+              with zipfile.ZipFile(p) as z:
+                  for f in z.namelist():
+                      if not f.endswith('.csv'):
+                          continue
+                      rows = csv.DictReader(io.StringIO(z.read(f).decode('utf-8-sig')))
+                      for row in rows:
+                          ident = row.get('ID', '')
+                          status = row.get('Stav', '')
+                          if status != 'PASS' and re.fullmatch(r'[A-Za-z0-9_.-]{1,250}', ident):
+                              found.append(ident + ':' + ('FAIL' if status == 'FAIL' else 'NOT_PASS'))
+                  for f in z.namelist():
+                      suite = pathlib.PurePosixPath(f).name
+                      if not re.fullmatch(r'test_[a-zA-Z0-9_]+\.log', suite):
+                          continue
+                      log = z.read(f).decode('utf-8', 'replace')
+                      for m in re.finditer(r'^(FAIL|ERROR): (test\w+) \(([^)]+)\)', log, re.M):
+                          found.append(suite[:-4]+'.'+m.group(2)+':'+m.group(1))
+                      # Detect runner/reporting errors without returning raw exceptions.
+                      if not re.search(r'Ran \d+ tests?', log):
+                          found.append(suite[:-4]+':INCOMPLETE')
+              found = sorted(set(found))
+              print(f"::notice title=Artifact {p.stem}::"+ (', '.join(found) if found else 'No failing test ID found'))
+          PY
