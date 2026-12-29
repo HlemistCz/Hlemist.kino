@@ -1275,17 +1275,36 @@ def language_news_path(owner=None):
 
 
 def load_language_news(path=None):
+    # This legacy cache feeds Kodi URLs too. Validate every stored route rather
+    # than letting a malformed value abort the entire listing.
+    def valid(row):
+        if not isinstance(row, dict):
+            return False
+        params = row.get("params")
+        if (not isinstance(params, dict) or {"action", "label"}.intersection(params)
+                or not isinstance(params.get("q"), str) or not params["q"].strip()
+                or type(row.get("first")) not in (float, int)
+                or not 0 < row["first"] <= time.time()+300):
+            return False
+        for key, value in params.items():
+            if not isinstance(key, str) or type(value) not in (str, int, float, bool):
+                return False
+            try:
+                key.encode("utf-8")
+                str(value).encode("utf-8")
+            except UnicodeError:
+                return False
+            if "\x00" in key or isinstance(value, str) and "\x00" in value:
+                return False
+        return True
+
     try:
         with open(path or language_news_path(), encoding="utf-8") as f:
             data = json.load(f)
         if not isinstance(data, dict):
             return {}
-        return {k:r for k,r in data.items() if isinstance(r, dict)
-                and isinstance(r.get("params"), dict)
-                and not {"action", "label"}.intersection(r["params"])
-                and isinstance(r["params"].get("q"), str)
-                and type(r.get("first")) in (float,int) and 0 < r["first"] <= time.time()+300}
-    except (OSError, ValueError):
+        return {k:r for k,r in data.items() if valid(r)}
+    except (OSError, ValueError, RecursionError):
         return {}
 
 

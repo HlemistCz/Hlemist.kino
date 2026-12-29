@@ -111,7 +111,7 @@ class Audit(unittest.TestCase):
             self.assertEqual(conn.execute("PRAGMA integrity_check").fetchall(),[("ok",)])
             for name in db.FILES:
                 self.assertEqual(db._load(conn,name),[{"name":name}])
-        self.assertEqual(next(self.folder.glob(".hk-quarantine-*")).read_bytes(),b"damaged")
+        self.assertFalse(list(self.folder.glob(".hk-quarantine-*")))
 
 
 if __name__=="__main__":

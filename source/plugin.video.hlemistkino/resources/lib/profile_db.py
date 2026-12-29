@@ -7,6 +7,8 @@ from contextlib import closing
 import hashlib
 import json
 import os
+import re
+import stat
 import sqlite3
 import tempfile
 
@@ -163,7 +165,6 @@ def _owned(filename):
 
 def _repair(filename, sync):
     # All HK database readers and writers hold the same OS lock here.
-    import shutil
     from .profile_rows import _read
     folder = os.path.dirname(filename)
     if not _owned(filename) or os.path.islink(filename):
@@ -194,15 +195,51 @@ def _repair(filename, sync):
         with closing(sqlite3.connect(target)) as db:
             if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
                 return False
-        fd, backup = tempfile.mkstemp(prefix=".hk-quarantine-",dir=folder)
-        with os.fdopen(fd,"wb") as out, open(filename,"rb") as src:
-            shutil.copyfileobj(src,out)
-            out.flush()
-            os.fsync(out.fileno())
-        sync(backup)
+        # JSON is authoritative (including absent lists). The corrupt SQL
+        # image is only a mirror: keep it in place until the replacement has
+        # passed integrity and row checks. A failed atomic replace leaves it
+        # untouched; a successful replace needs no raw, private-data backup.
         os.replace(target,filename)
         sync(filename)
         return True
+
+
+def _prune_legacy_quarantines(filename, sync):
+    # Old 0.6.0 development builds produced raw mirrors after verified
+    # reconstruction. Only discard these app-owned derivatives when the
+    # canonical lists can still be validated; never touch arbitrary files,
+    # links, unknown DBs, migration snapshots or a pending recovery journal.
+    from .profile_rows import _read
+    folder = os.path.dirname(filename)
+    try:
+        if not _owned(filename) or os.path.lexists(os.path.join(folder, ".hk-completion.json")):
+            return
+        with os.scandir(folder) as entries:
+            candidates = [e.path for e in entries
+                          if re.fullmatch(r"\.hk-quarantine-[a-z0-9_]{8}", e.name)]
+        if not candidates:
+            return
+        for name in FILES:
+            try:
+                _read(os.path.join(folder, name))
+            except FileNotFoundError:
+                # The JSON contract treats missing lists as deleted.
+                continue
+        removed = False
+        for path in candidates:
+            try:
+                info = os.lstat(path)
+                if stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+                    os.unlink(path)
+                    removed = True
+            except FileNotFoundError:
+                pass
+        if removed:
+            sync(filename)
+    except (OSError, ValueError, RecursionError):
+        # If canonical data is unhealthy or storage unavailable, do not
+        # destroy recovery material. Retry on future history access.
+        return
 
 
 def sync_lists(records, sync):
@@ -227,6 +264,9 @@ def sync_lists(records, sync):
                 if os.path.isfile(filename) and not os.path.lexists(marker):
                     with open(marker,"xb") as out:
                         out.write(b"HK-profile-v1")
+                if any(os.path.basename(path) in ("history.json", "watched.json")
+                       for path, _ in records):
+                    _prune_legacy_quarantines(filename, sync)
                 return result
         if time.monotonic() >= deadline:
             raise OSError("Profile database busy")
@@ -238,6 +278,10 @@ def read_matching(path, number):
     filename = os.path.join(os.path.dirname(path),DATABASE)
     with locked(filename+".maintenance") as acquired:
         if acquired:
-            return _read_matching(path,number)
+            rows = _read_matching(path,number)
+            if rows == [] and os.path.basename(path) in ("history.json", "watched.json"):
+                from .profile_rows import _sync_dir
+                _prune_legacy_quarantines(filename, _sync_dir)
+            return rows
     return None
 
