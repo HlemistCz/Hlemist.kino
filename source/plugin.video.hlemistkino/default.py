@@ -1838,9 +1838,14 @@ def show_search(params):
     import time
     play_meta = _episode_play_metadata(params)
     if params.get("section") == "series":
-        # Preserve resolved metadata through the intermediate directory,
-        # language/filter routes and temporary catalogue API failures.
+        # Preserve resolved episode metadata in the file list, filter and
+        # retry routes even when the catalogue API is temporarily unavailable.
         params = dict(params, **play_meta)
+    if params.get("section") in ("movies", "series") and not params.get("sport_kind"):
+        # The selected film/episode already identifies the directory.
+        # Mark the existing file-list route before building filter links so
+        # applying a filter never reintroduces the redundant folder.
+        params = dict(params, files="1")
     if params.get("hist") == "1":
         if params.get("section") == "series" and play_meta.get("show_tmdb_id") and play_meta.get("episode"):
             add_history(params.get("q", ""), "series", params.get("name",""), play_meta)
@@ -2001,8 +2006,8 @@ def show_search(params):
         xbmcgui.Dialog().notification("Hlemist.kino", note, xbmcgui.NOTIFICATION_INFO, 5000)
     elif hidden:
         xbmcgui.Dialog().notification("Hlemist.kino", "Skryto %d výsledků, které nejde přehrát (bez přímého odkazu)." % hidden, xbmcgui.NOTIFICATION_INFO, 4000)
-    # Search always opens a directory first. The next level contains provider
-    # files, so movie/series search never dumps loose files into the parent view.
+    # Retain legacy grouping only for other sections (e.g. sport/music).
+    # Film/episode searches already render the source list directly.
     if items and params.get("files") != "1":
         title = params.get("title") or params.get("name") or params.get("q", "Výsledky hledání")
         label = "%s  ·  Dostupné soubory (%d)" % (title, len(items))

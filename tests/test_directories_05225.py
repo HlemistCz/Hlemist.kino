@@ -37,6 +37,10 @@ def open_url(root, profile, url, mode):
         xbmcgui.Dialog().select.side_effect = lambda label, opts: opts.index(genre) if label == "Žánr" else 0
         xbmcgui.Dialog().numeric.return_value = ""
         xbmc.executebuiltin.side_effect = lambda cmd: calls.append(cmd)
+    if mode == "filter_apply" and "action=result_filter" in url:
+        import xbmc
+        xbmcgui.Dialog().select.return_value = 0
+        xbmc.executebuiltin.side_effect = lambda cmd: calls.append(cmd)
     xbmcgui.ListItem.side_effect = lambda label="", **kw: MagicMock(label=label)
     xbmcplugin.addDirectoryItem.side_effect = lambda h, u, li, folder: rows.append([u, str(li.label), folder])
     urllib.request.urlopen = MagicMock(side_effect=AssertionError("network"))
@@ -77,6 +81,8 @@ def open_url(root, profile, url, mode):
                      "Narodni divadlo - Sluha dvou panu.mkv", "Sluha.dvou.pánů.avi"]
             return [dict(name=n, size="522 MB", source="HellSpy", ident=str(i), url="hellspy://%d/abc" % i)
                     for i,n in enumerate(names, 11)]
+        if mode == "fixture_movie":
+            return [dict(name="Fixture.Movie.2026.CZ.mkv",source="HellSpy",ident="11",url="hellspy://11/abc")]
         return [] if mode == "empty" else [dict(name="Vraždy.v.Midsomeru.S01E01.CZ.mkv",
                                                  source="HellSpy", ident="11", url="hellspy://11/abc")]
 
@@ -293,8 +299,31 @@ class Directories(unittest.TestCase):
     def test_partial(self):
         page = self.visit(action="search", section="series", q=TITLE + " S01E01",
                           season="1", episode="1", show_name=TITLE)
-        self.link(page, files="1")
+        self.link(page, action="result_filter",files="1")
+        self.link(page, action="play",episode="1")
+        self.assertFalse(any("Dostupné soubory" in label for _,label,_ in page["rows"]))
         self.assertIn("Fast", page["alerts"])
+
+    def test_episode_filter_replace_stays_on_file_list(self):
+        page=self.visit(action="search",section="series",q=TITLE+" S01E01",season="1",episode="1",
+                        show_name=TITLE, next_episode="2",next_season="1",next_q=TITLE+" S01E02",
+                        next_status="known")
+        filt=self.link(page,action="result_filter",files="1")
+        applied=self.visit(filt,"filter_apply")
+        command=next(c for c in applied["calls"] if c.startswith("Container.Update("))
+        self.assertTrue(command.endswith(",replace)"))
+        target=command[len("Container.Update("):-len(",replace)")]
+        self.assertEqual(route(target)["files"],"1")
+        self.assertEqual(route(target)["episode"],"1")
+        result=self.visit(target)
+        self.link(result,action="play",episode="1")
+        self.assertFalse(any("Dostupné soubory" in label for _,label,_ in result["rows"]))
+
+    def test_selected_film_direct_files(self):
+        page=self.visit(action="search",section="movies",q="Fixture Movie 2026",mode="fixture_movie")
+        self.link(page,action="result_filter",files="1")
+        self.link(page,action="play")
+        self.assertFalse(any("Dostupné soubory" in label for _,label,_ in page["rows"]))
 
 
 if __name__ == "__main__":

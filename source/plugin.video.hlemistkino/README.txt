@@ -1,4 +1,6 @@
-HLEMIST.KINO 0.6.1.10 (komunitní test) – RYCHLÝ NÁVOD
+HLEMIST.KINO 0.6.1.11 (komunitní test) – RYCHLÝ NÁVOD
+
+Při výběru filmu nebo epizody se rovnou zobrazí dostupné soubory s filtrem nahoře. Přehrávání se samo nespustí; stále vybereš konkrétní variantu.
 
 TV program: běžný výpis stanic zůstává stejný. Pokud hromadné načítání selže, vyber jednu skupinu. Veřejný TV program nevyžaduje PVR; archiv ano. A–Z před importem ukáže, zda místní knihovna Kodi obsahuje tituly.
 
