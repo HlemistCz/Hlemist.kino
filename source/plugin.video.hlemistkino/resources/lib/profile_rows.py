@@ -4,7 +4,7 @@ import math
 import os
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 
 from .news_lock import locked
 
@@ -20,23 +20,31 @@ def _pair_paths(path):
 
 
 @contextmanager
-def _exclusive(path):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    pair = _pair_paths(path)
-    lock_path = pair[0] + '.completion' if pair else path
-    # A burst of fsyncs by other Kodi processes can exceed one second.
-    # Retry only lock acquisition, never replay a user's edit callback.
-    deadline = time.monotonic() + 4.0
+def _wait_lock(path, deadline):
     while True:
-        with locked(lock_path + '.rows') as acquired:
+        with locked(path) as acquired:
             if acquired:
                 yield
                 return
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            break
-        time.sleep(min(.01, remaining))
-    raise OSError('Seznam je zaneprázdněný. Zkus akci znovu.')
+            raise OSError('Seznam je zaneprázdněný. Zkus akci znovu.')
+        time.sleep(min(.003, remaining))
+
+
+@contextmanager
+def _exclusive(path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    pair = _pair_paths(path)
+    primary = (pair[0] + '.completion' if pair else path) + '.rows'
+    # Reserve the next turn while waiting for the current writer. Release
+    # the turn lock before doing I/O so a burst writer cannot immediately
+    # reclaim the primary ahead of the process that reserved it.
+    deadline = time.monotonic() + 4.0
+    with ExitStack() as held:
+        with _wait_lock(primary + '.turn', deadline):
+            held.enter_context(_wait_lock(primary, deadline))
+        yield
 
 
 def _finite_number(token):
