@@ -45,8 +45,8 @@ BASE = sys.argv[0]
 ACTIVE_PROFILE = profiles.MAIN
 
 SECTIONS = {
-    "movies": {"label": "Filmy", "icon": "🎬", "genres": ["Akční", "Komedie", "Drama", "Horor", "Krimi", "Sci-fi", "Romantické", "Thriller", "Dokumentární", "České", "Slovenské", "Kids"]},
-    "series": {"label": "Seriály", "icon": "📺", "genres": ["Akční", "Komedie", "Drama", "Krimi", "Sci-fi", "Horor", "České", "Slovenské", "Kids"]},
+    "movies": {"label": "Filmy", "icon": "🎬", "genres": ["Akční", "Komedie", "Drama", "Horor", "Krimi", "Sci-fi", "Fantasy", "Romantické", "Thriller", "Dokumentární", "České", "Slovenské", "Kids"]},
+    "series": {"label": "Seriály", "icon": "📺", "genres": ["Akční", "Komedie", "Drama", "Krimi", "Sci-fi a fantasy", "Horor", "České", "Slovenské", "Kids"]},
     "music": {"label": "Hudba", "icon": "🎵", "genres": ["Pop", "Rock", "Rap", "Hip-hop", "Elektronická", "Klasická", "Česká", "Slovenská", "Alba", "Koncerty"]},
 }
 

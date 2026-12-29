@@ -9,9 +9,9 @@ import urllib.request
 UA = "HlemistKino/0.4.4.52 Kodi"
 
 TMDB_GENRES = {
-    "movie": {"Akční": 28, "Komedie": 35, "Drama": 18, "Horor": 27, "Krimi": 80, "Sci-fi": 878,
+    "movie": {"Akční": 28, "Komedie": 35, "Drama": 18, "Horor": 27, "Krimi": 80, "Sci-fi": 878, "Fantasy": 14,
               "Romantické": 10749, "Thriller": 53, "Dokumentární": 99, "Kids": "10751|16"},
-    "tv": {"Akční": 10759, "Komedie": 35, "Drama": 18, "Krimi": 80, "Sci-fi": 10765, "Dokumentární": 99, "Kids": "10762|16"},
+    "tv": {"Akční": 10759, "Komedie": 35, "Drama": 18, "Krimi": 80, "Sci-fi": 10765, "Sci-fi a fantasy": 10765, "Dokumentární": 99, "Kids": "10762|16"},
 }
 TMDB_LANG = {"České": "cs", "Slovenské": "sk"}
 TMDB_GENRE_NAMES = {
@@ -28,7 +28,7 @@ TMDB_GENRE_NAMES = {
 def _genre_names(ids):
     return [TMDB_GENRE_NAMES[x] for x in (ids or []) if x in TMDB_GENRE_NAMES]
 CINEMETA_GENRES = {"Akční": "Action", "Komedie": "Comedy", "Drama": "Drama", "Horor": "Horror", "Krimi": "Crime",
-                   "Sci-fi": "Sci-Fi", "Romantické": "Romance", "Thriller": "Thriller", "Dokumentární": "Documentary", "Kids": "Family"}
+                   "Sci-fi": "Sci-Fi", "Sci-fi a fantasy": "Sci-Fi", "Fantasy": "Fantasy", "Romantické": "Romance", "Thriller": "Thriller", "Dokumentární": "Documentary", "Kids": "Family"}
 
 
 class CatalogError(Exception):
