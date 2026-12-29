@@ -737,22 +737,35 @@ def get_featured_catalog(mode, page, key, watched=None, era=''):
         # The old implementation confused original language with production
         # country. Use TMDb's country metadata where available and apply a
         # defensive local check to avoid Czech/Slovak titles in the foreign list.
-        params = dict(_era_params(era), page=page, with_keywords='207317')
-        data = _tmdb('discover/movie', key, params)
-        rows = data.get('results', [])
-        checked = []
-        for row in rows:
-            date = row.get('release_date') or ''
-            if not date or date > params['primary_release_date.lte'] or date < params.get('primary_release_date.gte', ''):
+        params = dict(_era_params(era), page=page, with_keywords='207317', include_adult='false')
+        domestic = {'CZ', 'SK', 'XC', 'CS'}
+        checked, errors, more = {}, [], False
+        # Filter before TMDb paginates. Discover rows may omit country metadata.
+        for country in (('CZ', 'SK', 'XC') if mode == 'christmas_cz' else (None,)):
+            query = dict(params, with_origin_country=country) if country else params
+            try:
+                data = _tmdb('discover/movie', key, query)
+                more = more or page < int(data.get('total_pages') or 1)
+            except (OSError, ValueError, CatalogError) as exc:
+                errors.append(exc)
                 continue
-            countries = _production_country_codes(row)
-            lang = (row.get('original_language') or '').lower()
-            is_cz_sk = bool(countries.intersection({'CZ', 'SK'})) if countries else lang in ('cs', 'sk')
-            if mode == 'christmas_cz' and is_cz_sk:
-                checked.append(row)
-            elif mode == 'christmas_foreign' and not is_cz_sk:
-                checked.append(row)
-        return _normalize_featured(checked), page < int(data.get('total_pages', 1))
+            for row in data.get('results', []):
+                date = row.get('release_date') or ''
+                if not date or not params.get('primary_release_date.gte', '') <= date <= params['primary_release_date.lte']:
+                    continue
+                if row.get('adult') or not row.get('id'):
+                    continue
+                countries = _production_country_codes(row)
+                if countries:
+                    local = bool(countries & domestic)
+                else:
+                    local = bool(country) or (row.get('original_language') or '').lower() in ('cs', 'sk')
+                if local == bool(country):
+                    checked[row['id']] = row
+        if errors and not checked and len(errors) == (3 if mode == 'christmas_cz' else 1):
+            raise errors[0]
+        rows = sorted(checked.values(), key=lambda row: row['release_date'], reverse=True)
+        return _normalize_featured(rows), more
 
     if mode in ('best_cz_movies', 'best_cz_series'):
         kind = 'movie' if mode == 'best_cz_movies' else 'tv'

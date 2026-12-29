@@ -18,6 +18,39 @@ def unauthorized():
     return HTTPError("https://example.invalid/?key=private",401,"private",{},None)
 
 
+class Christmas(unittest.TestCase):
+    def test_country_before_pagination(self):
+        def discover(path,key,params):
+            self.assertEqual(params['with_keywords'],'207317')
+            self.assertEqual(params['primary_release_date.lte'],'1980-12-31')
+            country = params.get('with_origin_country')
+            if not country:
+                return dict(results=[dict(id=8,title='Foreign',original_language='en',release_date='1979-01-01')])
+            row = dict(id=1,title='Domácí',release_date='1975-01-01')
+            if country == 'XC':
+                row.update(id=2,title='ČSSR',origin_country=['CS'])
+            return dict(results=[row,dict(row,id=3,release_date='1981-01-01')],total_pages=2)
+        with patch.object(cat,'_tmdb',side_effect=discover):
+            items,more = cat.get_featured_catalog('christmas_cz',1,'key',era='1980')
+            self.assertEqual(sorted(i['name'] for i in items),['Domácí','ČSSR'])
+            self.assertTrue(more)
+
+    def test_partial_outage_and_foreign(self):
+        def discover(path,key,params):
+            country = params.get('with_origin_country')
+            if country == 'CZ':
+                raise cat.CatalogError('offline')
+            if country == 'XC':
+                return dict(results=[])
+            row = dict(id=1,title='Slovensko',release_date='2019-01-01',origin_country=['SK'])
+            return dict(results=[row,dict(row,id=2,title='Cizina',origin_country=['FR'],original_language='cs'),
+                                 dict(row,id=3,title='ČSSR',origin_country=['XC'],release_date='1979-01-01')])
+        with patch.object(cat,'_tmdb',side_effect=discover):
+            for mode,name in [('christmas_cz','Slovensko'),('christmas_foreign','Cizina')]:
+                items,more = cat.get_featured_catalog(mode,1,'key',era='2011')
+                self.assertEqual([i['name'] for i in items],[name])
+                self.assertFalse(more)
+
 class FastShare(unittest.TestCase):
     def search(self, data):
         with patch.object(fs,"_request",return_value=json.dumps(data).encode()):
