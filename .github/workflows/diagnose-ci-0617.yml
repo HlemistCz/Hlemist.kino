@@ -48,8 +48,14 @@ jobs:
                       for m in re.finditer(r'^(FAIL|ERROR): (test\w+) \(([^)]+)\)', log, re.M):
                           found.append(suite[:-4]+'.'+m.group(2)+':'+m.group(1))
                       # Detect runner/reporting errors without returning raw exceptions.
+                      if suite in ('test_crash_boundaries.log', 'test_05221.log') and re.search(r'FAILED', log):
+                          for label, fragment in [('news_cache_busy','News cache busy'), ('profile_busy','Seznam je zaneprázdněný'), ('sqlite_locked','database is locked'), ('sqlite_io','disk I/O error'), ('sqlite_corrupt','database disk image is malformed'), ('timeout','TimeoutExpired')]:
+                              if fragment in log:
+                                  found.append(suite[:-4]+':'+label)
+                          for m in re.finditer(r'AssertionError: (\d{1,5}) != (\d{1,5})', log):
+                              found.append(suite[:-4]+':count='+m.group(1)+'_expected='+m.group(2))
                       if not re.search(r'Ran \d+ tests?', log):
                           found.append(suite[:-4]+':INCOMPLETE')
               found = sorted(set(found))
-              print(f"::notice title=Artifact {p.stem}::"+ (', '.join(found) if found else 'No failing test ID found'))
+              print(f"::notice title=Artifact {p.stem}::artifact {p.stem}: "+ (', '.join(found) if found else 'No failing test ID found'))
           PY
