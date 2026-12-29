@@ -2,6 +2,85 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.6.1.16 – 29. 12. 2026 (komunitní test, dokumentace)
+
+Sjednocený aktuální návod v doplňku (README.txt a resources/help_cs.txt), na GitHubu, přehled změn, roadmapa, testovací protokol a návrh pro Muse/Discord. Obsahuje změny od veřejné stabilní 0.5.2.27, včetně 0.6.0 a všech meziverzí 0.6.1. Žádné nové funkční zásahy do přehrávání; nový ZIP má vlastní číslo. 635 aktuálních + 83 historických testů lokálně, celkem 718 PASS. Stabilní .27 a beta .6.0.1 nejsou tímto sestavením automaticky měněny.
+
+## 0.6.1.15 (komunitní test)
+- Paleta podle připomínky Otik69: 4K žlutá/zlatá, 1080p zelená, 720p modrá, SD šedobílá.
+- Přehledné krátké řádky s kvalitou, jazykem, velikostí a zkratkou zdroje, úplné názvy a technické údaje v Informacích. Identita souboru a přehrávání nezměněny.
+- 633 aktuálních + 83 historických testů; CI 3.8/3.11/3.12 zelené, ZIP ověřen. [330979c6b](https://github.com/HlemistCz/Hlemist.kino/commit/330979c6b).
+
+## 0.6.1.14 (komunitní test)
+- Pokročilý filtr katalogu (žánr, rok, pořadí) a souborů (kvalita, jazyk, rok, označení HDR/DV, Atmos, kodek, velikost, odhad datového toku, pořadí).
+- Kombinace voleb, Použít, Reset, Zrušit, Uložit/Načíst předvolbu odděleně podle profilu a typu výpisu. V záloze profilu bez citlivých zdrojových odkazů. Technické značky jsou pouze odhady.
+- 629 + 83 testů, CI zelené. [44b93b339](https://github.com/HlemistCz/Hlemist.kino/commit/44b93b339).
+
+## 0.6.1.13 (komunitní test)
+- Oprava konkrétního pádu `datetime.strptime` v Kodi (TypeError na řádku 31 tv_stations.py); ošetřeny i časy PVR. Dvě regresní reprodukce před opravou selhaly, po opravě prošly.
+- 622 + 83 testů, CI zelené; Marek potvrdil funkčnost TV programu na skutečné televizi. [7c325cf63](https://github.com/HlemistCz/Hlemist.kino/commit/7c325cf63).
+
+## 0.6.1.12 (komunitní test)
+- Menu TV skupin bez sítě, samostatné načítání vybrané skupiny, volitelné všechny stanice, bezpečný typ chyby a modul/řádek, opakování a návrat.
+- 620 + 83 testů, CI zelené. [2a02259fd](https://github.com/HlemistCz/Hlemist.kino/commit/2a02259fd).
+
+## 0.6.1.11 (komunitní test)
+- Výběr filmu/epizody rovnou do dostupných souborů s filtrem nahoře; bez mezisložky Dostupné soubory. Při změně filtru zůstává epizoda a identifikace dalšího dílu. Žádné automatické přehrání.
+- 616 + 83 testů, CI zelené. [62041208c](https://github.com/HlemistCz/Hlemist.kino/commit/62041208c).
+
+## 0.6.1.10 (komunitní test)
+- Odolnější TV výpis: izolace výpadků skupin, omezení vlivu PVR a vláken. A–Z rozlišuje prázdnou/nečitelnou místní knihovnu a spouští import z reálné instalační cesty; zachovává platný snímek při neúplných datech.
+- 614 + 83 testů, CI zelené. [fdddf8331](https://github.com/HlemistCz/Hlemist.kino/commit/fdddf8331).
+
+## 0.6.1.9 (komunitní test)
+- Novinky rovnou otevřou měsíční katalog, horní filtr zachová sedm původních voleb a stav při navigaci.
+- 604 + 83 testů, CI zelené. [f5d0dc319](https://github.com/HlemistCz/Hlemist.kino/commit/f5d0dc319).
+
+## 0.6.1.8 (komunitní test)
+- Lokální A–Z na SQLite: hlavní menu, CZ/SK i originální aliasy, 0–9, diakritika, bez duplicit pod jedním písmenem, filtry včetně zvuku/titulků/rozlišení ze známých metadat, ověření snímku. Celý online katalog není podporován.
+- 597 + 83 testů, CI zelené. [7cdce7443](https://github.com/HlemistCz/Hlemist.kino/commit/7cdce7443).
+
+## 0.6.1.7 (vývoj)
+- Anime přesunuto do Podle žánru v obou sekcích. Ošetřen omezený souběh zámků i při alternativních cestách cache; regresní stres testy zápisu.
+- Po stabilizaci 586 + 83 testů, CI zelené. [96380bd39](https://github.com/HlemistCz/Hlemist.kino/commit/96380bd39).
+
+## 0.6.1.6 (vývoj)
+- Moje kino vráceno do hlavního menu, samostatná položka Pro tebe odstraněna z nabídek. [0f71d2373](https://github.com/HlemistCz/Hlemist.kino/commit/0f71d2373).
+
+Praktické potvrzení pro každou změnu viz [testovací protokol](docs-dev/TEST-061.md). Konečné vydání je podmíněno praktickou akceptací.
+
+## 0.6.1.5 (vývoj)
+- Ostatní divadlo (ve vývoji), místní katalog a párování inscenací. [710a71fcd](https://github.com/HlemistCz/Hlemist.kino/commit/710a71fcd).
+
+## 0.6.1.4 (vývoj)
+- Vyřazení epizod a duplicit v předvolbách divadelních her. [8802a217c](https://github.com/HlemistCz/Hlemist.kino/commit/8802a217c).
+
+## 0.6.1.3 (vývoj)
+- Osobní seznamy ve Filmech a Seriálech; Česká divadla rozdělena na Cimrmana a Ostatní divadlo. [5125dce66](https://github.com/HlemistCz/Hlemist.kino/commit/5125dce66).
+
+## 0.6.1.2 (vývoj)
+- Domácí vánoční filmy filtrované před stránkováním. [2045749e5](https://github.com/HlemistCz/Hlemist.kino/commit/2045749e5).
+
+## 0.6.1.1 (vývoj)
+- Český a slovenský výběr bez blokujícího dialogu ČSFD. [04f5d4e80](https://github.com/HlemistCz/Hlemist.kino/commit/04f5d4e80).
+
+## 0.6.1 (pilot)
+- Interní místní A–Z index, řízená obnova, filtry; Fantasy ve Filmech, Sci-fi a fantasy u Seriálů. 563 aktuálních + 83 historických testů v pilotu. [a9f5cc065](https://github.com/HlemistCz/Hlemist.kino/commit/a9f5cc065).
+
+## 0.6.0.1 (Beta 2)
+- Ošetření neplatných znaků v jazykových Novinkách, poškozeného stavu skenování a bezpečné údržby lokálních databází. [d15e317d3](https://github.com/HlemistCz/Hlemist.kino/commit/d15e317d3).
+
+## 0.6.0 (SQLite beta)
+- Interní SQLite pro odvozenou mezipaměť jazykových Novinek; zachování samostatného stáří zdrojů, bezpečné oddělení účtu/profilu, validace, migrace a obnova dat. Nejde o přepis Kodi databází nebo všech osobních dat.
+- Sjednocené zámky, ochrana souběžných zápisů, úklid dočasných kopií po přerušení operace. [d5203e979](https://github.com/HlemistCz/Hlemist.kino/commit/d5203e979), [46392b85b](https://github.com/HlemistCz/Hlemist.kino/commit/46392b85b).
+
+## 0.5.2.27 – výchozí veřejná stabilní verze
+- Stabilizace jazykových Novinek, navigace, katalogu a chybových stavů. Tato verze je základ pro bezpečný návrat a porovnání 0.6.x. [Veřejný stabilní katalog](https://hlemistcz.github.io/Hlemist.kino/addons.xml).
+- 0.6.x je samostatná vývojová řada; neoznačovat beta funkce za součást .27.
+
+---
+## Historie veřejné řady 0.5.x a starších
+
 ## 0.5.2.24 – 28. 12. 2026
 
 - Běžná aktualizace z původního repozitáře. Uživatelé .23 mohou vybrat .24 z původního repozitáře HK.

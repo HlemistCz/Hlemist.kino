@@ -1,4 +1,53 @@
-# Hlemist.kino – plán vývoje
+# Hlemist.kino – aktuální akční plán vývoje
+
+**Aktualizace 29. 12. 2026 po konzultaci s Markem. Cíl: stabilní 1.0.**
+
+## Stav večer 29. 12. 2026
+
+| Větev / verze | Doložený stav |
+|---|---|
+| 0.5.2.27 | Veřejná stabilní verze; [GitHub Latest](https://github.com/HlemistCz/Hlemist.kino/releases/latest). |
+| 0.6.0.1 Beta 2 | Předchozí oddělená veřejná beta. Marek hlásí, že při dosavadním zkoušení funguje; kompletní praktická akceptace ještě neproběhla. |
+| 0.6.1 – pilot | [a9f5cc0](https://github.com/HlemistCz/Hlemist.kino/commit/a9f5cc06537ab7814fc32923e26f85f2031ec05e): 563/563 aktuálních (19 nových) + 83/83 historických testů lokálně; CI Python 3.8, 3.11 a 3.12 zelené. |
+| 0.6.1.15 – integrace | [330979c6b](https://github.com/HlemistCz/Hlemist.kino/commit/330979c6b): 633/633 + 83/83 historických, CI 3.8/3.11/3.12 zelené, ZIP ověřen. TV potvrzena Markem na .13; praktický test ostatních změn otevřený. |
+| 0.6.1.16 – dokumentace | [Návod](docs-dev/NAVOD-061.md), [changelog](CHANGELOG.md), [testovací protokol](docs-dev/TEST-061.md), [Muse/Discord](docs-dev/DISCORD-061.md). Funkčně odpovídá .15; 635 + 83 testů lokálně, testovací balíček pro akceptaci. |
+
+## Realizační pořadí (priority mají přednost před čísly verzí)
+
+| # | Priorita | Úkol | Stav / akceptační test |
+|---|---|---|---|
+| 1 | P0 | Stabilizace 0.6.0.x / 0.6.1.x | Probíhá: přesný ZIP, SHA-256, CI, restart, migrace a návrat na .27; na TV ověřit Novinky, hledání, tituly, profily, historii, oblíbené, přehrávání, titulky, intro/další díl, offline a USB. Stabilní .27 neměnit před akceptací. |
+| 2 | P1 | SQL index, A–Z, přesné hledání a navigace | Místní knihovna Kodi pilot ověřen; celý online katalog neimplementován. Novinky, přímé výsledky, pokročilé filtry a kompaktní výpis implementovány; praktická kontrola otevřená. Test napříč katalogem i stránkami, CZ/SK diakritika, rok, žánry, jazyk, duplicity, přerušení obnovy, profilem povolená data, slabší TV. |
+| 3 | P1 | ČSFD – kompletní ověření | Otevřeno: správný titul, rok a typ film/seriál, procentní hodnocení, odkaz/QR a nabídka po zhlédnutí; shodojmenné filmy, výpadek, neplatná a chybějící odpověď. Nepřihlašovat uživatele neověřeným způsobem. |
+| 4 | P1 | Animované seriály pro dospělé | Nový bod: samostatná kategorie pro Simpsonovy, Futuramu, South Park, Ricka a Mortyho; před Sportem. Test správné klasifikace, bez smíchání s anime/pohádkami a respektování profilů. |
+| 5 | P1 | Rozšíření Sportu | Zachovat UFC / Oktagon; přidat F1, hokej, fotbal, šipky, kulečník, tenis, cyklistiku a MotoGP. Kategorie a relevantní metadata/legální zdroje, ověřit správné události a ročníky, ošetřit chybějící přenos. |
+| 6 | P2 | Relax | Celoobrazovkové smyčky: krb, prales, řeka, bouřka, akvárium; vlastní/licitně dostupné záběry a zvuk, volba hlasitosti, časovač a bezpečný návrat do menu. Před Rádiem. |
+| 7 | P2 | Internetová rádia | České a zahraniční stanice, oblíbené podle profilu, loga a právě hraná skladba podle dostupnosti. Ověřit oprávněné streamy, přepnutí, výpadek a stabilitu při delším poslechu. |
+| 8 | P2 | YouTube | Poslední z nových mediálních sekcí. Porovnat existující Kodi doplněk a alternativní klienty, licence, kompatibilitu, přihlášení a legální podporované přehrávání bez reklam. Zatím rešerše, nikoli schválená integrace. |
+
+### Další dříve schválené oblasti (zůstávají v backlogu)
+
+- TV program: základ Dnes / Změnit den, tematické skupiny, HBO, 14 dní dopředu / 5 zpět, samostatné načítání a oprava chyby data hotovy; funkční na Markově TV v .13. Oblíbené stanice a širší ověření EPG/PVR zůstávají v backlogu.
+- Katalogy a poskytovatelé: KRA, Sledování/Sleduj a případně CZ.TOR pouze po ověření konkrétní služby, licencí a oprávněného rozhraní; neobcházet přístupová omezení.
+- Hudba: koncerty – s komunitou upřesnit funkčnost existující kategorie.
+- Synchronizace mezi zařízeními / NAS / WebDAV, volitelné mobilní ovládání (plán 0.7.x). Personalizace, kolekce a kalendář (0.8.x); 0.9 RC audit; 1.0 stabilní vydání. Čísla dalších etap jsou pracovní, ne závazné termíny.
+- Menu z aktuální integrační větve: ponechat Moje kino, odstranit Pro tebe, Anime pod Podle žánru ve Filmech i Seriálech; Cimrman funkční dle Marka, Ostatní divadlo označené „ve vývoji“. Ověřit na TV, nepokládat automaticky za součást stabilní .27.
+- Novou samostatnou dětskou sekci Marek zamítl. Zachovat stávající pohádky a dětské profily beze změny.
+
+## Brána kvality a odpovědnosti
+
+- **ChatGPT:** vývoj, opravy, reverzní audit a regresní testy.
+- **Wilson:** projektové řízení, nezávislá QA, GitHub, kritická oponentura a kontrola akceptace.
+- **Muse:** Discord, propagace a sběr praktické zpětné vazby.
+- **Marek + komunita:** praktické potvrzení na skutečném Kodi/Android TV, konkrétní verze, zařízení a postup.
+
+Používat HLEMIST GOD MODE, Lean metodiku a kuchařku. Každý úkol musí mít reprodukovatelné akceptační kritérium, záznam PASS/FAIL/NEPROVEDENO a vazbu na konkrétní commit a verzi. Bez ověření aktualizace, rollbacku, integrity a praktického testu se vývojový balíček nepovažuje za stabilní. Nové funkce nepublikovat na úkor stability; oprávněné zdroje a licence jsou povinné.
+
+---
+
+## Historický plán a dosavadní checklisty (zachovány pro dohledatelnost)
+
+Následující původní plán obsahuje historická čísla verzí a tehdejší akceptační stav. Aktuální pořadí a stav jsou uvedeny výše.
 
 0.5.2.19 – Zbývá ověřit na Android TV výsledky poskytovatelů a délku hledání s rokem i bez něj, zámky po ukončení Kodi, stahování při přehrávání a připojení stejného i jiného USB disku po restartu.
 

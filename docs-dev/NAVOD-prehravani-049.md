@@ -1,4 +1,6 @@
-# Hlemist.kino 0.5.2.19 – průvodce přehráváním
+# Hlemist.kino 0.5.2.19 – průvodce přehráváním (historická stabilní řada)
+
+**Pro 0.6.1 použijte [nový návod](NAVOD-061.md)**: menu TV programu, přímý výpis zdrojů, filtry a barevné označení byly změněny. Následující původní návod zachovává pokyny pro starší stabilní řadu.
 
 Když některá služba neodpoví nebo najde jen soubor chráněný heslem, HK pokračuje v hledání epizody u dostupných zdrojů. Od druhé řady zkusí také zápis 2x03 místo S02E03. Pokud hledání epizody nic nenajde, HK může zkusit další název seriálu z TMDb. Při výběru dílu vyřadí rozporná čísla řad a epizod. Webshare soubory označené jako chráněné heslem HK přeskočí a oznámí jejich počet.
 

@@ -4,6 +4,18 @@
 
 # Hlemist.kino pro Kodi
 
+## Vývojová řada 0.6.1 (komunitní test)
+
+**Veřejná stabilní verze 0.5.2.27 zůstává beze změny.** Předchozí veřejná ruční beta byla 0.6.0.1. Tato větev dokumentuje komunitní sestavení 0.6.1.16, které je určené k ručnímu ověření, ne k automatické aktualizaci stabilní větve.
+
+- [Aktuální návod 0.6.1](docs-dev/NAVOD-061.md) – přechod na interní SQLite, Moje kino, Anime, Česká divadla, A–Z místní knihovny, Novinky s horním filtrem, přímé výsledky, pokročilé filtry s předvolbami, TV program, barevná kvalita a kompaktní názvy.
+- [Přehled změn od 0.5.2.27](CHANGELOG.md) · [Testovací protokol](docs-dev/TEST-061.md) · [Aktuální roadmapa](ROADMAP.md).
+- [Text pro Muse/Discord](docs-dev/DISCORD-061.md) – návrh, nikoli oznámení již vydané stabilní verze.
+
+A–Z zatím pracuje pouze s vlastní knihovnou Kodi, ne s úplným online katalogem. Technické příznaky zdrojů jsou odhady, pokud nejsou ověřené. TV program na skutečné televizi potvrdil Marek v .13; ostatní praktická akceptace ještě probíhá.
+
+## Stabilní řada 0.5.2 – dosavadní návod
+
 V nabídce Stažené filmy a seriály / Offline zvol Exportovat do knihovny Kodi. HK vytvoří odkazy STRM a popisy NFO dostupných videí bez kopírování videí. [Postup přidání zdrojů](docs-dev/NAVOD-offline-052.md).
 
 Po ručním exportu a přidání zdrojů můžeš v nabídce Offline zapnout automatické doplňování knihovny Kodi. Výchozí stav je vypnuto pro každý profil HK. HK po skenu ověří přítomnost všech očekávaných odkazů v knihovně Kodi. Pokud některý chybí, sken zopakuje i bez dalšího stažení. Interval mezi pokusy roste od 30 sekund do 30 minut.

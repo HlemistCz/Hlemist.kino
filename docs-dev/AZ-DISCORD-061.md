@@ -1,5 +1,7 @@
 # HK 0.6.1 – A–Z podle námětu p93584 (Discord)
 
+Aktualizovaný uživatelský postup a stav: [Návod 0.6.1](NAVOD-061.md), [testovací protokol](TEST-061.md). Následující technický audit zachovává výsledky pilotu .8; kompletní online katalog není implementován.
+
 29. 12. 2026 · Wilson. Zadání: český/slovenský i originální název, číslice, diakritika, kombinované filtry a samostatná položka A–Z. Základ `96380bd3902b4c420ec9ca75252ca7c58b3943dc`, již s opravenými zámky.
 
 ## Realizace
