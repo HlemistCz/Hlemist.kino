@@ -2,6 +2,22 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.5.2.27 – 28. 12. 2026
+
+- Odložená kontrola jazykových Novinek se po přehrávání znovu zkusí do 30 sekund. Při výpadku TMDb se stejná dávka zkontroluje znovu, aby nedošlo k přeskakování položek.
+- Zachováno rozlišení CZ/SK dabingu a titulků; dostupnost oprávněných souborů závisí na externích službách a účtu.
+- Ověření 29. 12.: 437/437 aktuálních a 83/83 historických automatických testů na Pythonu 3.12; skutečný veřejný ZIP .27, manifest, katalog, MD5 a SHA-256 souhlasí. Komunitní ověření konkrétních jazykových Novinek na Kodi/Android TV nadále potřebné.
+- GitHub Release má odpovídat již vydanému instalačnímu balíčku .27, nikoli vývojové 0.6.0.
+
+## 0.5.2.26 – 28. 12. 2026
+
+- Odolnější výpis řad, dílů a žánrů při vadných odpovědích TMDb; doplněn regresní test.
+
+## 0.5.2.25 – 28. 12. 2026
+
+- Záložní katalog žánrů, přesnější diagnostika chyb FastShare a možnost zopakovat hledání epizody bez filtrů.
+- Alternativní cesta z oblíbených při nedostupných řadách a epizodách, oddělení filtrů jednotlivých dotazů a zobrazení začátku i konce intra.
+
 ## 0.5.2.24 – 28. 12. 2026
 
 - Běžná aktualizace z původního repozitáře. Uživatelé .23 mohou vybrat .24 z původního repozitáře HK.
