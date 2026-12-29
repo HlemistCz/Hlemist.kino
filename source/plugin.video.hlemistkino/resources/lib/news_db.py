@@ -34,9 +34,36 @@ def clean(row):
     return out
 
 
+def _account(settings, prefix):
+    user = settings.get(prefix+"_user") or ""
+    if user:
+        return ["user",user]
+    token = settings.get(prefix+"_token") or ""
+    return ["session",token] if token else ["anonymous"]
+
+
+def _accept(db, key, started, previous):
+    # Keep a bounded high-water mark even after a successful empty response.
+    db.execute("CREATE TABLE IF NOT EXISTS request_clock (k TEXT PRIMARY KEY, started REAL NOT NULL)")
+    db.execute("DELETE FROM request_clock WHERE started<=?",(started-TTL,))
+    old = db.execute("SELECT started FROM request_clock WHERE k=?",(key,)).fetchone()
+    if (old and old[0] > started) or (previous and previous[0] > started):
+        return False
+    db.execute("INSERT OR REPLACE INTO request_clock VALUES(?,?)",(key,started))
+    return True
+
+
+def _decode(raw):
+    try:
+        data = json.loads(raw)
+        return data[:20] if isinstance(data,list) else []
+    except (ValueError,TypeError,RecursionError):
+        return []
+
+
 def reconcile(path, movie, settings, rows, errors, now=None):
     """Only restore failed providers. Successful empty searches invalidate old results."""
-    now = int(time.time() if now is None else now)
+    now = time.time() if now is None else now
     if not re.fullmatch(r"[0-9]+(?::[0-9]+:[0-9]+)?", str(movie)):
         return rows
     with closing(sqlite3.connect(path, timeout=0.25)) as db, db:
@@ -54,7 +81,7 @@ def reconcile(path, movie, settings, rows, errors, now=None):
             prefix = source.lower()
             if settings.get(prefix+"_enabled") != "true":
                 continue
-            account = settings.get(prefix+"_user") or ""
+            account = _account(settings, prefix)
             key = hashlib.sha256(json.dumps([source, account, str(movie)]).encode()).hexdigest()
             current = [r for r in rows if r.get("source")==source]
             if any(str(e).startswith(source+":") for e in errors):
@@ -62,10 +89,13 @@ def reconcile(path, movie, settings, rows, errors, now=None):
                     continue
                 hit = db.execute("SELECT stamp,payload FROM hits WHERE k=? AND stamp<=?",(key,now)).fetchone()
                 if hit:
-                    for raw in json.loads(hit[1]):
+                    for raw in _decode(hit[1]):
                         item = clean(raw)
                         if item and item["source"] == source:
                             result.append(dict(item, cached_at=hit[0]))
+                continue
+            previous = db.execute("SELECT stamp FROM hits WHERE k=?",(key,)).fetchone()
+            if not _accept(db,"hit:"+key,now,previous):
                 continue
             usable = [x for x in map(clean,current) if x][:20]
             if usable:
@@ -98,13 +128,13 @@ def scopes(settings):
     for src in SOURCES:
         key = src.lower()
         if settings.get(key+"_enabled") == "true":
-            account = settings.get(key+"_user") or ""
+            account = _account(settings, key)
             yield src, hashlib.sha256(json.dumps([src,account]).encode()).hexdigest()
 
 
 def availability(path, settings, section, params=None, rows=(), errors=(), now=None):
     """Update a single scan or read a profile's recent discoveries. No playback URLs."""
-    now = int(time.time() if now is None else now)
+    now = time.time() if now is None else now
     enabled = dict(scopes(settings))
     if not enabled or section not in ("movies","series"):
         return []
@@ -130,12 +160,17 @@ def availability(path, settings, section, params=None, rows=(), errors=(), now=N
                             and not r.get("uncertain_movie") and not r.get("protected")
                             and r.get("url") and "/free/" not in r["url"] for r in rows)
                 args = (section,key,scope)
+                if not found and any(str(e).startswith(source+":") for e in errors):
+                    continue
+                previous = db.execute("SELECT stamp FROM discoveries WHERE section=? AND title_id=? AND scope=?",args).fetchone()
+                if not _accept(db,":".join(args),now,previous):
+                    continue
                 if found:
                     db.execute("INSERT OR IGNORE INTO discoveries VALUES(?,?,?,?,?,?)",
                                args+(now,now,payload))
                     db.execute("UPDATE discoveries SET stamp=?,payload=? WHERE section=? AND title_id=? AND scope=?",
                                (now,payload)+args)
-                elif not any(str(e).startswith(source+":") for e in errors):
+                else:
                     db.execute("DELETE FROM discoveries WHERE section=? AND title_id=? AND scope=?",args)
             db.execute("DELETE FROM discoveries WHERE rowid IN (SELECT rowid FROM discoveries ORDER BY stamp DESC,rowid DESC LIMIT -1 OFFSET ?)",(LIMIT,))
             return []
