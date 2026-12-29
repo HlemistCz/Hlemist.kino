@@ -1324,11 +1324,11 @@ def load_language_scan_state():
     try:
         with open(language_news_path() + ".scan", encoding="utf-8") as f:
             state = json.load(f)
-        if not isinstance(state, dict) or state.get("scoped") != 1:
+        if not isinstance(state, dict):
             return {}
         return {k:v for k,v in state.items() if
                 (k in ("movies","series") and type(v) is int and 0 <= v < 2**31) or
-                (k.endswith(("_last","_success")) and type(v) in (float,int) and 0 <= v <= time.time()+300)}
+                (state.get("scoped") == 1 and k.endswith(("_last","_success")) and type(v) in (float,int) and 0 <= v <= time.time()+300)}
     except (OSError, ValueError):
         return {}
 
@@ -1725,6 +1725,7 @@ def movie_empty_info(total, note, hidden):
 
 
 def show_search(params):
+    import time
     play_meta = _episode_play_metadata(params)
     if params.get("section") == "series":
         # Preserve resolved metadata through the intermediate directory,
