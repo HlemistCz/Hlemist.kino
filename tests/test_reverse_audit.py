@@ -17,6 +17,7 @@ SERVICE = ast.parse((ROOT / "service.py").read_text())
 
 
 def fn(name, namespace, tree=DEFAULT):
+    namespace.setdefault("_marked",lambda label,row:label)
     if name == "show_catalog":
         from unittest.mock import Mock
         namespace.update(_shared_path=str, load_completed=list, load_progress=list,

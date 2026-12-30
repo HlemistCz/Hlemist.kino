@@ -147,7 +147,9 @@ class OfflineUI:
             name = "%02d×%02d %s" % (int(row.get("season", 0)), int(row.get("episode", 0)), name)
         available = bool(row.get("available"))
         pos, total = self.library.position(row["id"])
-        resume = "  ▶ %d %%" % min(100, int(pos * 100 / total)) if total > 0 and pos > 0 else ""
+        resume = "  ▶ Rozkoukáno %d %%" % min(99, int(pos * 100 / total)) if total > 0 and pos > 0 else ""
+        if self.library.finished(row["id"]) is True:
+            resume = "  [COLOR yellow]✓ Zhlédnuto[/COLOR]"
         label = name + ("  ·  " + _size(row["size"]) if available else "  [úložiště nedostupné]") + resume
         item = xbmcgui.ListItem(label=label)
         info = {"title": name, "mediatype": "movie" if kind == "movies" else "episode",

@@ -8,7 +8,7 @@ class Tests(unittest.TestCase):
     def setUp(self):
         t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup)
         self.path=Path(t.name)/'language-news.json'
-        self.ns=dict(os=os,json=json,time=time,urllib=urllib,BASE='plugin://fixture',ACTIVE_PROFILE='main',HANDLE=1,
+        self.ns=dict(_marked=lambda label,row:label,os=os,json=json,time=time,urllib=urllib,BASE='plugin://fixture',ACTIVE_PROFILE='main',HANDLE=1,
             ADDON=Mock(),xbmcgui=Mock(),xbmcplugin=Mock(),menu_art=Mock(),add_info=Mock(),
             language_news_path=lambda:str(self.path),language_scan_due=lambda s:False,
             load_language_scan_state=lambda:{})

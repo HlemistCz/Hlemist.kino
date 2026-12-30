@@ -19,6 +19,7 @@ sys.modules.setdefault("xbmcgui",types.ModuleType("xbmcgui"))
 from resources.lib import playback
 
 def extract(tree,name,ns):
+    ns.setdefault("_marked",lambda label,row:label)
     n=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name==name)
     exec(compile(ast.Module(body=[n],type_ignores=[]),"<fixture>","exec"),ns)
     return ns[name]

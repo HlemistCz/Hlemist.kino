@@ -47,7 +47,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     label = "historical" if args.legacy else "current"
     version = ET.parse(ROOT / "source" / PLUGIN / "addon.xml").getroot().get("version")
-    release_specific = {"test_release_0626.py": "0.6.2.6", "test_release_0629.py": "0.6.2.9"}
+    release_specific = {"test_release_0626.py": "0.6.2.6", "test_release_06210.py": "0.6.2.10"}
     suites = sorted(p for p in (ROOT / "tests").glob("test_*.py")
                     if (p.stem[5:] in LEGACY) == args.legacy
                     and release_specific.get(p.name, version) == version)

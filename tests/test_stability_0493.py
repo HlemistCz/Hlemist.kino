@@ -16,6 +16,7 @@ SERVICE = ast.parse((ROOT / "service.py").read_text())
 
 
 def fn(name, namespace, tree=DEFAULT):
+    namespace.setdefault("_marked",lambda label,row:label)
     if name == "show_catalog":
         fn("_page_number", namespace)
     nodes = ast.walk(tree)

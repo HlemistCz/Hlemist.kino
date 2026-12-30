@@ -1,4 +1,5 @@
-HLEMIST.KINO 0.6.2.9 (testovací verze) – UŽIVATELSKÝ NÁVOD
+HLEMIST.KINO 0.6.2.10 (testovací verze) – UŽIVATELSKÝ NÁVOD
+Žluté ✓ Zhlédnuto označuje dokončené video. Rozkoukáno ukazuje procenta podle uložené pozice. U souborů bez katalogového ID platí stav jen pro stejný zdroj. U seriálu se uvádí počet dokončených dílů.
 SPORT – UFC a OKTAGON nabízí hledání turnaje a nalezené záznamy. Číslované turnaje řadíme sestupně podle čísla. Výběr je omezený odpovědí zdrojů. Webshare a HellSpy mohou použít uložené výsledky až šest hodin. FastShare obnovuje odkazy při otevření. Obnovit výsledky spustí nové hledání. Dostupnost ověří až přehrání.
 
 Rádio CZ/SK zůstává odstraněno. Relax nabízí samostatný krb (28:09), online a offline smyčky a stažené scény. Ostatní témata jsou dostupná pouze jako vyhledávací dotazy přes zapnuté zdroje, bez vestavěných externích přehrávačů. Samostatně nainstalované doplňky a uživatelská data se nemění.

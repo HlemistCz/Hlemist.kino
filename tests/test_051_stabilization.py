@@ -16,6 +16,7 @@ TREE = ast.parse((ROOT / "default.py").read_text())
 SERVICE = ast.parse((ROOT / "service.py").read_text())
 
 def fn(name, ns, tree=TREE):
+    ns.setdefault("_marked",lambda label,row:label)
     node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == name)
     exec(compile(ast.Module(body=[node],type_ignores=[]), "<fixture>", "exec"), ns)
     return ns[name]

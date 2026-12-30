@@ -215,6 +215,18 @@ class Directories(unittest.TestCase):
         self.assertIn("Sluha.dvou.pánů", labels)
         self.assertLess(labels.index("Narodni divadlo"), labels.index("Sluha.dvou.pánů"))
 
+    def test_sport_completed_and_progress(self):
+        for file,expected in [("completed","[COLOR yellow]✓ Zhlédnuto[/COLOR]"),("progress","Rozkoukáno 45 %")]:
+            self.profile = self.profile.parent / file
+            self.profile.mkdir()
+            entry = dict(section="movies",src="hellspy://4/fixture",position=45,total=100,name="Test")
+            (self.profile/(file+".json")).write_text(json.dumps([entry]))
+            for kind in ("oktagon","ufc"):
+                output = self.visit(action="search",section="movies",sport_kind=kind,sport_feed="1",q=kind.upper(),mode="sport_fixture")
+                labels = [label for url,label,_ in output["rows"] if route(url).get("action")=="play"]
+                self.assertEqual(len(labels),1)
+                self.assertEqual(expected in labels[0],kind=="oktagon",labels)
+
     def test_sport_feed_and_direct_route(self):
         home = self.visit()
         menu = self.visit(self.link(home, action="sport"))
@@ -339,7 +351,7 @@ class Directories(unittest.TestCase):
         output = self.visit(saved)
         self.assertIn("DramaOne", str(output["rows"]))
         state = json.loads((self.profile / "lifecycle.json").read_text())
-        self.assertEqual((state["previous"], state["version"]), ("0.6.2.7", "0.6.2.9"))
+        self.assertEqual((state["previous"], state["version"]), ("0.6.2.7", "0.6.2.10"))
 
     def test_upgrade(self):
         with zipfile.ZipFile(OLD) as z:

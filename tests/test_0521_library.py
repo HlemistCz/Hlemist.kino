@@ -177,6 +177,7 @@ class LibraryTests(unittest.TestCase):
         self.assertIsNone(tracker.sample(self.video(),'main',61,120))
         tracker.sample(self.video(),'main',119,120);tracker.finish('main',True)
         self.assertEqual(self.lib.position(A),(0,0))
+        self.assertTrue(self.lib.finished(A))
 
     def test_tracker_quick_stop_before_seek_does_not_overwrite_resume(self):
         self.lib.save_position(A,40,120);self.lib.arm(A,True)

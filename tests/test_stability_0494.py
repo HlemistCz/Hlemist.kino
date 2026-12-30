@@ -16,6 +16,7 @@ SERVICE = ast.parse((ROOT / "service.py").read_text())
 
 
 def fn(name, namespace, tree=DEFAULT):
+    namespace.setdefault("_marked",lambda label,row:label)
     nodes = ast.walk(tree)
     node = next(n for n in nodes if isinstance(n, ast.FunctionDef) and n.name == name)
     exec(compile(ast.Module(body=[node], type_ignores=[]), "<fixture>", "exec"), namespace)

@@ -85,7 +85,20 @@ def url_for(**query):
     return BASE + "?" + urllib.parse.urlencode(query)
 
 
+_view_snapshot = None
+
+
+def _marked(label, row):
+    global _view_snapshot
+    if _view_snapshot is None or _view_snapshot[0] != ACTIVE_PROFILE:
+        from resources.lib.view_state import Snapshot
+        _view_snapshot = (ACTIVE_PROFILE, Snapshot(load_completed(), load_progress()))
+    return _view_snapshot[1].label(label, row, viewing_label)
+
+
 def add_folder(label, **query):
+    if query.get("action") in ("search","tv_seasons","play") and (query.get("tmdb_id") or query.get("show_tmdb_id") or query.get("src")):
+        label = _marked(label,query)
     li = xbmcgui.ListItem(label=label)
     menu_art.apply(li, label, query)
     xbmcplugin.addDirectoryItem(HANDLE, url_for(**query), li, True)
@@ -325,7 +338,7 @@ def show_continue(section):
         total = max(0, _safe_history_seconds(i.get("total", 0)))
         pct = int(min(100, pos * 100 / total)) if total else 0
         label = i.get("name") or "Video"
-        li = xbmcgui.ListItem(label=label, label2="Pokračovat · %d %%" % pct)
+        li = xbmcgui.ListItem(label=viewing_label(label,(False,min(99,pct))) if total else label, label2="Pokračovat · %d %%" % pct)
         set_info(li, {"title": label, "plot": "Rozkoukáno: %d %%\nPozice: %s / %s" % (pct, fmt_duration(pos), fmt_duration(total)), "mediatype": "video"})
         li.setProperty("IsPlayable", "true")
         src = i.get("src", "")
@@ -701,7 +714,7 @@ def show_watched(section, completed=False):
         xbmcgui.Dialog().notification("Hlemist.kino", "Historie přehrávání je zatím prázdná.", xbmcgui.NOTIFICATION_INFO)
     for i in items:
         when = time.strftime("%d.%m.%Y %H:%M", time.localtime(i.get("t", 0)))
-        li = xbmcgui.ListItem(label=i.get("name") or i["src"], label2=when)
+        li = xbmcgui.ListItem(label=_marked(i.get("name") or i["src"], i), label2=when)
         set_info(li, {"title": i.get("name", ""), "plot": "Přehráno: %s" % when})
         li.setProperty("IsPlayable", "true")
         if i.get("q"):
@@ -749,7 +762,7 @@ def show_fastshare_top():
         rank = ("Pořadí: #%s" % item["position"]) if item.get("position") else ""
         duration = fmt_duration(item.get("duration"))
         details = [x for x in (rank, duration, item.get("uploaded_date", "")) if x]
-        li = xbmcgui.ListItem(label=label, label2=" · ".join(details))
+        li = xbmcgui.ListItem(label=_marked(label,item), label2=" · ".join(details))
         plot = ["Zdroj: FastShare"]
         if rank:
             plot.append(rank)
@@ -962,7 +975,7 @@ def show_mylist(section):
     for i in items:
         name, kind = i.get("name", ""), i.get("section", "movies")
         year, ident = i.get("year", ""), i.get("tmdb_id", "")
-        li = xbmcgui.ListItem(label=name + (" (%s)" % year if year else ""))
+        li = xbmcgui.ListItem(label=_marked(name + (" (%s)" % year if year else ""), i))
         set_info(li, {"title": name, "plot": i.get("plot", "")})
         if i.get("poster"):
             li.setArt({"poster": i["poster"], "thumb": i["poster"]})
@@ -2105,7 +2118,7 @@ def show_search(params):
         # Size is shown directly in the filename row so it remains visible in Kodi skins
         # that hide ListItem.label2. Keep source and duration on the secondary line.
         extra = " · ".join(x for x in (source, fmt_duration(item.get("duration"))) if x)
-        li = xbmcgui.ListItem(label=label, label2=extra)
+        li = xbmcgui.ListItem(label=_marked(label,dict(params, **play_meta, src=item.get("url",""))), label2=extra)
         if item.get("thumbnail"):
             li.setArt({"thumb": item["thumbnail"], "icon": item["thumbnail"], "poster": item["thumbnail"]})
         plot_lines = ["Soubor: %s" % item["name"], "Zdroj: %s" % extra,
@@ -2308,7 +2321,7 @@ def show_movie_search(params):
         title = item["name"]
         year = item.get("year", "")
         label = title + (" (%s)" % year if year else "")
-        li = xbmcgui.ListItem(label=label)
+        li = xbmcgui.ListItem(label=_marked(label,dict(item,section="movies")))
         if item.get("poster"):
             li.setArt({"poster": item["poster"], "thumb": item["poster"]})
         set_info(li, {"title": title, "plot": item.get("plot", ""), "mediatype": "movie",
@@ -2370,7 +2383,7 @@ def show_series_search(params):
             series_recovery(params, "Seriál nenalezen. Zkus také originální název.")
     for item in items:
         label = item["name"] + (" (%s)" % item["year"] if item.get("year") else "")
-        li = xbmcgui.ListItem(label=label)
+        li = xbmcgui.ListItem(label=_marked(label,dict(item,section="series")))
         art = {}
         if item.get("poster"):
             art.update({"poster": item["poster"], "thumb": item["poster"]})
@@ -2466,7 +2479,7 @@ def show_tv_seasons(params):
         label += "  (%d %s)" % (count, cz_plural(count, "díl", "díly", "dílů"))
         pct = season_completion(states, tmdb_id, number, count)
         if pct is not None:
-            label += "  [COLOR yellow]✓ 100 %[/COLOR]" if pct == 100 else "  %d %%" % pct
+            label += "  [COLOR yellow]✓ Zhlédnuto 100 %[/COLOR]" if pct == 100 else "  %d %%" % pct
         li = xbmcgui.ListItem(label=label)
         poster = season.get("poster_path") or show.get("poster_path")
         if poster:
@@ -2776,6 +2789,8 @@ def show_catalog(params):
             label += "  [" + rtext + "]"
         if section == "movies":
             label = viewing_label(label, states.get(viewing_key(section, item.get("tmdb_id"))))
+        elif section == "series":
+            label = _marked(label,dict(item,section="series"))
         li = xbmcgui.ListItem(label=label)
         plot = (ratings_mod.detail_text(item) + "\n\n" if rtext or item.get("tmdb") else "") + (item.get("plot") or "")
         original_name = item.get("original_name") or ""
@@ -3185,7 +3200,7 @@ def show_child_home():
     for row in rows:
         position = _safe_history_seconds(progress.get(row["src"], {}).get("position", 0))
         label = row["name"] + (" [COLOR FFFFD54F]· Pokračovat[/COLOR]" if position > 5 else "")
-        li = xbmcgui.ListItem(label=label)
+        li = xbmcgui.ListItem(label=_marked(label,row))
         li.setProperty("IsPlayable", "true")
         xbmcplugin.addDirectoryItem(HANDLE, url_for(action="kids_play", approved=row["id"]), li, False)
     add_folder("Rodičovský režim – zadat PIN", action="kids_exit")
@@ -3276,7 +3291,8 @@ def child_dispatch(params):
 
 
 def main():
-    global ACTIVE_PROFILE
+    global ACTIVE_PROFILE, _view_snapshot
+    _view_snapshot = None
     ok = True
     params = dict(urllib.parse.parse_qsl(sys.argv[2][1:]))
     action = params.get("action", "")
