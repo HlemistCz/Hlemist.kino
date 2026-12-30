@@ -43,7 +43,7 @@ class NavigationTests(unittest.TestCase):
         self.assertEqual(folders[-1][1], {"action":"home"})
 
     def test_sport_higher_numbers(self):
-        for kind, last in (("ufc",320),("oktagon",80)):
+        for kind, last in (("ufc",320),("oktagon",100)):
             folders.clear()
             ns["sport_numbers"]({"kind":kind})
             higher = next(q for label,q in folders if label.startswith("Vyšší čísla"))
@@ -57,14 +57,25 @@ class NavigationTests(unittest.TestCase):
             self.assertEqual(folders[0][1]["sport_number"],str(last))
 
     def test_sport_last_page(self):
-        ns["sport_numbers"]({"kind":"oktagon","page":"2"})
+        ns["sport_numbers"]({"kind":"oktagon","page":"3"})
         nav = [q for _,q in folders if q.get("action")=="sport_numbers"]
-        self.assertEqual([q["page"] for q in nav], ["1"])
+        self.assertEqual([q["page"] for q in nav], ["2"])
         self.assertEqual(folders[-1][1], {"action":"home"})
+
+    def test_sport_preserves_historical_anchor(self):
+        ns["sport_numbers"]({"kind":"oktagon","anchor":"80"})
+        self.assertEqual(folders[0][1]["sport_number"], "80")
+        self.assertEqual(folders[0][1]["files"], "1")
+
+    def test_sport_anchor_validation(self):
+        for anchor in ("bad", "-3", "10000"):
+            folders.clear()
+            ns["sport_numbers"]({"kind":"oktagon","anchor":anchor})
+            self.assertEqual(folders[0][1]["sport_number"], "100")
 
     def test_sport_out_of_range(self):
         ns["sport_numbers"]({"kind":"oktagon","page":"999"})
-        self.assertEqual(folders[0][1]["page"], "2")
+        self.assertEqual(folders[0][1]["page"], "3")
         self.assertEqual(folders[-1][1], {"action":"home"})
 
 if __name__ == "__main__":

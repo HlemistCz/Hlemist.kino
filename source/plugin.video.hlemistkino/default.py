@@ -1826,7 +1826,7 @@ def show_search(params):
         # Preserve resolved episode metadata in the file list, filter and
         # retry routes even when the catalogue API is temporarily unavailable.
         params = dict(params, **play_meta)
-    if params.get("section") in ("movies", "series") and not params.get("sport_kind"):
+    if params.get("section") in ("movies", "series"):
         # The selected film/episode already identifies the directory.
         # Mark the existing file-list route before building filter links so
         # applying a filter never reintroduces the redundant folder.
@@ -1848,6 +1848,9 @@ def show_search(params):
     started = time.time()
     initial_settings = provider_settings.copy()
     original_token = provider_settings.get("webshare_token", "")
+    sport_search = (params.get("sport_kind") in ("ufc", "oktagon")
+                    and str(params.get("sport_number", "")).isdigit())
+    sport_diag = {}
     items, errors, note = search_all(
         params.get("q", ""), provider_settings,
         episode_title=params.get("episode_title", ""),
@@ -1858,15 +1861,20 @@ def show_search(params):
         strict_titles=strict_titles or None,
         include_uncertain=bool(strict_titles),
         strict_year=params.get("year", ""),
+        **({"diagnostics": sport_diag} if sport_search else {}),
     )
     if "_movie_cache" in globals():
         if profiles.active(_profile_root()) != ACTIVE_PROFILE or _news_settings() != initial_settings:
             add_info("Účet nebo profil se změnil", "Otevři titul znovu.")
             return
         items = _movie_cache(params, initial_settings, items, errors, started=started)
-    if params.get("sport_kind") in ("ufc", "oktagon") and params.get("sport_number", "").isdigit():
+    sport_received = len(items)
+    sport_protected = sport_diag.get("protected", 0)
+    sport_reported = sport_diag.get("returned", sport_received)
+    if sport_search:
         items = [item for item in items if _sport_name_matches(
             item.get("name", ""), params["sport_kind"], params["sport_number"])]
+    sport_matched = len(items)
     hidden = 0
     if ADDON.getSetting("show_unplayable") != "true":
         playable = [i for i in items if is_playable(i)]
@@ -1989,13 +1997,34 @@ def show_search(params):
             add_folder("Nastavení zdrojů", action="settings")
     if not items and params.get("section") == "series":
         episode_choices(params)
-    if params.get("sport_kind") and not items:
-        add_info("Žádný odpovídající záznam", "Pro tento turnaj nebyl v zapnutých zdrojích nalezen soubor s odpovídajícím názvem a číslem. Neznamená to, že turnaj neexistuje.")
+    if sport_search:
+        # Report counts only, without file titles, source URLs, credentials or
+        # retrying the providers. Do not equate a bounded search with inventory.
+        filtered = max(0, total - len(items))
+        add_info("Sport · vráceno %d / shoda %d / zobrazeno %d" % (sport_reported, sport_matched, len(items)),
+                 "Heslem chráněné: %d; neshoda názvu/čísla: %d; nepřehratelné: %d; uživatelský filtr: %d; chyba zdrojů: %s. Počty platí pro tuto omezenou odpověď, nikoli celý katalog." % (
+                     sport_protected, sport_received - sport_matched, hidden, filtered, "ano" if errors else "ne"))
+        if not items:
+            if errors:
+                reason = "Odpověď zdrojů je neúplná. Zkontroluj diagnostiku připojení."
+            elif filtered:
+                reason = "Aktivní filtry skryly výsledky."
+            elif hidden:
+                reason = "Nalezené položky nemají přehratelný odkaz."
+            elif sport_protected:
+                reason = "Část odpovědi obsahovala chráněné položky; dostupný odpovídající výsledek nebyl potvrzen."
+            elif sport_received:
+                reason = "Vrácené názvy neodpovídají organizaci a číslu turnaje."
+            else:
+                reason = "V této omezené odpovědi nebyly vráceny žádné soubory."
+            add_info("Žádný odpovídající záznam", reason + " Neprokazuje to celkovou dostupnost ani existenci turnaje.")
+    elif params.get("sport_kind") and not items:
+        add_info("Žádný odpovídající záznam", "Zkontroluj číslo turnaje a zapnuté zdroje.")
     if note:
         xbmcgui.Dialog().notification("Hlemist.kino", note, xbmcgui.NOTIFICATION_INFO, 5000)
     elif hidden:
         xbmcgui.Dialog().notification("Hlemist.kino", "Skryto %d výsledků, které nejde přehrát (bez přímého odkazu)." % hidden, xbmcgui.NOTIFICATION_INFO, 4000)
-    # Retain legacy grouping only for other sections (e.g. sport/music).
+    # Retain legacy grouping only for other sections (e.g. music).
     # Film/episode searches already render the source list directly.
     if items and params.get("files") != "1":
         title = params.get("title") or params.get("name") or params.get("q", "Výsledky hledání")
@@ -2813,9 +2842,18 @@ def sport_numbers(params):
     kind = params.get("kind", "ufc")
     if kind not in ("ufc", "oktagon"):
         kind = "ufc"
-    prefix, maximum, minimum = ("UFC", 320, 1) if kind == "ufc" else ("OKTAGON", 80, 1)
-    anchor = _page_number(params.get("anchor"), maximum)
-    maximum = min(anchor, 9999)
+    # Initial OKTAGON seed checked against official event #100 on 29.12.2026.
+    # This is not a complete calendar. A later/historical explicit anchor may
+    # be selected without a version update; never clamp it to the seed.
+    prefix, maximum, minimum = ("UFC", 320, 1) if kind == "ufc" else ("OKTAGON", 100, 1)
+    raw_anchor = params.get("anchor")
+    if raw_anchor is not None:
+        try:
+            candidate = int(raw_anchor)
+            if 1 <= candidate <= 9999:
+                maximum = candidate
+        except (ValueError, TypeError, OverflowError):
+            pass
     page = _page_number(params.get("page", "0"), 0)
     size = 30
     first = maximum - page * size
@@ -2827,14 +2865,17 @@ def sport_numbers(params):
     last = max(minimum, first - size + 1)
     for number in range(first, last - 1, -1):
         query = "%s %s" % (prefix, number)
-        add_folder(query, action="search", q=query, section="movies", sport_kind=kind, sport_number=str(number))
+        add_folder(query, action="search", q=query, section="movies", files="1", sport_kind=kind, sport_number=str(number))
     if page > 0:
         add_folder("« Předchozí strana", action="sport_numbers", kind=kind, anchor=str(maximum), page=str(page - 1))
     if last > minimum:
         add_folder("Dalších 30 turnajů", action="sport_numbers", kind=kind, anchor=str(maximum), page=str(page + 1))
     if page == 0 and maximum < 9999:
-        add_folder("Vyšší čísla %d–%d · hledat podle čísla" % (maximum+1,min(9999,maximum+size)),
+        add_folder("Vyšší čísla %d–%d · ruční výběr (neověřeno)" % (maximum+1,min(9999,maximum+size)),
                    action="sport_numbers", kind=kind, anchor=str(min(9999,maximum+size)), page="0")
+    if kind == "oktagon" and page == 0:
+        add_info("Poslední ověřený turnaj: OKTAGON 100 (29.12.2026)",
+                 "Ověřeno na oktagonmma.com/cs/events/. Seznam čísel je orientační; neověřuje dostupnost videa. Pro jiné číslo použij další položku.")
     add_folder("Vyhledat jiný název nebo číslo", action="sport_prompt", kind=kind)
     add_folder("⌂ Návrat do menu", action="home")
 

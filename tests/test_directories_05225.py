@@ -95,6 +95,13 @@ def open_url(root, profile, url, mode):
                      "Narodni divadlo - Sluha dvou panu.mkv", "Sluha.dvou.pánů.avi"]
             return [dict(name=n, size="522 MB", source="HellSpy", ident=str(i), url="hellspy://%d/abc" % i)
                     for i,n in enumerate(names, 11)]
+        if mode in ("sport_fixture", "sport_zero", "sport_hidden"):
+            rows = [dict(name="UFC 78 test-only.mkv", source="HellSpy", ident="2", url="hellspy://2/fixture")]
+            if mode != "sport_zero":
+                rows.append(dict(name="OKTAGON 78 test-only protected.mp4", source="HellSpy", ident="3", url="hellspy://3/fixture", protected=True))
+            if mode == "sport_fixture":
+                rows.append(dict(name="OKTAGON 78 test-only 1080p.mp4", source="HellSpy", ident="4", url="hellspy://4/fixture"))
+            return rows
         if mode == "fixture_movie":
             return [dict(name="Fixture.Movie.2026.CZ.mkv",source="HellSpy",ident="11",url="hellspy://11/abc")]
         if mode == "fixture_tech":
@@ -207,6 +214,37 @@ class Directories(unittest.TestCase):
         self.assertEqual(labels.count("Narodni divadlo"), 1, labels)
         self.assertIn("Sluha.dvou.pánů", labels)
         self.assertLess(labels.index("Narodni divadlo"), labels.index("Sluha.dvou.pánů"))
+
+    def test_sport_verified_calendar_and_direct_route(self):
+        home = self.visit()
+        menu = self.visit(self.link(home, action="sport"))
+        listing = self.visit(self.link(menu, action="sport_numbers", kind="oktagon"))
+        items = [route(u) for u, _, _ in listing["rows"] if route(u).get("sport_number")]
+        self.assertEqual([x["sport_number"] for x in items], [str(n) for n in range(100,70,-1)])
+        self.assertTrue(all(x["files"] == "1" for x in items))
+        self.assertFalse(listing["calls"])
+        output = self.visit(self.link(listing, action="search", sport_number="78"), mode="sport_fixture")
+        self.assertEqual(output["calls"].count("hell"), 1)
+        self.assertTrue(any("vráceno 3 / shoda 1 / zobrazeno 1" in label for _,label,_ in output["rows"]), output)
+        self.assertTrue(any(route(url).get("action") == "play" for url,_,folder in output["rows"] if not folder),output)
+        self.assertFalse(any("Dostupné soubory (" in label for _,label,_ in output["rows"]))
+        summary = " ".join(p for p in output["plots"] if "Heslem chráněné:" in p)
+        self.assertIn("Heslem chráněné: 1", summary)
+        self.assertIn("neshoda názvu/čísla: 1", summary)
+        self.assertNotIn("fixture", summary)
+
+    def test_sport_user_filter_is_distinct_from_no_source(self):
+        output = self.visit(action="search", q="OKTAGON 78", section="movies", sport_kind="oktagon", sport_number="78", fq="4K", _viewer="main", mode="sport_fixture")
+        self.assertTrue(any("vráceno 3 / shoda 1 / zobrazeno 0" in label for _,label,_ in output["rows"]),output)
+        self.assertTrue(any("uživatelský filtr: 1" in plot for plot in output["plots"]),output)
+
+    def test_sport_zero_is_not_inventory_statement(self):
+        for mode, counts in (("sport_zero", "vráceno 1 / shoda 0 / zobrazeno 0"),
+                             ("sport_hidden", "vráceno 2 / shoda 0 / zobrazeno 0")):
+            output = self.visit(action="search", q="OKTAGON 78", section="movies", sport_kind="oktagon", sport_number="78", _viewer="main", mode=mode)
+            self.assertTrue(any(counts in label for _,label,_ in output["rows"]),output)
+            self.assertTrue(any("omezenou odpověď" in plot for plot in output["plots"]),output)
+            self.assertFalse(any(route(url).get("action") == "play" for url,_,_ in output["rows"]))
 
     def test_home_az(self):
         home = self.visit()

@@ -901,7 +901,7 @@ def _episode_name_filter(shows, title):
 
 
 def search_all(term, settings, pages=1, strict_titles=None, strict_year="", series_titles=None, alias_loader=None,
-               episode_title="", include_uncertain=False, absolute_episode=0, region=""):
+               episode_title="", include_uncertain=False, absolute_episode=0, region="", diagnostics=None):
     """Return (results, errors, note). note is a short Czech message about year filtering or ''.
     pages > 1 lets WebShare return more than one page (used for counting a whole season).
     strict_titles enables exact catalog-title matching for TMDb-selected movies; ordinary
@@ -1016,9 +1016,12 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
     # Deduplicate before expensive filename parsing; selection uses only raw fields.
     results = _unique_results(results)
     protected = sum(bool(r.get("protected")) for r in results)
+    if isinstance(diagnostics, dict):
+        # Aggregate only; never expose protected titles, identifiers or links.
+        diagnostics.update(returned=len(results), protected=protected)
     if protected:
         results = [r for r in results if not r.get("protected")]
-        note = "Webshare vyžaduje heslo u %d souborů. HK je přeskočilo." % protected
+        note = "Zdroj vyžaduje heslo u %d souborů. HK je přeskočilo." % protected
     for item in results:
         item["tags"] = language_tags(item["name"])
         item["quality"] = quality_of(item)
