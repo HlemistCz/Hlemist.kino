@@ -35,6 +35,20 @@
 | 14 | P2 | Volný čas – zájmy a chovatelství | Nový schválený bod do budoucna; tematické video katalogy, primárně CZ/SK. Rozsah, zdroje, proveditelnost a akceptace níže. |
 | 15 | P2 | Dokumenty | Tematický katalog dokumentárních pořadů, prioritně CZ/SK; ověřit dostupnost a kvalitu metadat. |
 
+### Rozšíření hlavního menu HK
+
+Schválené pořadí hlavních obsahových položek (30. 12. 2026):
+1. Filmy
+2. Seriály
+3. Dokumenty
+4. MTV
+5. Party
+6. Chill
+7. Vaření
+8. DIY – Udělej si sám
+
+Nejdříve stabilizace HK, potom postupné rozšiřování o nové sekce. Jde o vývojové zadání, nikoli seznam již implementovaných funkcí. Ostatní existující položky menu ani dříve schválené plány (Škola, Relax, Volný čas a další) se tím neruší; jejich přesné umístění doladit samostatně. MTV je pracovní označení.
+
 ### Hudební sekce – MTV, PARTY a CHILL
 
 Schváleno Markem 30. 12. 2026; číslo vydání zatím neurčeno. Návrh členění:
