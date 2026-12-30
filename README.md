@@ -4,11 +4,11 @@
 
 # Hlemist.kino pro Kodi
 
-**[Stáhnout 0.6.2.6 – komunitní vydání](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.2.6.zip)** · **[Předchozí stabilní verze 0.6.1.16](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.1.16.zip)** · [Návrat na 0.5.2.27](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.27.zip)
+**[Stáhnout 0.6.2.7 – komunitní vydání](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.2.7.zip)** · [Předchozí komunitní verze 0.6.2.6](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.2.6.zip) · **[Předchozí stabilní verze 0.6.1.16](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.1.16.zip)** · [Návrat na 0.5.2.27](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.27.zip)
 
 Pro běžné používání doporučujeme instalaci přes repozitář. Kodi pak může doplněk automaticky aktualizovat.
 
-[Změny a omezení 0.6.2.6](docs-dev/RELEASE-0626.md)
+[Změny a omezení 0.6.2.7](docs-dev/RELEASE-0627.md)
 
 ## Instalace přímo v Kodi
 
@@ -31,7 +31,7 @@ Novinky od 0.5.2.27:
 
 **[Kompletní uživatelský návod 0.6.1](docs-dev/NAVOD-061.md)** · **[Všechny změny od .27](CHANGELOG.md)** · [Testovací protokol](docs-dev/TEST-061.md) · [Plán vývoje](ROADMAP.md).
 
-718/718 lokálních automatických testů a [GitHub Actions Python 3.8, 3.11 a 3.12](https://github.com/HlemistCz/Hlemist.kino/actions/runs/52574822630) úspěšně. ZIP a SHA-256 ověřeny i po zveřejnění. Vydání je stejné bitově ověřené sestavení jako původní komunitní beta .16 (vnitřní nápověda proto může mít označení komunitní test). Před aktualizací si zazálohujte profily a videa. Celý online katalog v A–Z a praktické ověření všech funkcí zatím nejsou hotové. **Tento repozitář nyní nabízí komunitní vydání 0.6.2.6; při zapnutých automatických aktualizacích se doplněk aktualizuje.**
+718/718 lokálních automatických testů a [GitHub Actions Python 3.8, 3.11 a 3.12](https://github.com/HlemistCz/Hlemist.kino/actions/runs/52574822630) úspěšně. ZIP a SHA-256 ověřeny i po zveřejnění. Vydání je stejné bitově ověřené sestavení jako původní komunitní beta .16 (vnitřní nápověda proto může mít označení komunitní test). Před aktualizací si zazálohujte profily a videa. Celý online katalog v A–Z a praktické ověření všech funkcí zatím nejsou hotové. **Tento repozitář nyní nabízí komunitní vydání 0.6.2.7; při zapnutých automatických aktualizacích se doplněk aktualizuje.**
 
 ## Potřebujete pomoc?
 
@@ -39,7 +39,7 @@ Chyby hlaste na **Discordu Hlemist.kino** přes [hlemist.cz](https://hlemist.cz)
 
 [Přehrávání](./docs-dev/NAVOD-prehravani-049.md) · [Offline knihovna](./docs-dev/NAVOD-offline-052.md) · [Přehled změn](./CHANGELOG.md) · [Podpořit vývoj na Ko-fi](https://ko-fi.com/hlemist)
 
-Platnost verze 0.6.2.6 se počítá 60 dní od vydání (do 28. 2. 2027); upozornění je informativní. Přeinstalace stejné verze ji neprodlouží.
+Platnost verze 0.6.2.7 se počítá 60 dní od vydání (do 28. 2. 2027); upozornění je informativní. Přeinstalace stejné verze ji neprodlouží.
 
 Doplněk nehostuje ani neposkytuje videosoubory. Používejte pouze obsah, ke kterému máte příslušná práva. Externí služby mají vlastní podmínky používání.
 

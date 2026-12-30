@@ -1,0 +1,4 @@
+Hlemist.kino – HlemistCz
+Own source code: GPL-2.0-or-later; see LICENSE.txt.
+The name, logo, branding and materials belonging to third parties are not relicensed by this notice. Existing third-party licenses and previously granted rights remain intact.
+Project and corresponding source: https://github.com/HlemistCz/Hlemist.kino

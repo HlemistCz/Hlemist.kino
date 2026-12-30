@@ -1,6 +1,6 @@
-HLEMIST.KINO 0.6.2.6 (komunitní vydání) – UŽIVATELSKÝ NÁVOD
+HLEMIST.KINO 0.6.2.7 (komunitní vydání) – UŽIVATELSKÝ NÁVOD
 
-Rádio CZ/SK je odstraněno z HK včetně jeho instalační závislosti. Samostatně již nainstalovaný doplněk Radio a jeho data se nemění. Relax – krb (28:09) zůstává samostatný; ostatní scény využívají YouTube. V Relaxu najdeš Návod – instalace YouTube a Nastavení YouTube. HK nabídne instalaci YouTube při prvním otevření scény. Osobní API údaje a případné přihlášení spravuje uživatel. U bouřky pozor na záblesky.
+Rádio CZ/SK zůstává odstraněno. Relax nabízí samostatný krb (28:09), online a offline smyčky a stažené scény. Ostatní témata jsou dostupná pouze jako vyhledávací dotazy přes zapnuté zdroje, bez vestavěných externích přehrávačů. Samostatně nainstalované doplňky a uživatelská data se nemění.
 
 PŘECHOD Z VEŘEJNÉ 0.5.2.27 – PŘEHLED
 0.6.0 zavedla interní SQLite pro odvozenou mezipaměť jazykových Novinek a pilotní data, oddělené podle účtu/profilu, bezpečnou migraci, obnovu po vadných datech, zámky a zachování stáří jednotlivých zdrojů. Nemění se databáze Kodi; část osobních dat zůstává uložena bezpečně v JSON. 0.6.0.1 opravila zpracování chybných znaků a poškozeného stavu skenování. Veřejná Beta 2 byla určena k praktickému ověření.
@@ -138,6 +138,8 @@ Přenos běží na pozadí při spuštěném Kodi. Během přehrávání se odlo
 Dokončená videa přehrajete bez internetu v nabídce Stažené filmy nebo Stažené seriály. USB musí zůstat připojené. Dětský profil nemá přístup. Záloha profilů zahrnuje offline index, metadata a frontu bez zdrojových odkazů, nikoli samotná videa. Videa zálohujte zvlášť.
 
 Relax → scéna → Hledat video prohledá zapnuté zdroje podle vybraného dotazu. Časovač a Stažená videa v Relaxu platí jen pro vestavěné scény.
+
+Ve Filmech a Seriálech najdete Podle sledování a Tematické seznamy. V katalogu u titulu s ID TMDb podržte OK a vyberte Prozkoumat titul. Vyberte herce pro jeho filmografii v aktuální sekci. Kolekce jsou pouze u filmů. Vyžaduje dostupné TMDb.
 
 --- HISTORIE VÝVOJE – starší verze ---
 

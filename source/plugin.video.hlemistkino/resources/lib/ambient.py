@@ -8,14 +8,14 @@ SCENES = {
              "Valley Forge Yule Log · NPS / Gregory Purifoy · 28:09"),
 }
 
-# Durations advertised by the publishers, in seconds.
-EXTERNAL = {
-    "river": ("Řeka", "0tw0JWDlMU8", 3600),
-    "reef": ("Akvárium", "iZa6hvrfwnI", 43200),
-    "sea": ("Moře při východu slunce", "JSy91xTvhw4", 3600),
-    "storm": ("Bouřka · pozor na záblesky", "BBqwYN8SISM", 3600),
-    "rain": ("Déšť na okně", "zAN82-R5U_4", 3600),
-    "forest": ("Prales na Borneu", "W3nrqOPc5BE", 3600),
+# Existing searches only; no external video identifiers or player integration.
+SEARCH_ONLY = {
+    "river": "Řeka",
+    "reef": "Akvárium",
+    "sea": "Moře při východu slunce",
+    "storm": "Bouřka",
+    "rain": "Déšť na okně",
+    "forest": "Prales",
 }
 
 QUERIES = {
@@ -45,64 +45,7 @@ def saved_scene(root, viewer, key):
     except (OSError, ValueError, OfflineError):
         return None
 
-YOUTUBE_ID = "plugin.video.youtube"
 TIMES = ("15","30","60","0")
-
-YOUTUBE_HELP = """1. Instalace
-V Relaxu otevři libovolnou scénu označenou YouTube, potvrď instalaci a případné závislosti Kodi. Případně: Kodi > Doplňky > Instalovat z repozitáře > Kodi Add-on repository > Video doplňky > YouTube > Instalovat.
-Po dokončení otevři YouTube jednou přímo v Kodi; potom se vrať do Relaxu.
-
-2. Pokud YouTube žádá osobní API údaje
-Na telefonu nebo PC otevři https://console.cloud.google.com/
-Vytvoř projekt a povol YouTube Data API v3. V sekci Přihlašovací údaje vytvoř API klíč (omez jej na YouTube Data API v3).
-V Google Auth Platform nastav souhlas OAuth pro vlastní aplikaci, typ publika External, a přidej svůj Google účet mezi testovací uživatele.
-Vytvoř OAuth klienta typu TV and Limited Input devices (TV a zařízení s omezeným vstupem).
-Ulož si API Key, Client ID a Client Secret.
-
-3. Nastavení v Kodi
-Relax > Nastavení YouTube > API: vlož vlastní API Key, API Id (Client ID) a API Secret (Client Secret).
-Pokud doplněk vyžaduje přihlášení, otevři YouTube a postupuj podle zobrazených pokynů Google. Nikomu neposílej své přihlašovací údaje ani kódy.
-Pokud je zapnutý režim testování Google, může být nutné přihlášení opakovat.
-
-4. Zpět do HK
-Otevři Relax, vyber scénu a Přehrát přes YouTube. Krb funguje nezávisle na YouTube.
-Podrobný aktuální návod autora doplňku:
-https://github.com/anxdpanic/plugin.video.youtube/issues/1095
-"""
-
-
-def youtube_ready(xbmc, xbmcgui):
-    """Offer native Kodi installation/enablement only when a YouTube scene is opened."""
-    enabled = "System.AddonIsEnabled(%s)" % YOUTUBE_ID
-    if xbmc.getCondVisibility(enabled):
-        return True
-
-    installed = xbmc.getCondVisibility("System.HasAddon(%s)" % YOUTUBE_ID)
-    dialog = xbmcgui.Dialog()
-    if installed:
-        message = "YouTube je nainstalovaný, ale vypnutý. Chceš ho zapnout?"
-        command = "EnableAddon(%s)" % YOUTUBE_ID
-    else:
-        message = ("Pro tuto scénu je potřeba doplněk YouTube. "
-                   "Chceš spustit jeho instalaci přes repozitáře Kodi?")
-        command = "InstallAddon(%s)" % YOUTUBE_ID
-
-    if not dialog.yesno("Relax – YouTube", message):
-        return False
-
-    try:
-        # Kodi manages the download, dependencies and any native confirmation.
-        # The command can return before the operation finishes.
-        xbmc.executebuiltin(command)
-    except RuntimeError:
-        dialog.notification("Relax – YouTube", "Akci se nepodařilo spustit. Zkus to znovu.")
-        return False
-
-    if xbmc.getCondVisibility(enabled):
-        return True
-
-    dialog.notification("Relax – YouTube", "Po dokončení v Kodi obnov nabídku scény.")
-    return False
 
 
 def dispatch(params, handle, url, folder, viewer, root=None):
@@ -123,16 +66,10 @@ def dispatch(params, handle, url, folder, viewer, root=None):
         return None
     elif action == "relax":
         view = params.get("view")
-        if view == "youtube_help":
-            xbmcgui.Dialog().textviewer("Relax – instalace a nastavení YouTube", YOUTUBE_HELP)
-            return None
-        elif view == "youtube_settings":
-            if xbmc.getCondVisibility("System.AddonIsEnabled(%s)" % YOUTUBE_ID):
-                xbmc.executebuiltin("Addon.OpenSettings(%s)" % YOUTUBE_ID)
-            else:
-                xbmcgui.Dialog().textviewer("Relax – instalace a nastavení YouTube", YOUTUBE_HELP)
-            return None
-        elif view == "saved":
+        # Old links to removed settings/help must be inert.
+        if view not in (None, "saved", "sources", "disk", "categories"):
+            return False
+        if view == "saved":
             found = False
             for code, (name, _, _) in SCENES.items():
                 if root and saved_scene(root,viewer,code):
@@ -140,32 +77,17 @@ def dispatch(params, handle, url, folder, viewer, root=None):
                     found = True
             if not found:
                 xbmcgui.Dialog().notification("Relax","Žádná stažená scéna")
-        elif key in QUERIES and view == "sources":
+        elif key in QUERIES and (view == "sources" or (key in SEARCH_ONLY and not view)):
             for query in QUERIES[key]:
                 folder(query,action="search",section="movies",files="1",q=query,strict="0")
-        elif key is None:
+        elif key is None and view == "categories":
+            for code, name in SEARCH_ONLY.items():
+                folder(name,action="relax",scene=code,view="sources")
+        elif key is None and view is None:
             for code, (name, _, credit) in SCENES.items():
                 folder(name+" · "+credit.split(" · ")[-1],action="relax",scene=code)
-            for code, (name, _, seconds) in EXTERNAL.items():
-                if seconds > 900:
-                    folder(f"{name} · {seconds // 60} min · YouTube",action="relax",scene=code)
             folder("Stažená videa",action="relax",view="saved")
-            item("Návod – instalace YouTube", "relax", view="youtube_help")
-            item("Nastavení YouTube", "relax", view="youtube_settings")
-        elif key in EXTERNAL and not view:
-            name, video_id, seconds = EXTERNAL[key]
-            if seconds <= 900:
-                return False
-            if youtube_ready(xbmc, xbmcgui):
-                li = xbmcgui.ListItem(label=f"Přehrát přes YouTube · {seconds // 60} min")
-                li.setProperty("IsPlayable", "true")
-                menu_art.apply(li,name,dict(action="relax"))
-                xbmcplugin.addDirectoryItem(handle,"plugin://%s/play/?video_id=%s" % (YOUTUBE_ID,video_id),li,False)
-                item("Nastavení YouTube", "relax", scene=key, view="youtube_settings")
-            else:
-                folder("Obnovit po instalaci / zkusit znovu",action="relax",scene=key)
-            item("Návod – instalace YouTube", "relax", view="youtube_help")
-            folder("Hledat video · Webshare / FastShare / HellSpy · délka neověřena",action="relax",scene=key,view="sources")
+            folder("Hledat další relaxační videa",action="relax",view="categories")
         elif key in SCENES:
             local = saved_scene(root,viewer,key) if root else None
             if local:

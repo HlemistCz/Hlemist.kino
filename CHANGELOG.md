@@ -2,6 +2,13 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.6.2.7 – komunitní vydání
+
+- Relax bez YouTube: odstraněny odkazy, průvodce instalací, nastavení i automatická nabídka instalace. Krb, časovač a offline zůstávají. Šest témat je pouze pod vyhledáváním zapnutých zdrojů.
+- Sjednocená nápověda; licence a oznámení dle již schválené politiky vlastního kódu. Bez změny uživatelských dat nebo platnosti verze.
+- 19/19 nových testů, širší srovnání: 708/718 oproti 706/718 u 0.6.2.6, bez nových neúspěchů. Nejde o potvrzení reálné funkčnosti na zařízení.
+- [Podrobnosti](docs-dev/RELEASE-0627.md).
+
 ## 0.6.2.6 – komunitní vydání
 
 - Rádio odstraněno, včetně závislosti.

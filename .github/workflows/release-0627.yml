@@ -1,0 +1,72 @@
+name: Verify and release HK 0.6.2.7
+on:
+  push:
+    branches: ['release/hk-0.6.2.7', main]
+    paths:
+      - 'source/plugin.video.hlemistkino/**'
+      - 'tools/build_0627_release.py'
+      - 'docs/plugin.video.hlemistkino-0.6.2.7.zip'
+      - '.github/workflows/release-0627.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    if: github.ref == 'refs/heads/release/hk-0.6.2.7' && github.event.head_commit.message != 'HK 0.6.2.7 - verified community catalog'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /source/plugin.video.hlemistkino/
+            /tests/test_release_0627.py
+            /tests/test_docs_06116.py
+            /tools/
+            /docs/addons.xml
+            /docs/addons.xml.md5
+            /docs/checksum.txt
+            /docs/index.html
+            /docs/plugin.video.hlemistkino-0.6.2.7.zip
+            /docs/plugin.video.hlemistkino/plugin.video.hlemistkino-0.6.2.7.zip
+            /docs/SHA256-0.6.2.7.txt
+            /packages/plugin.video.hlemistkino-0.6.2.7.zip
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B tools/build_0627_release.py
+      - name: Commit verified catalog to release branch only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/addons.xml docs/addons.xml.md5 docs/checksum.txt docs/index.html docs/SHA256-0.6.2.7.txt docs/plugin.video.hlemistkino-0.6.2.7.zip docs/plugin.video.hlemistkino/plugin.video.hlemistkino-0.6.2.7.zip packages/plugin.video.hlemistkino-0.6.2.7.zip
+          git commit -m 'HK 0.6.2.7 - verified community catalog'
+          git push origin HEAD:refs/heads/release/hk-0.6.2.7
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == 'HK 0.6.2.7 - verified community catalog'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /source/plugin.video.hlemistkino/
+            /tests/test_release_0627.py
+            /tests/test_docs_06116.py
+            /tools/
+            /docs/addons.xml
+            /docs/addons.xml.md5
+            /docs/checksum.txt
+            /docs/plugin.video.hlemistkino-0.6.2.7.zip
+            /docs/plugin.video.hlemistkino/plugin.video.hlemistkino-0.6.2.7.zip
+            /docs/SHA256-0.6.2.7.txt
+            /packages/plugin.video.hlemistkino-0.6.2.7.zip
+            /docs-dev/RELEASE-0627.md
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B tools/build_0627_release.py --verify
+      - name: Publish community release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v0.6.2.7 --target "$GITHUB_SHA" --title 'Hlemist.kino 0.6.2.7' --notes-file docs-dev/RELEASE-0627.md --latest=false docs/plugin.video.hlemistkino-0.6.2.7.zip docs/SHA256-0.6.2.7.txt
