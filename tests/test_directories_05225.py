@@ -305,6 +305,8 @@ class Directories(unittest.TestCase):
             self.link(empty,action="local_catalog")
             missing = self.visit(url,"chart")
             self.assertNotIn("TitulCZ",str(missing["rows"]))
+            retry = self.link(missing,action="featured",sort_csfd="1",retry_csfd="1",page="2")
+            self.assertIn("TitulCZ",str(self.visit(retry,"chart_partial")["rows"]))
             fallback = self.link(missing, action="featured",sort_csfd="0",page="2")
             result = self.visit(fallback,"chart")
             self.assertNotIn("ratings",result["calls"])
@@ -327,6 +329,16 @@ class Directories(unittest.TestCase):
         result = self.visit(direct, "401")
         self.assertIn("hell", result["calls"])
         self.link(result, action="play")
+
+    def test_upgrade_0627(self):
+        with zipfile.ZipFile(OLD.with_name(ROOT.name + "-0.6.2.7.zip")) as z:
+            z.extractall(self.profile.parent)
+        old = self.profile.parent / ROOT.name
+        saved = self.link(self.visit(root=old, action="genres", section="movies"), genre="Drama")
+        output = self.visit(saved)
+        self.assertIn("DramaOne", str(output["rows"]))
+        state = json.loads((self.profile / "lifecycle.json").read_text())
+        self.assertEqual((state["previous"], state["version"]), ("0.6.2.7", "0.6.2.8"))
 
     def test_upgrade(self):
         with zipfile.ZipFile(OLD) as z:

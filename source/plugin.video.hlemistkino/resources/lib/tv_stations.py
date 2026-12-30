@@ -26,8 +26,18 @@ def _warn(message):
         pass
 
 
+def attributes(tag):
+    return {key.lower():html.unescape(value) for key, _, value in
+            re.findall(r"""([\w-]+)\s*=\s*(["'])(.*?)\2""", tag, re.S)}
+
+
 def parse(page, day):
-    selected = re.search(r'<li class="act[^"]*">\s*<a href="[^"]*\?dt=(\d+\.\d+\.\d+)"', page)
+    selected = None
+    for attrs, link in re.findall(r'<li\b([^>]*)>\s*<a\b([^>]*)>', page, re.I):
+        if {"act", "active"}.intersection(attributes(attrs).get("class","").split()):
+            selected = re.search(r'[?&]dt=(\d+\.\d+\.\d+)(?:&|$)', attributes(link).get("href",""))
+            if selected:
+                break
     # Kodi's embedded Python can fail in datetime.strptime after an interpreter
     # restart (https://kodi.wiki/view/Python_Problems). Parse numeric components
     # directly, preserving calendar validation and the requested-date check.
@@ -36,21 +46,29 @@ def parse(page, day):
     day_num, month_num, year_num = map(int, selected.group(1).split("."))
     if dt.date(year_num, month_num, day_num) != day:
         raise ValueError("Unexpected schedule date")
-    names = {code:html.unescape(label) for label,code in re.findall(
-        r'<img class="tvlogo"[^>]*?title="([^"]+)"[^>]*?data-channel="(\d+)"', page)}
+    names = {}
+    for tag in re.findall(r"<img\b([^>]*)>", page, re.I):
+        attrs = attributes(tag)
+        code = attrs.get("data-channel", "")
+        if code.isdigit() and "tvlogo" in attrs.get("class","").split() and attrs.get("title","").strip():
+            names[code] = attrs["title"].strip()
     stations = {key:[name, []] for key,name in names.items()}
     seen = set()
-    for attrs, body in re.findall(r'<a ([^>]*data-show="[^>]+)>(.*?)</a>', page, re.S):
-        data = dict(re.findall(r'data-([\w-]+)="(\d+)"', attrs))
+    for attrs, body in re.findall(r'<a\b([^>]*\bdata-show\s*=[^>]*)>(.*?)</a>', page, re.S | re.I):
+        data = {k[5:]:v for k,v in attributes(attrs).items() if k.startswith("data-") and v.isdigit()}
+        if not data.get("show"):
+            continue
         channel = data.get("channel")
         key = (channel, data.get("show"))
         start = int(data.get("start", "1440"))
         title = re.search(r"<h3[^>]*>(.*?)</h3>", body, re.S)
         if channel not in stations or not title or start >= 1440 or key in seen:
             continue
-        seen.add(key)
         name = html.unescape(re.sub("<[^>]+>", "", title[1])).strip()
-        movie = bool(re.search(r'class="[^"]*\bx-flm\b',body))
+        if not name:
+            continue
+        seen.add(key)
+        movie = bool(re.search(r"""class\s*=\s*["'][^"']*\bx-flm\b""",body))
         row = [start, int(data.get("length","0")), name, movie]
         description = re.search(r"<p>(.*?)</p>", body, re.S)
         year = re.search(r"\((18\d{2}|19\d{2}|20\d{2})\)", description[1][:120]) if description else None
@@ -203,14 +221,17 @@ def films(params, root, day, folder, info):
     if group and station:
         try:
             stations = schedule(root, group, day)
+            if not valid_schedule(stations):
+                raise ValueError("Invalid station schedule")
             name, rows = stations[station]
             saved_notice(stations, info)
         except (KeyError, OSError, ValueError) as exc:
             info("Program stanice není dostupný", str(exc) if isinstance(exc, ScheduleUnavailable) else "Vrať se na seznam stanic a zkus to znovu.")
+            folder("Vybrat jinou stanici", action="tvguide", channel="films", day=day.isoformat(), group=group, view="groups")
             return
         found = False
         for start, length, title, movie, *years in sorted(rows):
-            if movie and 0 <= start <= 23 * 60:
+            if movie and 0 <= start <= 1380:
                 found = True
                 clock = "%02d:%02d" % divmod(start,60)
                 year = years[0] if years else ""
@@ -219,6 +240,7 @@ def films(params, root, day, folder, info):
                        q=title, from_tv="1", tv_year=year)
         if not found:
             info("Žádné označené filmy", name + " · " + day.strftime("%d.%m.%Y"))
+            folder("Celý program skupiny", action="tvguide", channel=group, day=day.isoformat())
         return
     # Show the calendar and access to public stations before any HTTP request.
     # Android Kodi may not permit a fresh thread pool; the default route does

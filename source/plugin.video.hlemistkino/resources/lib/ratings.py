@@ -167,7 +167,9 @@ def csfd_info(item, section=None):
         m = re.search(r'"ratingValue"\s*:\s*"?(\d+(?:[.,]\d+)?)"?', detail)
         if m:
             v = float(m.group(1).replace(",", "."))
-            percent = int(round(v * 10)) if v <= 10 else int(round(v))
+            scale = re.search(r'"bestRating"\s*:\s*"?(100|10|5)(?:\.0+)?(?![\d.])', detail)
+            maximum = int(scale[1]) if scale else (10 if v <= 10 else 100)
+            percent = int(round(100 * v / maximum))
     if percent is None or not 0 <= percent <= 100:
         raise CsfdError("na stránce filmu se nepodařilo najít hodnocení")
     votes = None
@@ -205,6 +207,8 @@ def enrich(items, section, tmdb_key, omdb_key, want_csfd, cache_path):
         item["_key"] = key
         c = cache.get(key)
         fresh = c and now - c.get("t", 0) < (TTL_FOUND if (c.get("imdb") or c.get("csfd")) else TTL_MISSING)
+        if item.pop("_retry_missing_csfd", False) and want_csfd and c and c.get("csfd") is None:
+            fresh = False
         if fresh and (not want_csfd or c.get("csfd") is not None or now - c.get("t", 0) < TTL_MISSING) and c.get("v") == 5 and (c.get("csfd_done") or not want_csfd) and (c.get("omdb") or not omdb_key):
             for f in FIELDS:
                 item[f] = c.get(f)

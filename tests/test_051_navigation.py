@@ -5,6 +5,9 @@ import sys
 import unittest
 
 root = pathlib.Path(sys.argv.pop(1)) if len(sys.argv) > 1 else pathlib.Path("source/plugin.video.hlemistkino")
+sys.path.insert(0,str(root))
+from resources.lib import event_calendar
+from unittest.mock import patch
 parsed = ast.parse((root / "default.py").read_text(encoding="utf-8"))
 names = {"_page_number", "add_pagination_navigation", "sport_numbers"}
 tree = ast.Module(body=[node for node in parsed.body if isinstance(node, ast.FunctionDef) and node.name in names], type_ignores=[])
@@ -15,6 +18,10 @@ exec(compile(tree, "navigation", "exec"), ns)
 
 class NavigationTests(unittest.TestCase):
     def setUp(self):
+        ns["_profile_root"] = lambda: "."
+        fake = patch.object(event_calendar,"latest",return_value=100)
+        self.addCleanup(fake.stop)
+        fake.start()
         folders.clear()
         info.clear()
 

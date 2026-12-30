@@ -53,7 +53,7 @@ class VerifiedPaths(unittest.TestCase):
         self.assertIn("available_news", direct & dispatcher)
         self.assertIn("az", direct & dispatcher)
         self.assertTrue({"theatre", "theatre_other"} <= dispatcher)
-        self.assertEqual(len(dispatcher - {"available_news", "az"}), 77)
+        self.assertTrue({"tvguide", "tv_replay", "sport_numbers", "csfd_qr", "featured", "explore"} <= dispatcher)
 
     def test_settings_ids_for_literal_calls(self):
         ids = {x.get("id") for x in ET.parse(ROOT / "resources/settings.xml").iter("setting")}

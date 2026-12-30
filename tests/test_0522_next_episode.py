@@ -251,6 +251,7 @@ class MetadataTests(unittest.TestCase):
             "estimated_bitrate":lambda *a:"", "duration_seconds":lambda *a:0,
             "parental":types.SimpleNamespace(source_allowed=lambda url:False), "_offer_subtitles_for_film":lambda *a:False}
         with patch.dict(sys.modules,{"resources.lib.providers":provider}):
+            ns["menu_art"] = Mock()
             extract(DEFAULT,"show_search",ns)(dict(action="search",section="series",q="Fixture S01E02",show_tmdb_id="55",season="1",episode="2"))
         route=next(x for x in dirs if x.get("action")=="play")
         self.assertEqual(route["next_q"],meta["next_q"])

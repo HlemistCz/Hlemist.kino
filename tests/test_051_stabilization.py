@@ -215,6 +215,8 @@ class CatalogTests(unittest.TestCase):
             "HANDLE":1,"set_info":Mock(),"url_for":lambda **q:q,"add_info":Mock(),
             "add_pagination_navigation":Mock()}
         fn("_page_number",ns)
+        from resources.lib import explore
+        ns["explore"] = explore
         self.assertTrue(fn("show_catalog",ns)({"section":"series","featured":"monthly_series"}))
         ratings.enrich.assert_not_called()
         kodi_plugin.addDirectoryItem.assert_called_once()

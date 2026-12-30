@@ -2708,6 +2708,9 @@ def show_catalog(params):
                  "Řazení podle hodnocení TMDb na této stránce.")
     if not local_tmdb and section in ("movies", "series") and (ADDON.getSetting("show_ratings") != "false" or params.get("sort_csfd") == "1") and items and (not fast_chart or params.get("sort_csfd") == "1"):
         try:
+            if params.get("retry_csfd") == "1" and params.get("sort_csfd") == "1":
+                for row in items:
+                    row["_retry_missing_csfd"] = True
             items = ratings_mod.enrich(items, section, tmdb_key(), ADDON.getSetting("omdb_api_key"),
                                        (ADDON.getSetting("show_csfd") != "false" or params.get("sort_csfd") == "1"),
                                        _shared_path("ratings.json"))
@@ -2726,9 +2729,13 @@ def show_catalog(params):
         items = ratings_mod.csfd_ranked(candidates)
         if not items:
             if candidates:
-                add_info("ČSFD · bez ověřených známek", "Na této stránce se nepodařilo ověřit hodnocení.")
+                errors = [e for e in getattr(ratings_mod, "ERRORS", []) if e.startswith("ČSFD")]
+                reason = "Chyba při načítání ČSFD" if errors else "ČSFD · bez ověřených známek"
+                add_info(reason, "Na této stránce se nepodařilo ověřit hodnocení. Zkus načíst znovu nebo otevři výběr TMDb.")
                 add_folder("Zobrazit tituly podle TMDb", action="featured", mode=params["featured"],
                            section=section, page=page, sort_csfd="0")
+                add_folder("Zkusit ČSFD znovu", action="featured", mode=params["featured"],
+                           section=section, page=page, sort_csfd="1", retry_csfd="1")
             else:
                 add_info("TMDb nevrátilo žádné tituly", "Chybí podklady pro výběr ČSFD.")
                 add_folder("České a slovenské tituly", action="local_catalog", section=section)
@@ -2846,6 +2853,13 @@ def sport_numbers(params):
     # This is not a complete calendar. A later/historical explicit anchor may
     # be selected without a version update; never clamp it to the seed.
     prefix, maximum, minimum = ("UFC", 320, 1) if kind == "ufc" else ("OKTAGON", 100, 1)
+    if kind == "oktagon":
+        from resources.lib import event_calendar
+        try:
+            maximum = event_calendar.latest(_profile_root())
+        except OSError:
+            pass
+    calendar_max = maximum
     raw_anchor = params.get("anchor")
     if raw_anchor is not None:
         try:
@@ -2873,7 +2887,10 @@ def sport_numbers(params):
     if page == 0 and maximum < 9999:
         add_folder("Vyšší čísla %d–%d · ruční výběr (neověřeno)" % (maximum+1,min(9999,maximum+size)),
                    action="sport_numbers", kind=kind, anchor=str(min(9999,maximum+size)), page="0")
-    if kind == "oktagon" and page == 0:
+    if kind == "oktagon" and page == 0 and calendar_max > 100:
+        add_info("Podle termínu v kalendáři · OKTAGON %d" % calendar_max,
+                 "Plánovaný termín uplynul. Konání turnaje ani dostupnost záznamu nejsou potvrzeny.")
+    elif kind == "oktagon" and page == 0:
         add_info("Poslední ověřený turnaj: OKTAGON 100 (29.12.2026)",
                  "Ověřeno na oktagonmma.com/cs/events/. Seznam čísel je orientační; neověřuje dostupnost videa. Pro jiné číslo použij další položku.")
     add_folder("Vyhledat jiný název nebo číslo", action="sport_prompt", kind=kind)
@@ -3548,7 +3565,7 @@ def main():
     elif action == "featured":
         ok = show_catalog({"section": params.get("section", "movies"),
                            "featured": params.get("mode", ""),
-                           "sort_csfd": params.get("sort_csfd", ""),
+                           "sort_csfd": params.get("sort_csfd", ""), "retry_csfd": params.get("retry_csfd", ""),
                            "page": params.get("page", "1"), "era": params.get("era", "")}) is not False
     elif action == "sport_numbers":
         sport_numbers(params)

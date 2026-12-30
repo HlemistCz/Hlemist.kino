@@ -54,7 +54,7 @@ class Legacy(unittest.TestCase):
             self.assertFalse(f(name,"oktagon",80))
     def test_sport_browser_pages(self):
         rows=[]
-        f=function("sport_numbers",add_folder=lambda label,**q:rows.append(q),add_info=lambda *args:None)
+        f=function("sport_numbers",_profile_root=lambda: str(ROOT),add_folder=lambda label,**q:rows.append(q),add_info=lambda *args:None)
         f({"kind":"oktagon","page":"0"})
         self.assertEqual(rows[0]["sport_number"],"100")
         self.assertEqual(rows[29]["sport_number"],"71")
@@ -99,9 +99,9 @@ class Legacy(unittest.TestCase):
         entries=[{"type":"file","name":"plugin.video.hlemistkino-"+v+".zip"} for v in names]
         entries.append({"type":"file","name":"plugin.video.hlemistkino-9.9.9-test.zip"})
         self.assertEqual(updates.latest_version(entries),"0.4.9.10")
-    def test_180_day_nonblocking_lifetime(self):
-        self.assertEqual(version_lifetime.remaining_days(version_lifetime.RELEASE_DATE),180)
-        self.assertEqual(version_lifetime.remaining_days(version_lifetime.RELEASE_DATE+timedelta(days=181)),0)
+    def test_60_day_nonblocking_lifetime(self):
+        self.assertEqual(version_lifetime.remaining_days(version_lifetime.RELEASE_DATE),60)
+        self.assertEqual(version_lifetime.remaining_days(version_lifetime.RELEASE_DATE+timedelta(days=61)),0)
         self.assertFalse(version_lifetime.ENFORCE_EXPIRY)
     def test_maintenance_offline_fail_open(self):
         with patch.object(maintenance.urllib.request,"urlopen",side_effect=OSError("fixture")):

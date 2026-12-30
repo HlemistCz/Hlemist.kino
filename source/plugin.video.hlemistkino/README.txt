@@ -1,4 +1,5 @@
-HLEMIST.KINO 0.6.2.7 (komunitní vydání) – UŽIVATELSKÝ NÁVOD
+HLEMIST.KINO 0.6.2.8 (testovací verze) – UŽIVATELSKÝ NÁVOD
+Při zapnutých aktualizacích novinek na pozadí HK jednou denně kontroluje termíny na oktagonmma.com. Uplynulý termín nepotvrzuje konání ani dostupnost záznamu. Když výběr ČSFD nemá známky, lze načítání zopakovat nebo otevřít TMDb.
 
 Rádio CZ/SK zůstává odstraněno. Relax nabízí samostatný krb (28:09), online a offline smyčky a stažené scény. Ostatní témata jsou dostupná pouze jako vyhledávací dotazy přes zapnuté zdroje, bez vestavěných externích přehrávačů. Samostatně nainstalované doplňky a uživatelská data se nemění.
 
