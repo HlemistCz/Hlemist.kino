@@ -1,4 +1,6 @@
-HLEMIST.KINO 0.6.1.16 (komunitní test) – UŽIVATELSKÝ NÁVOD
+HLEMIST.KINO 0.6.2.6 (komunitní vydání) – UŽIVATELSKÝ NÁVOD
+
+Rádio CZ/SK je odstraněno z HK včetně jeho instalační závislosti. Samostatně již nainstalovaný doplněk Radio a jeho data se nemění. Relax – krb (28:09) zůstává samostatný; ostatní scény využívají YouTube. V Relaxu najdeš Návod – instalace YouTube a Nastavení YouTube. HK nabídne instalaci YouTube při prvním otevření scény. Osobní API údaje a případné přihlášení spravuje uživatel. U bouřky pozor na záblesky.
 
 PŘECHOD Z VEŘEJNÉ 0.5.2.27 – PŘEHLED
 0.6.0 zavedla interní SQLite pro odvozenou mezipaměť jazykových Novinek a pilotní data, oddělené podle účtu/profilu, bezpečnou migraci, obnovu po vadných datech, zámky a zachování stáří jednotlivých zdrojů. Nemění se databáze Kodi; část osobních dat zůstává uložena bezpečně v JSON. 0.6.0.1 opravila zpracování chybných znaků a poškozeného stavu skenování. Veřejná Beta 2 byla určena k praktickému ověření.
@@ -118,7 +120,7 @@ PIN nefunguje? Po uzamčení vyčkejte pět minut; PIN nelze obnovit v této bet
 Při hlášení chyby uveďte zařízení, verzi Kodi, verzi HK, popis postupu a anonymizovaný log. Nesdílejte PIN, hesla ani přehrávací odkazy.
 
 9. Aktualizace
-Po přechodu na novější verzi se při otevření Hlemist.kino jednou zobrazí potvrzení s QR kódem pro dobrovolnou podporu. Okno zavřete tlačítkem Pokračovat do kina nebo Zpět. Platnost 180 dní se počítá od vydání verze. Přeinstalace stejné verze ji neprodlouží.
+Po přechodu na novější verzi se při otevření Hlemist.kino jednou zobrazí potvrzení s QR kódem pro dobrovolnou podporu. Okno zavřete tlačítkem Pokračovat do kina nebo Zpět. Více informací na Discordu přes https://hlemist.cz. Platnost 60 dní se počítá od vydání verze. Po uplynutí je odpočet informativní, přehrávání se zatím automaticky neblokuje. Přeinstalace stejné verze ji neprodlouží.
 Nastavení a diagnostika → Zkontrolovat aktualizace. Kontrola porovnává veřejný katalog Kodi s jeho kontrolním součtem; samostatný testovací ZIP není automatická aktualizace. Sama nic neinstaluje.
 
 10. Soukromí
@@ -134,3 +136,7 @@ V běžném profilu otevřete Vybrat úložiště (interní / USB). Zvolte zapis
 Přidejte vlastní místní video nebo oprávněný přímý odkaz HTTP(S) se známou velikostí, bez parametrů, podpisu a přihlašovacích údajů. Playlisty a DRM nejsou podporovány. Potvrďte oprávnění a zadejte údaje filmu nebo epizody.
 Přenos běží na pozadí při spuštěném Kodi. Během přehrávání se odloží. Ve volbě Fronta stahování vyberte položku a podle stavu zvolte Pozastavit, Pokračovat, Opakovat nebo Zrušit přenos. Po restartu zkontrolujte frontu. Obnova od poslední pozice závisí na zdroji.
 Dokončená videa přehrajete bez internetu v nabídce Stažené filmy nebo Stažené seriály. USB musí zůstat připojené. Dětský profil nemá přístup. Záloha profilů zahrnuje offline index, metadata a frontu bez zdrojových odkazů, nikoli samotná videa. Videa zálohujte zvlášť.
+
+Relax → scéna → Hledat video prohledá zapnuté zdroje podle vybraného dotazu. Časovač a Stažená videa v Relaxu platí jen pro vestavěné scény.
+
+Ve Filmech a Seriálech najdete Podle sledování a Tematické seznamy. V katalogu u titulu s ID TMDb podržte OK a vyberte Prozkoumat titul. Vyberte herce pro jeho filmografii v aktuální sekci. Kolekce jsou pouze u filmů. Vyžaduje dostupné TMDb.

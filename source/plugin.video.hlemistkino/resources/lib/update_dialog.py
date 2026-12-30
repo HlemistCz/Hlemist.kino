@@ -7,6 +7,8 @@ from . import lifecycle
 from .version_lifetime import EXPIRY_DATE, VALID_DAYS, remaining_days
 
 SUPPORT_URL = "https://ko-fi.com/hlemist"
+COMMUNITY_URL = "https://hlemist.cz"
+COMMUNITY_TEXT = "Více informací na Discordu: hlemist.cz"
 
 
 def validity_text(today=None):
@@ -31,9 +33,10 @@ class UpdateDialog(xbmcgui.WindowDialog):
         line(263, 156, 480, 40, "Hlemist.kino   /   " + version, "font16", "FF54D4FF")
         line(158, 246, 594, 48, "Aktualizace proběhla úspěšně", "font16")
         line(158, 299, 600, 42, validity_text(), "font13", "FFBFE8F8")
-        line(158, 370, 594, 36, "Líbí se ti Hlemist.kino?", "font13", "FFFFC26B")
-        line(158, 409, 594, 36, "Přes QR kód můžeš podpořit vývoj na Ko-fi.")
-        line(158, 448, 594, 36, "Příspěvek je dobrovolný. Děkuju!", "font13", "FFCDDDE6")
+        line(158, 342, 610, 34, COMMUNITY_TEXT, "font13", "FF54D4FF")
+        line(158, 382, 594, 32, "Líbí se ti Hlemist.kino?", "font13", "FFFFC26B")
+        line(158, 417, 594, 32, "Přes QR kód můžeš podpořit vývoj na Ko-fi.")
+        line(158, 452, 594, 32, "Příspěvek je dobrovolný. Děkuju!", "font13", "FFCDDDE6")
         self.addControl(xbmcgui.ControlImage(786, 165, 330, 330, os.path.join(resources, "kofi.png")))
         line(786, 514, 330, 42, "ko-fi.com/hlemist", "font13", "FF54D4FF")
         self.done = xbmcgui.ControlButton(
@@ -75,5 +78,6 @@ def show_pending(profile, version, root):
         xbmc.log("Hlemist.kino: using text update notice", xbmc.LOGWARNING)
         xbmcgui.Dialog().ok("Hlemist.kino " + version,
                             "Aktualizace proběhla úspěšně.\n" + validity_text() +
+                            "\nVíce informací na Discordu: " + COMMUNITY_URL +
                             "\nVývoj můžeš dobrovolně podpořit na " + SUPPORT_URL)
     lifecycle.acknowledge_notice(profile, version)

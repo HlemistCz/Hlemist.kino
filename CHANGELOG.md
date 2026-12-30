@@ -2,6 +2,15 @@
 
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
+## 0.6.2.6 – komunitní vydání
+
+- Rádio odstraněno, včetně závislosti.
+- Relax: krb a šest YouTube scén; návod a instalace YouTube prostřednictvím Kodi podle potřeby.
+- Platnost verze 60 dní (do 28. 2. 2027); upozornění je informativní.
+- Okno po aktualizaci odkazuje na https://hlemist.cz (Discord a další informace).
+- Původní ZIP ověřen SHA-256; 34 lokálních testů (statická kontrola a simulace Kodi), z toho 33 přenositelných do repozitáře. Reálné přehrávání a aktualizace na TV, PC a telefonu zatím nepotvrzeny.
+- Předchozí balíčky ponechány pro návrat.
+
 ## 0.6.1.16 – 29. 12. 2026 (stabilní vydání)
 
 Sjednocený aktuální návod v doplňku (README.txt a resources/help_cs.txt), na GitHubu, přehled změn, roadmapa, testovací protokol a návrh pro Muse/Discord. Obsahuje změny od veřejné stabilní 0.5.2.27, včetně 0.6.0 a všech meziverzí 0.6.1. Žádné nové funkční zásahy do přehrávání; nový ZIP má vlastní číslo. 635 aktuálních + 83 historických testů lokálně, celkem 718 PASS. Povýšeno rozhodnutím Marka z ruční bety na stabilní aktualizaci. Použit stejný bitově ověřený ZIP bez přepakování pod existujícím číslem; původní označení komunitní test může v nápovědě zůstat. Návrat na .27 je zachován; praktická kontrola všech funkcí zatím není dokončena. CI 3.8/3.11/3.12 zelené, ZIP po zveřejnění ověřen.
