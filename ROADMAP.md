@@ -32,6 +32,9 @@
 | 12 | P2 | Škola | Výuková videa na YouTube, rozdělení podle oborů/předmětů; samostatný návrh, bez pevného čísla verze. |
 | 13 | P1 | KRA.sk (cílově 0.6.3) | Prioritní izolovaný audit a tester po kontrole 0.6.2.6. Integrace jen při potvrzení podporovaného rozhraní a oprávnění; ověřit účet, oprávněné soubory, přehrávání a chování při výpadku služby. |
 
+| 14 | P2 | Volný čas – zájmy a chovatelství | Nový schválený bod do budoucna; tematické video katalogy, primárně CZ/SK. Rozsah, zdroje, proveditelnost a akceptace níže. |
+| 15 | P2 | Dokumenty | Tematický katalog dokumentárních pořadů, prioritně CZ/SK; ověřit dostupnost a kvalitu metadat. |
+
 ### Hudební sekce – MTV, PARTY a CHILL
 
 Schváleno Markem 30. 12. 2026; číslo vydání zatím neurčeno. Návrh členění:
@@ -46,6 +49,44 @@ Schváleno Markem 30. 12. 2026; číslo vydání zatím neurčeno. Návrh člen�
 Cíl: spuštění jedním kliknutím, nepřetržité přehrávání podporovaných YouTube playlistů, bez stahování nebo hostování hudby. Funkce má být volitelná a nezávislá na přehrávání filmů a seriálů. Označení MTV je pracovní název; veřejná grafika a název nesmí zaměňovat HK za oficiální službu MTV.
 
 Akceptace: Android TV / Google TV, Windows a Android telefon; instalovaný, chybějící i zakázaný YouTube doplněk; srozumitelný návod, odmítnutí instalace bez pádu; nefunkční playlist a výpadek sítě; navazující přehrávání, ukončení a návrat do menu; respektování profilů. Stav všech nových scénářů: NEPROVEDENO.
+
+### Volný čas – zájmy a chovatelství
+
+Rozšíření schválené Markem 30. 12. 2026; budoucí vývoj bez přiděleného čísla verze.
+
+- **Vaření**
+- **DIY a kutilství**
+- **Rybaření**
+- **Chovatelství – Zvířata a mazlíčci**
+  - Psi – plemena, výcvik a výchova; speciální kolekce francouzských a anglických buldočků.
+  - Kočky – péče a chování.
+  - Akvaristika.
+  - Teraristika.
+  - Papoušci a exotické ptactvo.
+  - Drobní domácí mazlíčci.
+  - Koně a jezdectví.
+  - Hospodářská zvířata.
+  - Veterinární poradna (vzdělávací videa spolehlivých odborníků, nenahrazuje individuální veterinární péči).
+  - Výživa a péče.
+  - Chovatelské pořady.
+  - Zábavná videa se zvířaty.
+- **Zahradničení**
+- **Houbaření**
+- **Myslivost**
+- **Outdoor a camping**
+
+#### Zdrojová a technická strategie
+
+Priorita dle požadavku Marka: FastShare, Webshare, další podporovaná úložiště HK (zejména HellSpy), YouTube doplňkově. Pro všechny zdroje pouze podporované operace a obsah, ke kterému má uživatel oprávnění; dostupnost konkrétních témat a CZ/SK jazyků zatím neověřena. Nikoli automatický import neověřených souborů. YouTube volitelně prostřednictvím podporovaného Kodi doplňku.
+
+Návrh: společná hierarchie tematických katalogů, CZ/SK priorita, filtrování podle druhu obsahu a tématu, deduplikace a normalizace metadat. Posoudit využití interní SQLite pro odvozenou cache, výkon a oddělení profilů. U hudební sekce a Školy rovněž prověřit dostupnost oprávněného CZ/SK obsahu z uvedených zdrojů; dosavadní návrh YouTube zachovat jako doplněk, nikoli povinnou závislost. U houbaření, veterinárních a dalších odborných témat preferovat ověřené autory; obsah je informační.
+
+#### Etapy (návrh)
+
+1. Audit dostupnosti jednotlivých témat a jazyka na FastShare, Webshare a HellSpy (pouze v oprávněném rozsahu); verdikt proveditelnosti pro každou oblast, žádný zásah do produkce.
+2. Pilot společného tematického katalogu na omezeném počtu kategorií; ověřit přesnost výsledků, odezvu a prázdné výsledky.
+3. Postupné rozšiřování o zbývající sekce a chovatelské podkategorie podle ověřené dostupnosti.
+4. Regresní testy a praktická akceptace: Android TV / Google TV, Windows, Android telefon; navigace ovladačem, jazyk, duplicity, profilem povolený obsah, výpadek zdroje, bezpečný návrat a zachování funkcí filmů/seriálů. Stav: NEPROVEDENO.
 
 ### Další dříve schválené oblasti (zůstávají v backlogu)
 
