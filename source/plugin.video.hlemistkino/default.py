@@ -1868,10 +1868,30 @@ def show_search(params):
         from resources.lib import sport_results
     if feed:
         kind = params["sport_kind"]
-        path = os.path.join(profiles.directory(_profile_root(), ACTIVE_PROFILE), "sport_" + kind + ".json")
-        items, errors, note = sport_results.fetch(path, kind, provider_settings, search_all,
-                                                  sport_diag, params.pop("refresh_sport", "") == "1")
+        add_folder("Vyhledat turnaj",action="sport_prompt",kind=kind)
+        force = params.pop("refresh_sport","") == "1"
+        index = _page_number(params.get("sport_page","0"),0)
+        if index:
+            items, errors, note = sport_results.page(kind, provider_settings, search_all, sport_diag,
+                params.get("sport_source"), params.get("sport_term"), index)
+        else:
+            path = os.path.join(profiles.directory(_profile_root(), ACTIVE_PROFILE), "sport11_" + kind + ".json")
+            items, errors, note = sport_results.fetch(path, kind, provider_settings, search_all, sport_diag, force)
         add_folder("Obnovit výsledky", **dict(params, refresh_sport="1"))
+        counts = sport_diag.get("counts",{})
+        summary = []
+        for source in ("FastShare","WebShare","HellSpy"):
+            if index and params.get("sport_source") != source:
+                continue
+            enabled = provider_settings.get(source.lower()+"_enabled") == "true"
+            value = str(counts.get(source,0)) if enabled else "vypnuto"
+            if any(source.lower() in str(e).lower() for e in errors):
+                value = "chyba"
+            summary.append(source + " " + value)
+        add_info(" · ".join(summary), "Počty před odstraněním duplicit a chráněných souborů. " +
+                 ("Použita mezipaměť." if sport_diag.get("cached") else "Nové hledání."))
+        if not any(provider_settings.get(k+"_enabled")=="true" for k in ("fastshare","webshare","hellspy")):
+            add_folder("Zapnout zdroje v nastavení",action="settings")
     else:
         items, errors, note = search_all(
             params.get("q", ""), provider_settings,
@@ -1894,14 +1914,21 @@ def show_search(params):
     sport_received = len(items)
     sport_protected = sport_diag.get("protected", 0)
     sport_reported = sport_diag.get("returned", sport_received)
-    if sport_search and not str(params.get("sport_number", "")).isdigit():
+    if feed:
+        other = "ufc" if kind=="oktagon" else "oktagon"
+        items = [i for i in items if sport_results.related(i["name"],kind) or not sport_results.related(i["name"],other)]
+        for row in items:
+            row["sport_uncertain"] = not sport_results.related(row["name"],kind)
+            if not is_playable(row):
+                row["url"] = ""
+    elif sport_search and not str(params.get("sport_number", "")).isdigit():
         items = [i for i in items if sport_results.number(i.get("name") or "", params["sport_kind"]) >= 0]
     elif sport_search:
         items = [item for item in items if _sport_name_matches(
             item.get("name", ""), params["sport_kind"], params["sport_number"])]
     sport_matched = len(items)
     hidden = 0
-    if sport_search or ADDON.getSetting("show_unplayable") != "true":
+    if not feed and (sport_search or ADDON.getSetting("show_unplayable") != "true"):
         playable = [i for i in items if is_playable(i)]
         hidden = len(items) - len(playable)
         items = playable
@@ -2074,6 +2101,10 @@ def show_search(params):
         c = item.get("verified")
         compact = params.get("section") in ("movies","series") and not params.get("sport_kind") and params.get("theatre_play") != "1"
         badge = ["Možná shoda"] if item.get("uncertain_movie") else []
+        if item.get("sport_uncertain"):
+            badge.append("Neověřená shoda")
+        if feed and not item.get("url"):
+            badge.append("Bez odkazu")
         cached_label = ""
         if item.get("cached_at"):
             cached_label = "Dříve nalezeno " + time.strftime("%d.%m. %H:%M", time.localtime(item["cached_at"]))
@@ -2183,6 +2214,10 @@ def show_search(params):
         else:
             li.setProperty("Hlemist.ident", item.get("ident", ""))
             xbmcplugin.addDirectoryItem(HANDLE, url_for(action="unavailable", source=source), li, False)
+    if feed:
+        for provider,term in sport_diag.get("more",[]):
+            add_folder("Další výsledky · %s · %s · strana %d" % (provider,term,index+2),
+                       **dict(params,sport_page=str(index+1),sport_source=provider,sport_term=term))
     xbmcplugin.setContent(HANDLE, "songs" if params.get("section") == "music" else "videos")
 
 
@@ -2868,7 +2903,8 @@ def show_catalog(params):
 
 def sport_menu():
     for kind in ("ufc","oktagon"):
-        add_folder(kind.upper(), action="sport_numbers", kind=kind)
+        add_folder(kind.upper(), action="search", section="movies", files="1",
+                   q=kind.upper(), sport_kind=kind, sport_feed="1")
     add_folder("Box – hledat záznam", action="sport_prompt", kind="box")
 
 

@@ -638,11 +638,11 @@ class _PartialPage(list):
     """Retain usable results without caching an incomplete season count."""
 
 
-def _webshare_paged(q, token, pages):
+def _webshare_paged(q, token, pages, start=0):
     out = []
     for p in range(max(1, pages)):
         try:
-            part = webshare_search(q, token, offset=p * WEBSHARE_PAGE)
+            part = webshare_search(q, token, offset=(start+p) * WEBSHARE_PAGE)
         except Exception:
             if out:
                 return _PartialPage(out)
@@ -653,7 +653,7 @@ def _webshare_paged(q, token, pages):
     return out
 
 
-def _webshare_search_authenticated(q, settings, pages=1):
+def _webshare_search_authenticated(q, settings, pages=1, start=0):
     """Reuse a saved WST token and reauthenticate once only when it is rejected."""
     token = str(settings.get("webshare_token", "") or "").strip()
     username = settings.get("webshare_user", "")
@@ -664,7 +664,7 @@ def _webshare_search_authenticated(q, settings, pages=1):
         token = webshare_login(username, password)
         settings["webshare_token"] = token
     try:
-        return _webshare_paged(q, token, pages)
+        return _webshare_paged(q, token, pages, start) if start else _webshare_paged(q, token, pages)
     except Exception as first_error:
         if not username or not password:
             raise
@@ -672,7 +672,7 @@ def _webshare_search_authenticated(q, settings, pages=1):
         try:
             token = webshare_login(username, password)
             settings["webshare_token"] = token
-            return _webshare_paged(q, token, pages)
+            return _webshare_paged(q, token, pages, start) if start else _webshare_paged(q, token, pages)
         except Exception:
             raise first_error
 
@@ -901,7 +901,7 @@ def _episode_name_filter(shows, title):
 
 
 def search_all(term, settings, pages=1, strict_titles=None, strict_year="", series_titles=None, alias_loader=None,
-               episode_title="", include_uncertain=False, absolute_episode=0, region="", diagnostics=None):
+               episode_title="", include_uncertain=False, absolute_episode=0, region="", diagnostics=None, sport_page=0, sport_terms=()):
     """Return (results, errors, note). note is a short Czech message about year filtering or ''.
     pages > 1 lets WebShare return more than one page (used for counting a whole season).
     strict_titles enables exact catalog-title matching for TMDb-selected movies; ordinary
@@ -913,9 +913,9 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
         providers.append(("FastShare", lambda q: fastshare_search(q, settings.get("fastshare_user", ""), settings.get("fastshare_pass", ""))))
     if settings.get("webshare_enabled", "true") == "true":
         depth = max(pages, 2) if strict_titles and include_uncertain else pages
-        providers.append(("WebShare", lambda q: _webshare_search_authenticated(q, settings, depth)))
+        providers.append(("WebShare", lambda q: _webshare_search_authenticated(q, settings, depth, sport_page) if sport_page else _webshare_search_authenticated(q, settings, depth)))
     if settings.get("hellspy_enabled", "true") == "true":
-        providers.append(("HellSpy", lambda q: hellspy_search(q, limit=40, offset=0)))
+        providers.append(("HellSpy", lambda q: hellspy_search(q, limit=40, offset=40*sport_page)))
     # Independent providers run concurrently; collect in original order for stable results.
     failed = set()
     partial = set()
@@ -930,6 +930,11 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
                 try:
                     rows = future.result()
                     results.extend(rows)
+                    if isinstance(diagnostics, dict) and sport_terms:
+                        counts = diagnostics.setdefault("counts", {})
+                        counts[name] = counts.get(name, 0) + len(rows)
+                        if name in ("WebShare","HellSpy") and len(rows) >= (WEBSHARE_PAGE if name=="WebShare" else 40):
+                            diagnostics.setdefault("more", []).append([name,search_query])
                     if isinstance(rows, _PartialPage) and name not in partial:
                         partial.add(name)
                         errors.append("%s: další stránku se nepodařilo načíst." % name)
@@ -939,6 +944,9 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
                         errors.append("%s: %s" % (name, safe_error(exc)))
 
     collect(query)
+    for extra in sport_terms:
+        if extra != query:
+            collect(extra)
     movie_year = str(strict_year or year or "")
     if strict_titles and re.fullmatch(r"(?:19|20)[0-9]{2}", movie_year) and len(failed) < len(providers):
         collect(query + " " + movie_year)

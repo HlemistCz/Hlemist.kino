@@ -85,10 +85,18 @@ def open_url(root, profile, url, mode):
 
     def fast(*args, **kwargs):
         calls.append("fast")
+        if mode=="sport_pages":
+            return [dict(name="UFCFightNight.mkv",source="FastShare",url="")]
         raise providers.FastShareLoginError("session")
 
     def hell(*args, **kwargs):
         calls.append("hell")
+        if mode=="sport_pages":
+            if kwargs.get("offset"):
+                return [dict(name="UFC 101 next",source="HellSpy",url="hellspy://555/abc",ident="555")]
+            if args[0]!="UFC":
+                return [dict(name="Ultimate Fighting Championship test",source="HellSpy",url="hellspy://556/abc",ident="556")]
+            return [dict(name="Fight Night "+str(i),source="HellSpy",url="hellspy://%d/abc"%i,ident=str(i)) for i in range(1,41)]
         if mode == "play":
             names = ["Drákula S01E07 Sluha dvou pánů.avi", "Drákula - 07. Sluha dvou pánů.avi",
                      "Šógun S01E02 Sluhové dvou mistrů.mkv", "Narodni divadlo - Sluha dvou panu.mkv",
@@ -227,17 +235,25 @@ class Directories(unittest.TestCase):
                 self.assertEqual(len(labels),1)
                 self.assertEqual(expected in labels[0],kind=="oktagon",labels)
 
+    def test_sport_pages(self):
+        result=self.visit(action="search",sport_kind="ufc",sport_feed="1",section="movies",q="UFC",mode="sport_pages")
+        self.assertEqual(len([1 for url,_,_ in result["rows"] if route(url).get("action")=="play"]),41)
+        self.assertIn("Bez odkazu",str(result["rows"]))
+        self.assertIn("Neověřená shoda",str(result["rows"]))
+        second=self.visit(self.link(result,sport_page="1",sport_source="HellSpy"),"sport_pages")
+        self.assertIn("UFC 101 next",str(second["rows"]))
+        self.assertEqual(second["calls"].count("hell"),1)
+        self.assertNotIn("fast",second["calls"])
+
     def test_sport_feed_and_direct_route(self):
         home = self.visit()
         menu = self.visit(self.link(home, action="sport"))
-        listing = self.visit(self.link(menu, action="sport_numbers", kind="oktagon"))
-        self.assertEqual(len(listing["rows"]),2)
-        self.assertFalse(listing["calls"])
-        feed = self.link(listing, action="search", sport_feed="1")
+        feed = self.link(menu, action="search", sport_kind="oktagon",sport_feed="1")
+        self.assertFalse(menu["calls"])
         output = self.visit(feed, mode="sport_fixture")
         refresh = self.link(output, refresh_sport="1")
-        self.assertEqual(self.visit(refresh,"sport_fixture")["calls"].count("hell"),1)
-        self.assertEqual(output["calls"].count("hell"), 1)
+        self.assertEqual(self.visit(refresh,"sport_fixture")["calls"].count("hell"),2)
+        self.assertEqual(output["calls"].count("hell"), 2)
         self.assertTrue(any("vráceno 3 / shoda 1 / zobrazeno 1" in label for _,label,_ in output["rows"]), output)
         self.assertTrue(any(route(url).get("action") == "play" for url,_,folder in output["rows"] if not folder),output)
         self.assertFalse(any("Dostupné soubory (" in label for _,label,_ in output["rows"]))
@@ -351,7 +367,7 @@ class Directories(unittest.TestCase):
         output = self.visit(saved)
         self.assertIn("DramaOne", str(output["rows"]))
         state = json.loads((self.profile / "lifecycle.json").read_text())
-        self.assertEqual((state["previous"], state["version"]), ("0.6.2.7", "0.6.2.10"))
+        self.assertEqual((state["previous"], state["version"]), ("0.6.2.7", "0.6.2.11"))
 
     def test_upgrade(self):
         with zipfile.ZipFile(OLD) as z:
