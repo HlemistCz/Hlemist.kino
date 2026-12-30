@@ -20,6 +20,35 @@ def show(ui, params):
     index = kodi_index.index_for(root, viewer, kind)
     base = dict(action="az", section=kind)
     mode = params.get("mode")
+    if mode == "local" and kind == "movies":
+        import json
+        movie = int(params["movieid"])
+        if movie <= 0 or not kodi_index.active(root, viewer):
+            raise ValueError()
+        with index._connect() as db:
+            cached = db.execute("SELECT title,year FROM titles WHERE scope=? AND kind=? AND source=? AND external_id=?",
+                                (viewer,kind,"kodi",str(movie))).fetchone()
+        if not cached:
+            raise ValueError()
+        rpc = ui.xbmc.executeJSONRPC
+        details = kodi_index._rpc_result(rpc, dict(jsonrpc="2.0", id=1, method="VideoLibrary.GetMovieDetails",
+                    params=dict(movieid=movie, properties=["title","year","file"]))).get("moviedetails", {})
+        if (not isinstance(details, dict) or details.get("movieid") != movie or
+                (details.get("title"),details.get("year") or None) != tuple(cached)
+                or not kodi_index.active(root, viewer)):
+            raise ValueError()
+        path = details.get("file") or ""
+        if (isinstance(path,str) and path and "://" not in path and os.path.isabs(path)
+                and path.lower().endswith((".mkv",".mp4",".avi",".mov",".webm",".m4v",".ts",".mpg",".mpeg"))
+                and os.path.isfile(path)):
+            result = json.loads(rpc(json.dumps(dict(jsonrpc="2.0",id=2,method="Player.Open",
+                                                    params=dict(item=dict(movieid=movie))))))
+            if not isinstance(result,dict) or result.get("result") != "OK":
+                ui.add_info("Kodi soubor neotevřelo", "Zkontroluj místní soubor.")
+        else:
+            ui.add_info("Místní soubor není dostupný", "Zkontroluj disk nebo zvol vyhledávání.")
+        folder("Vyhledat online",action="movie_search",section=kind,q=params.get("q",cached[0]))
+        return
     if mode == "refresh":
         # Do not assume where Kodi installed the add-on (Android, USB, portable).
         addon_path = ui.xbmcvfs.translatePath(ui.ADDON.getAddonInfo("path"))
@@ -88,7 +117,7 @@ def show(ui, params):
     for row in rows:
         label = row["title"] + (" (%s)" % row["year"] if row["year"] else "")
         if kind == "movies":
-            folder(label, action="movie_search", section=kind, q=label)
+            folder(label, action="az", mode="local", movieid=row["id"], section=kind, q=label)
         else:
             target = dict(action="series_search",section=kind,q=row["title"])
             if row["year"]:

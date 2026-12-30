@@ -49,7 +49,7 @@ def artwork_key(label, query):
     if a == 'search_prompt': return 'search_new'
     if a == 'search': return 'search_history' if query.get('hist') == '1' else 'search_new'
     if a == 'language_news': return 'language_refresh' if query.get('refresh') else {'cz_audio':'dub_cz','sk_audio':'dub_sk','cz_sub':'sub_cz'}.get(query.get('lang'))
-    if a == 'catalog_notice': return GENRES.get(query.get('genre')) or {'week':'week','month':'month','csfd':'best'}.get(query.get('period'))
+    if a == 'catalog_notice': return GENRES.get(query.get('genre')) or {'week':'week','month':'month','csfd':'best','best_rated':'best'}.get(query.get('period'))
     if a in ('featured','era_menu'): return MODES.get(query.get('mode'))
     return ACTIONS.get(a)
 def apply(li, label, query):

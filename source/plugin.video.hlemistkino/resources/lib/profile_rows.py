@@ -239,6 +239,14 @@ def _current(path, refresh=False):
         _set(path, rows)
         return rows
     if refresh and not _anchored(path):
+        # No hardlinks on some volumes. Avoid re-writing identical data.
+        # Equality is never accepted as proof for recovery of damaged lists.
+        if not os.path.lexists(path + '.anchor') and os.path.isfile(path + '.good'):
+            try:
+                if _read(path + '.good') == rows:
+                    return rows
+            except (OSError, ValueError, RecursionError):
+                pass
         # Includes first use after upgrading an old version. Establish a mirror
         # from the valid CURRENT primary, never from unproven .good.
         try:
@@ -373,6 +381,28 @@ def complete(progress_path, original, entry, same_item, limit=150):
         rec = {'schema': 1, 'old_progress': progress, 'old_completed': completed,
                'progress': [r for r in progress if r != original][:limit],
                'completed': [entry] + [e for e in completed if not same_item(e, entry)]}
+        _write(os.path.join(os.path.dirname(progress_path), _JOURNAL), [rec])
+        _recover(progress_path)
+        return True
+
+
+def edit_playback(progress_path, change):
+    """Apply a manual state change atomically using the existing recovery journal."""
+    progress_path = os.fspath(progress_path)
+    pair = _pair_paths(progress_path)
+    if not pair or pair[0] != progress_path:
+        raise ValueError('Neplatná cesta sledování.')
+    with _exclusive(progress_path):
+        if _recover(progress_path) is not None:
+            raise OSError('Předchozí změnu zatím nelze uložit.')
+        progress, completed = _database([(p, _snapshot(p)) for p in pair])
+        new_progress, new_completed = change(progress, completed)
+        if not _valid(new_progress) or not _valid(new_completed):
+            raise ValueError('Neplatný stav sledování.')
+        if (new_progress, new_completed) == (progress, completed):
+            return True
+        rec = {'schema': 1, 'old_progress': progress, 'old_completed': completed,
+               'progress': new_progress, 'completed': new_completed}
         _write(os.path.join(os.path.dirname(progress_path), _JOURNAL), [rec])
         _recover(progress_path)
         return True

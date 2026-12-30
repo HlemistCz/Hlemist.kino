@@ -1,0 +1,31 @@
+name: Publish HK 0.6.2.21
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'source/plugin.video.hlemistkino/**'
+      - 'tools/build_06221.py'
+      - '.github/workflows/release-06221.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.event.head_commit.message == 'HK 0.6.2.21 - official source'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B tools/build_06221.py
+      - name: Commit Kodi catalog and package
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/addons.xml docs/addons.xml.md5 docs/checksum.txt docs/index.html docs/SHA256-0.6.2.21.txt docs/plugin.video.hlemistkino/plugin.video.hlemistkino-0.6.2.21.zip docs/plugin.video.hlemistkino-0.6.2.21.zip packages/plugin.video.hlemistkino-0.6.2.21.zip
+          git commit -m 'HK 0.6.2.21 - verified catalog'
+          git push origin HEAD:main
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v0.6.2.21 --target "$GITHUB_SHA" --title 'Hlemist.kino 0.6.2.21' --notes-file docs-dev/RELEASE-06221.md docs/plugin.video.hlemistkino-0.6.2.21.zip docs/SHA256-0.6.2.21.txt

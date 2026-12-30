@@ -7,10 +7,17 @@ from resources.lib import providers
 from resources.lib.catalogs import _get, _tmdb
 
 
+class _FastShareCheckError(RuntimeError):
+    """Internal sanitized phase report; never stores remote payloads."""
+
+
 def _fastshare(user, password):
     if not user or not password:
         return None  # bez přihlašovacích údajů nejde ověřit
-    account = providers.fastshare_account(user, password)
+    try:
+        account = providers.fastshare_account(user, password)
+    except Exception as exc:
+        raise _FastShareCheckError("Přihlášení: " + _failure(exc)) from None
     if account["unlimited"]:
         credit = "neomezený účet"
     elif account["credit_mb"] is None:
@@ -18,8 +25,14 @@ def _fastshare(user, password):
     else:
         credit = "kredit %.2f GiB (%d MiB)" % (account["credit_mb"] / 1024, account["credit_mb"])
     # Reuse the authenticated session for the search; no second login.
-    res = providers._fastshare_classic("matrix", user, password, auth_hash=account["hash"])
-    return "přihlášení OK, %s; %d výsledků" % (credit, len(res))
+    prefix = "přihlášení OK, %s; katalog: " % credit
+    try:
+        res = providers._fastshare_classic("matrix", user, password, auth_hash=account["hash"])
+    except Exception as exc:
+        raise _FastShareCheckError(prefix + _failure(exc)) from None
+    if isinstance(res, providers._FastSharePartial):
+        raise _FastShareCheckError(prefix + res.status.detail())
+    return prefix + "%d výsledků (přehrání neověřeno)" % len(res)
 
 
 def _webshare(user, password):
@@ -63,12 +76,6 @@ def _cinemeta():
     return "IMDb %s" % meta["imdbRating"]
 
 
-def _csfd():
-    from resources.lib.ratings import csfd_info
-    percent, votes, url = csfd_info({"name": "Matrix", "year": "1999"})
-    return "%d %%%s" % (percent, (", %d hodnocení" % votes) if votes else "")
-
-
 def _deezer():
     data = _get("https://api.deezer.com/chart/0/albums?limit=1")
     if not data.get("data"):
@@ -83,6 +90,10 @@ def _opensubtitles():
 
 def _failure(exc):
     # Never include remote messages, URLs or credentials in the report.
+    if isinstance(exc, _FastShareCheckError):
+        return str(exc)
+    if isinstance(exc, providers.FastSharePageError):
+        return exc.detail()
     if isinstance(exc, providers.FastShareLoginError):
         return providers.FastShareLoginError.messages.get(exc.code, "Chyba přihlášení.")
     if isinstance(exc, urllib.error.HTTPError):
@@ -110,8 +121,6 @@ def run_checks(settings):
     jobs.append(("Deezer (hudba)", _deezer))
     jobs.append(("OpenSubtitles.com", _opensubtitles if settings.get("opensubtitles_api_key", "").strip()
                  else (lambda: None)))
-    if settings.get("show_csfd") != "false":
-        jobs.append(("ČSFD", _csfd))
     if settings.get("tmdb_api_key", "").strip():
         key = settings["tmdb_api_key"].strip()
         jobs.append(("TMDB klíč", lambda key=key: _tmdb_key(key)))

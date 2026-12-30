@@ -83,13 +83,12 @@ def ct_day(root, channel, day):
         return [], "ČT už neposkytuje starší dny. Zkus TV službu Kodi."
     # One shared request per minute, including simultaneous Kodi invocations.
     lock = os.path.join(cache, "request")
-    try:
-        if os.path.isfile(lock) and now-os.path.getmtime(lock) >= 60:
-            os.unlink(lock)
-        with open(lock, "xb"):
+    from .news_lock import locked
+    with locked(lock + ".guard") as acquired:
+        if not acquired or (os.path.isfile(lock) and time.time()-os.path.getmtime(lock) < 60):
+            return old, "ČT povoluje jeden dotaz za minutu. Zkus to za chvíli."
+        with open(lock, "wb"):
             pass
-    except FileExistsError:
-        return old, "ČT povoluje jeden dotaz za minutu. Zkus to za chvíli."
     url = "https://www.ceskatelevize.cz/services-old/programme/xml/schedule.php?user=test&date=%s&channel=%s"
     try:
         with urllib.request.urlopen(url % (day.strftime("%d.%m.%Y"),channel),timeout=10) as response:
@@ -136,6 +135,9 @@ def show(params, kodi, root, folder, info, item):
     dates = dict(calendar(today))
     if not params.get("day"):
         for day in sorted(dates, key=lambda x:(x!=today,x)):
+            if channel in CT and today >= dt.date(2027,1,1) and day < today:
+                if not os.path.isfile(os.path.join(root, "ct-guide", channel + "-" + day.isoformat() + ".xml")):
+                    continue
             folder(dates[day], action="tvguide",channel=channel,day=day.isoformat(),
                    **({"view":params["view"]} if params.get("view") in ("groups","all") else {}))
         return

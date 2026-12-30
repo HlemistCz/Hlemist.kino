@@ -95,13 +95,15 @@ def _offline_snapshot(root, identity, prefix, add, interrupted, omitted_posters)
                         continue
                     relative = prefix + "offline-posters/" + row["poster"]
                     path = _safe_path(root, relative)
-                    if not os.path.lexists(path):
+                    try:
+                        image, _ = _poster_bytes(path)
+                        valid = hashlib.sha256(image).hexdigest() == row["poster_hash"]
+                    except OfflineError:
+                        valid = False
+                    if not valid:
                         omitted_posters.append(relative)
                         row["poster"], row["poster_hash"] = "", ""
                         continue
-                    image, _ = _poster_bytes(path)
-                    if hashlib.sha256(image).hexdigest() != row["poster_hash"]:
-                        raise ValueError("Offline poster checksum mismatch")
                     add(relative, image)
                 add(prefix + "offline-library.json", _json_bytes(metadata))
             if "offline-queue.json" in present:

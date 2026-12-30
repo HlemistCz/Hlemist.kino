@@ -83,7 +83,6 @@
         <setting id="show_csfd" type="boolean" label="30027" help="30028">
           <level>0</level>
           <default>true</default>
-          <dependencies><dependency type="enable"><condition setting="show_ratings" operator="is">true</condition></dependency></dependencies>
           <control type="toggle"/>
         </setting>
         <setting id="offer_external_subtitles" type="boolean" label="30049" help="30050">
@@ -122,6 +121,11 @@
           <dependencies><dependency type="enable"><condition setting="show_ratings" operator="is">true</condition></dependency></dependencies>
           <control type="edit" format="string"><heading>30029</heading></control>
         </setting>
+        <setting id="sport_diagnostics" type="boolean" label="30068" help="30069">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
         <setting id="show_unplayable" type="boolean" label="30034" help="30035">
           <level>0</level>
           <default>false</default>
@@ -141,7 +145,7 @@
           <level>0</level><default>true</default><control type="toggle"/>
         </setting>
         <setting id="csfd_after_playback" type="boolean" label="30066" help="30067">
-          <level>0</level><default>true</default><control type="toggle"/>
+          <level>0</level><default>false</default><control type="toggle"/>
         </setting>
       </group>
     </category>

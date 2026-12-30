@@ -492,10 +492,24 @@ class OfflineLibrary:
             self._write(data)
         return True
 
-    def clear(self,id):
+    def _finished_path(self,id):
+        self._root_check()
+        return os.path.join(self.root, ".finished-" + _profile(self.profile_id) + "-" + _id(id))
+
+    def finished(self,id):
+        return os.path.isfile(self._finished_path(id))
+
+    def clear(self,id,completed=False):
         self._entry(id)
         with self._lock():
             data=self._read(); row=data["rows"].get(id)
+            if completed:
+                self._entry(id)
+                try:
+                    with open(self._finished_path(id),"xb"):
+                        pass
+                except FileExistsError:
+                    pass
             if row:
                 row["pos"],row["total"]=0.0,0.0
                 self._write(data)
@@ -509,6 +523,10 @@ class OfflineLibrary:
             elif not row:
                 return False
             self._write(data)
+            try:
+                os.unlink(self._finished_path(id))
+            except FileNotFoundError:
+                pass
             if row: self._unlink_poster(id,row["poster"])
             return bool(row)
 
@@ -634,7 +652,7 @@ class OfflineTracker:
         try:
             if self.ticket and current_profile==self.profile_id:
                 if ended:
-                    try: self.library.clear(self.ticket["id"])
+                    try: self.library.clear(self.ticket["id"],completed=True)
                     except (OfflineError,OSError,ValueError,TypeError): pass
                 else:
                     self._flush()

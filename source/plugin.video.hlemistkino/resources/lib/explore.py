@@ -26,7 +26,8 @@ def fetch(params, key, page, history):
     seen = set()
     more = False
     if mode in THEMES:
-        data = _tmdb("discover/" + kind, key, {"page": page, "with_genres": THEMES[mode][1]})
+        data = _tmdb("discover/" + kind, key, {"page": page, "with_genres": THEMES[mode][1],
+                                               "sort_by": "popularity.desc", "include_adult": "false"})
     elif mode == "personal":
         seeds = list(dict.fromkeys(str(r["tmdb_id"]) for r in history if isinstance(r, dict)
                                    and r.get("section") == section and valid(r.get("tmdb_id"))))

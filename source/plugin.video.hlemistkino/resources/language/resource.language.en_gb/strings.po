@@ -104,20 +104,20 @@ msgid "Shows files whose name suggests Czech or Slovak dubbing or subtitles firs
 msgstr "Shows files whose name suggests Czech or Slovak dubbing or subtitles first. It is a guess from the file name, not checked in the file."
 
 msgctxt "#30025"
-msgid "Show IMDb and CSFD ratings"
-msgstr "Show IMDb and CSFD ratings"
+msgid "Show IMDb and TMDb ratings"
+msgstr "Show IMDb and TMDb ratings"
 
 msgctxt "#30026"
 msgid "Shows ratings next to titles in movie and series lists. The first load of a list is slower; results are remembered for 7 days."
 msgstr "Shows ratings next to titles in movie and series lists. The first load of a list is slower; results are remembered for 7 days."
 
 msgctxt "#30027"
-msgid "Include CSFD rating"
-msgstr "Include CSFD rating"
+msgid "Show optional ČSFD QR link"
+msgstr "Show optional ČSFD QR link"
 
 msgctxt "#30028"
-msgid "CSFD has no public API, so the rating is read from its web page. It may stop working if the page changes."
-msgstr "CSFD has no public API, so the rating is read from its web page. It may stop working if the page changes."
+msgid "External link only. No ČSFD ratings or catalog requests are made."
+msgstr "External link only. No ČSFD ratings or catalog requests are made."
 
 msgctxt "#30029"
 msgid "OMDb API key (IMDb rating counts)"
@@ -274,5 +274,13 @@ msgid "Offer ČSFD rating after watching a movie"
 msgstr "Offer ČSFD rating after watching a movie"
 
 msgctxt "#30067"
-msgid "Offers a QR code for movies only. Never posts to your account."
-msgstr "Offers a QR code for movies only. Never posts to your account."
+msgid "Optional QR link for movies only. Requires the QR link setting. No automatic rating or web request."
+msgstr "Optional QR link for movies only. Requires the QR link setting. No automatic rating or web request."
+
+msgctxt "#30068"
+msgid "Show sport diagnostics"
+msgstr ""
+
+msgctxt "#30069"
+msgid "Show provider counts and filtering details in UFC and OKTAGON."
+msgstr ""

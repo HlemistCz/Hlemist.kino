@@ -161,7 +161,7 @@ def _tmdb_catalog(section, period, genre, page, key, year="", sort=""):
         # Family, fantasy and animation genres cover the broad fairy-tale selection.
         p["with_genres"] = "10751|14|16"
         p["sort_by"] = "popularity.desc"
-    elif period == "csfd":  # best rated
+    elif period in ("csfd", "best_rated"):  # TMDb best rated
         p.update({"sort_by": "vote_average.desc", "vote_count.gte": 500 if kind == "movie" else 200})
     elif period == "filter":
         if sort == "popular":
@@ -245,8 +245,8 @@ def _cinemeta_catalog(section, period, genre, page, key, year="", sort=""):
         cat = "top"
     elif period in ("christmas", "fairy"):
         raise CatalogError("Tento katalog vyžaduje TMDb API. Zkontroluj připojení nebo API klíč v Nastavení → Katalogy.")
-    elif period == "csfd":
-        # Cinemeta's rating catalog is IMDb, never label it as ČSFD.
+    elif period in ("csfd", "best_rated"):
+        # Cinemeta fallback is ranked by IMDb.
         cat = "imdbRating"
     elif period == "filter":
         cat = "imdbRating" if sort == "rating" else "top"
@@ -506,7 +506,7 @@ def get_catalog(section, period, genre, page, tmdb_key, year="", sort=""):
         try:
             return _tmdb_catalog(section, period, genre, page, key, year, sort)
         except (OSError, ValueError, CatalogError) as exc:
-            if (period not in ("genre", "week", "month", "filter", "csfd")
+            if (period not in ("genre", "week", "month", "filter", "csfd", "best_rated")
                     or (genre and not combined and genre not in CINEMETA_GENRES)):
                 raise
             reason = ("TMDb HTTP %d" % exc.code if isinstance(exc, urllib.error.HTTPError)
@@ -780,7 +780,8 @@ def get_featured_catalog(mode, page, key, watched=None, era=''):
         rows, seen, errors = [], set(), []
         more = False
         for country in ('CZ', 'SK'):
-            params = {'page': page, 'sort_by': 'popularity.desc', 'with_origin_country': country,
+            params = {'page': page, 'sort_by': 'vote_average.desc', 'vote_count.gte': 20,
+                      'with_origin_country': country,
                       'include_adult': 'false'}
             try:
                 data = _tmdb('discover/' + kind, key, params)

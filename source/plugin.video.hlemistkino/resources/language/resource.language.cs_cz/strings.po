@@ -104,20 +104,20 @@ msgid "Shows files whose name suggests Czech or Slovak dubbing or subtitles firs
 msgstr "Soubory, jejichž název naznačuje český či slovenský dabing nebo titulky, se zobrazí první. Je to odhad z názvu souboru, ne ověření v souboru."
 
 msgctxt "#30025"
-msgid "Show IMDb and CSFD ratings"
-msgstr "Zobrazit hodnocení IMDb a ČSFD"
+msgid "Show IMDb and TMDb ratings"
+msgstr "Zobrazit hodnocení IMDb a TMDb"
 
 msgctxt "#30026"
 msgid "Shows ratings next to titles in movie and series lists. The first load of a list is slower; results are remembered for 7 days."
 msgstr "Ukáže hodnocení u titulů ve Filmech a Seriálech. První načtení seznamu je pomalejší, výsledky se pamatují 7 dní."
 
 msgctxt "#30027"
-msgid "Include CSFD rating"
-msgstr "Zahrnout hodnocení ČSFD"
+msgid "Show optional ČSFD QR link"
+msgstr "Zobrazit volitelný QR odkaz na ČSFD"
 
 msgctxt "#30028"
-msgid "CSFD has no public API, so the rating is read from its web page. It may stop working if the page changes."
-msgstr "ČSFD nemá veřejné API, hodnocení se čte z jeho webu. Může přestat fungovat, když se stránka změní."
+msgid "External link only. No ČSFD ratings or catalog requests are made."
+msgstr "Pouze externí odkaz. HK nenačítá hodnocení ani katalog ČSFD."
 
 msgctxt "#30029"
 msgid "OMDb API key (IMDb rating counts)"
@@ -274,5 +274,13 @@ msgid "Offer ČSFD rating after watching a movie"
 msgstr "Nabídnout hodnocení na ČSFD po zhlédnutí filmu"
 
 msgctxt "#30067"
-msgid "Offers a QR code for movies only. Never posts to your account."
-msgstr "QR kód se nabízí jen u filmů. Hodnocení se do účtu nezapisuje automaticky."
+msgid "Optional QR link for movies only. Requires the QR link setting. No automatic rating or web request."
+msgstr "Volitelný QR odkaz jen u filmů. Vyžaduje zapnutý QR odkaz. Bez automatického hodnocení a dotazu na web."
+
+msgctxt "#30068"
+msgid "Show sport diagnostics"
+msgstr "Zobrazit diagnostiku sportu"
+
+msgctxt "#30069"
+msgid "Show provider counts and filtering details in UFC and OKTAGON."
+msgstr "Zobrazí počty souborů a důvody vyřazení u UFC a OKTAGON."

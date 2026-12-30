@@ -440,7 +440,7 @@ class Player(xbmc.Player):
     def queue_rating(self, item):
         if item.get("section") != "movies":
             return
-        if ADDON.getSetting("csfd_after_playback") == "false" or not self.viewer_current() or self.viewer_is_child():
+        if (ADDON.getSetting("show_csfd") == "false" or ADDON.getSetting("csfd_after_playback") != "true") or not self.viewer_current() or self.viewer_is_child():
             return
         title = rating_offer.title_query(item)
         if title:
@@ -455,7 +455,7 @@ class Player(xbmc.Player):
         now = time.monotonic()
         if (now >= deadline or session != self.session or viewer != self.viewer or
                 not self.viewer_current() or self.viewer_is_child() or self.next_launch or
-                ADDON.getSetting("csfd_after_playback") == "false"):
+                (ADDON.getSetting("show_csfd") == "false" or ADDON.getSetting("csfd_after_playback") != "true")):
             self.pending_rating = None
             return
         # The stop/end callback can precede Kodi leaving playback by a fraction of a second.

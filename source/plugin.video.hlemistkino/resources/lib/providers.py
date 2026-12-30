@@ -12,7 +12,12 @@ import urllib.request
 import urllib.error
 import xml.etree.ElementTree as ET
 
-UA = "HlemistKino/0.4.4.52 Kodi"
+import os
+try:
+    _VERSION = ET.parse(os.path.join(os.path.dirname(__file__), "..", "..", "addon.xml")).getroot().get("version", "unknown")
+except (OSError, ET.ParseError):
+    _VERSION = "unknown"
+UA = "HlemistKino/%s Kodi" % _VERSION
 
 
 def _request(url, data=None, headers=None, timeout=18):
@@ -120,13 +125,21 @@ def fastshare_top(username, password):
         headers={"Accept": "application/json"},
     )
     payload = json.loads(raw.decode("utf-8-sig"))
-    files = (payload.get("search") or {}).get("file", [])
+    block = payload.get("search") if isinstance(payload, dict) else None
+    if not isinstance(block, dict) or payload.get("error") or block.get("error"):
+        raise FastShareLoginError("search")
+    files = block.get("file", [] if str(block.get("count")) == "0" else None)
+    if not isinstance(files, (list, dict)):
+        raise FastShareLoginError("search")
     if isinstance(files, dict):
         files = [files]
     results = []
-    for item in files or []:
-        if not isinstance(item, dict):
-            continue
+    for field in ("count", "total"):
+        if field in block:
+            _validate_page(str(block[field]), len(files), 200)
+    for item in files:
+        if not isinstance(item, dict) or not isinstance(item.get("filename"), str) or not item["filename"].strip():
+            raise FastShareLoginError("search")
         name = _clean(item.get("filename"))
         direct = str(item.get("download_url") or "").strip()
         if not name or not direct:
@@ -152,6 +165,59 @@ def fastshare_top(username, password):
 def fastshare_cookie_suffix(auth_hash):
     """Kodi URL header suffix used to play a FastShare link with the account session."""
     return "|Cookie=" + urllib.parse.quote_plus("FASTSHARE=" + str(auth_hash))
+
+
+class InvalidPage(ValueError):
+    """Provider returned malformed or incomplete search data."""
+
+
+def _validate_page(total, actual, limit, offset=0):
+    if total is None:
+        return
+    if not re.fullmatch(r"[0-9]{1,12}", str(total).strip()):
+        raise InvalidPage("Neplatný počet výsledků.")
+    expected = min(limit, max(0, int(total) - offset))
+    if actual != expected:
+        raise InvalidPage("Neúplná nebo rozporná stránka výsledků.")
+
+
+class FastSharePageError(InvalidPage):
+    """Safe structured diagnostics, independent of remote error messages."""
+    def __init__(self, reason, actual=None, count=None, total=None):
+        self.reason, self.actual, self.count, self.total = reason, actual, count, total
+        super().__init__(reason)
+
+    def detail(self):
+        label = {"invalid": "neplatný počet položek", "contradiction": "rozporné počty položek",
+                 "empty": "prázdná stránka přes hlášené výsledky", "partial": "neúplná nebo omezená stránka"}[self.reason]
+        numbers = ["vráceno %d" % self.actual] if self.actual is not None else []
+        for name, value in (("count", self.count), ("total", self.total)):
+            if value is not None:
+                numbers.append("%s %d" % (name, value))
+        return label + (" (" + ", ".join(numbers) + ")" if numbers else "")
+
+
+def _fastshare_page_status(block, actual, limit=200):
+    # The legacy client consumes search.file, not a guaranteed page size.
+    # Positive, structurally valid rows can be retained as partial evidence;
+    # never treat a contradictory or empty positive-count response as success.
+    values = {}
+    for key in ("count", "total"):
+        if key in block:
+            value = str(block[key]).strip()
+            if not re.fullmatch(r"[0-9]{1,12}", value):
+                raise FastSharePageError("invalid", actual)
+            values[key] = int(value)
+    count, total = values.get("count"), values.get("total")
+    if (any(v < actual for v in values.values()) or
+            (count is not None and total is not None and count > total)):
+        raise FastSharePageError("contradiction", actual, count, total)
+    expected = min(limit, max(values.values(), default=actual))
+    if actual < expected:
+        if actual == 0:
+            raise FastSharePageError("empty", actual, count, total)
+        return FastSharePageError("partial", actual, count, total)
+    return None
 
 
 def _fastshare_classic(term, username, password, auth_hash=None):
@@ -184,17 +250,20 @@ def _fastshare_classic(term, username, password, auth_hash=None):
             raise FastShareLoginError("search")
     files = block.get("file")
     if files is None and str(block.get("count")) == "0":
-        return []
+        files = []
     if isinstance(files, dict):
         files = [files]
     if not isinstance(files, list):
         raise FastShareLoginError("search")
     results = []
-    for item in files or []:
-        if not isinstance(item, dict):
-            continue
+    page_status = _fastshare_page_status(block, len(files))
+    for item in files:
+        if not isinstance(item, dict) or not isinstance(item.get("filename"), str) or not _clean(item["filename"]):
+            raise FastShareLoginError("search")
         name = _clean(item.get("filename"))
         direct = item.get("download_url") or ""
+        if direct and (not isinstance(direct, str) or not re.fullmatch(r"https?://[^/\s|]+[^\s|]*", direct, re.I)):
+            raise FastShareLoginError("search")
         metadata_size = item.get("data") or {}
         metadata_duration = item.get("duration") or {}
         size = metadata_size.get("value", "") if isinstance(metadata_size, dict) else metadata_size
@@ -218,7 +287,7 @@ def _fastshare_classic(term, username, password, auth_hash=None):
             })
     if files and not results:
         raise FastShareLoginError("search")
-    return results
+    return _FastSharePartial(results, page_status) if page_status else results
 
 
 def _fastshare_json2(term, page=1):
@@ -384,9 +453,16 @@ def webshare_search(term, token, offset=0):
         "category": "video", "sort": "", "wst": token,
     })
     results = []
-    for node in root.findall("file"):
+    nodes = root.findall("file")
+    if (root.tag != "response" or root.findtext("status") != "OK" or root.find("error") is not None
+            or root.findtext("total") is None):
+        raise InvalidPage("Neplatná odpověď Webshare.")
+    _validate_page(root.findtext("total"), len(nodes), WEBSHARE_PAGE, int(offset))
+    for node in nodes:
         name = _clean(node.findtext("name"))
         ident = node.findtext("ident") or ""
+        if not name or not re.fullmatch(r"[A-Za-z0-9_-]+", ident) or node.findtext("password") not in (None,"0","1"):
+            raise InvalidPage("Neúplný záznam Webshare.")
         if name and ident:
             results.append({
                 "name": name, "source": "WebShare",
@@ -417,7 +493,7 @@ def webshare_resolve(ident, token):
 # HellSpy public API. Search results keep a stable ID/hash; the signed CDN URL
 # is requested only when the user starts playback.
 HELLSPY_API = "https://api.hellspy.to/gw/"
-HELLSPY_UA = "Mozilla/5.0 (compatible; HlemistKino/0.4.4.52)"
+HELLSPY_UA = "Mozilla/5.0 (compatible; HlemistKino/%s)" % _VERSION
 
 class _HellspyNoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -440,25 +516,28 @@ def hellspy_search(term, limit=40, offset=0):
     try:
         with urllib.request.urlopen(req, timeout=20) as response:
             payload = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        if exc.code == 429:
-            raise RuntimeError("HellSpy dočasně omezuje počet dotazů. Zkus to za několik minut.")
-        raise RuntimeError("HellSpy: HTTP %s" % exc.code)
-    except Exception as exc:
-        raise RuntimeError("HellSpy: %s" % safe_error(exc)[:120])
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise InvalidPage("Neplatný JSON HellSpy.") from exc
 
     results = []
-    items = payload.get("items") if isinstance(payload, dict) else []
-    if not isinstance(items, list):
-        items = []
+    if (not isinstance(payload, dict) or not isinstance(payload.get("items"), list)
+            or payload.get("error") or payload.get("errors") or payload.get("success") is False
+            or str(payload.get("status", "ok")).lower() not in ("ok","success","200")):
+        raise InvalidPage("Neplatná odpověď HellSpy.")
+    items = payload["items"]
+    for field in ("total","totalCount"):
+        if field in payload:
+            _validate_page(str(payload[field]), len(items), int(limit), int(offset))
     for item in items:
-        if not isinstance(item, dict) or item.get("objectType") != "GWSearchVideo":
-            continue
+        if not isinstance(item, dict) or not isinstance(item.get("objectType"), str) or not item["objectType"]:
+            raise InvalidPage("Neplatný záznam HellSpy.")
+        if item.get("objectType") != "GWSearchVideo":
+            raise InvalidPage("Nerozpoznaný typ záznamu HellSpy.")
         file_id = str(item.get("id") or "")
         file_hash = str(item.get("fileHash") or "")
         name = _clean(item.get("title") or "")
-        if not (file_id.isdigit() and re.fullmatch(r"[0-9A-Za-z]+", file_hash) and name):
-            continue
+        if not (file_id.isdigit() and re.fullmatch(r"[0-9A-Za-z]+", file_hash) and name and isinstance(item.get("title"), str)):
+            raise InvalidPage("Neúplný záznam HellSpy.")
         size = _safe_nonnegative_int(item.get("size"))
         duration = _safe_nonnegative_int(item.get("duration"))
         thumbs = item.get("thumbs") or []
@@ -638,11 +717,17 @@ class _PartialPage(list):
     """Retain usable results without caching an incomplete season count."""
 
 
-def _webshare_paged(q, token, pages):
+class _FastSharePartial(_PartialPage):
+    def __init__(self, rows, status):
+        super().__init__(rows)
+        self.status = status
+
+
+def _webshare_paged(q, token, pages, start=0):
     out = []
     for p in range(max(1, pages)):
         try:
-            part = webshare_search(q, token, offset=p * WEBSHARE_PAGE)
+            part = webshare_search(q, token, offset=(start+p) * WEBSHARE_PAGE)
         except Exception:
             if out:
                 return _PartialPage(out)
@@ -653,7 +738,7 @@ def _webshare_paged(q, token, pages):
     return out
 
 
-def _webshare_search_authenticated(q, settings, pages=1):
+def _webshare_search_authenticated(q, settings, pages=1, start=0):
     """Reuse a saved WST token and reauthenticate once only when it is rejected."""
     token = str(settings.get("webshare_token", "") or "").strip()
     username = settings.get("webshare_user", "")
@@ -664,15 +749,18 @@ def _webshare_search_authenticated(q, settings, pages=1):
         token = webshare_login(username, password)
         settings["webshare_token"] = token
     try:
-        return _webshare_paged(q, token, pages)
+        return _webshare_paged(q, token, pages, start) if start else _webshare_paged(q, token, pages)
     except Exception as first_error:
-        if not username or not password:
+        if (not username or not password or not (
+                getattr(first_error, "code", None) in (401,403) or
+                isinstance(first_error, RuntimeError) and re.search(
+                    r"(?i)token|session|wst|login|přihl|unauthor|logged|revoked|expired|invalid user", str(first_error)))):
             raise
         # A stale/revoked token is refreshed once. Do not log or expose the token.
         try:
             token = webshare_login(username, password)
             settings["webshare_token"] = token
-            return _webshare_paged(q, token, pages)
+            return _webshare_paged(q, token, pages, start) if start else _webshare_paged(q, token, pages)
         except Exception:
             raise first_error
 
@@ -701,7 +789,7 @@ def theatre_results(items, title):
         name = _title_key(item.get("name"))
         if not any(" " + t + " " in " " + name + " " for t in keys):
             continue
-        if re.search(r"\b(?:s\d{1,2}\s*e\d{1,3}|\d{1,2}\s*x\s*\d{1,3}|e\d{1,3}|(?:epizoda|dil|ep) \d+|\d+ dil)\b", name):
+        if re.search(r"\b(?:s\d{1,2}\s*e\d{1,3}|\d{1,2}\s*x\s*\d{1,3}|e\d{1,3}|(?:epizoda|dil|ep) \d+|\d+ dil)\b", re.sub(r"\bx26[45]\b", "codec", name)):
             continue
         stage = bool(re.search(r"\b(?:divadlo|divadla|divadelni|predstaveni|inscenace|nd|cinohra)\b", name))
         actor = bool(set(_title_key(actors).split()).intersection(name.split()))
@@ -743,7 +831,7 @@ def _matches_catalog_title(filename, titles, year="", allow_uncertain=False):
     # without episode identifiers remain eligible below.
     if re.search(r"(?<![a-z0-9])s\d{1,2}\s*e\d{1,3}(?![a-z0-9])", name):
         return False
-    if re.search(r"(?<![a-z0-9])\d{1,2}\s*x\s*\d{1,3}(?![a-z0-9])", name):
+    if re.search(r"(?<![a-z0-9])\d{1,2}\s*x\s*\d{1,3}(?![a-z0-9])", re.sub(r"\bx26[45]\b", "codec", name)):
         return False
     if re.search(r"(?<![a-z0-9])e\d{1,3}(?![a-z0-9])", name):
         return False
@@ -753,6 +841,7 @@ def _matches_catalog_title(filename, titles, year="", allow_uncertain=False):
     # after a plain hyphen in a film title (which may describe a sequel).
     stem = re.sub(r"\.(mkv|mp4|avi|mov|wmv|ts|m2ts|mpg|mpeg)$", "", raw, flags=re.I)
     stem = re.sub(r"(?i)([. _](?:x26[45]|h[. ]?26[45]|hevc|avc|av1))-[a-z0-9][a-z0-9_]{1,24}$", r"\1", stem)
+    stem = re.sub(r"(?i)^(?:\s*\[(?:cz|sk|czsk|en|cz dabing|sk dabing)\]\s*)+", "", stem)
     core = _movie_key(stem)
     # Match the title first. Preserve words and sequel numbers inside it.
     theatre = re.search(r"\b(divadlo|j cimrman|jary cimrman|cimrman|divadelni|predstaveni)\b", core)
@@ -777,12 +866,17 @@ def _matches_catalog_title(filename, titles, year="", allow_uncertain=False):
         if years and (len(years) > 1 or (year and years != {str(year)})):
             continue
         suffix = re.sub(r"\b(?:19|20)\d{2}\b", " ", suffix)
-        suffix = re.sub(r"\b(?:web dl|blu ray|full hd|h 26[45]|[57] 1|10 bit|dts hd ma|ddp[57] 1)\b", " ", suffix)
+        suffix = re.sub(r"\b(?:web dl|blu ray|full hd|h 26[45]|(?:ddp?|aac|e?ac3|dts|truehd) ?(?:[57] 1|2 0)|[57] 1|10 bit|dts hd ma)\b", " ", suffix)
         suffix = re.sub(r"\b(?:mkv|mp4|avi|mov|wmv|ts|m2ts|mpg|mpeg)\s*$", "", suffix)
         unknown = [word for word in suffix.split() if word not in _RELEASE_TAGS]
         if not unknown:
             if year and not years and not allow_uncertain:
                 continue
+            return True
+        # Two trailing labels are candidates only after exact year and resolution.
+        if (allow_uncertain and year and years == {str(year)} and len(unknown) == 2
+                and re.fullmatch(r"(?:480p|720p|1080p|2160p|4k) [a-z]{3,24} [a-z]{3,24}", " ".join(suffix.split()))
+                and not set(unknown).intersection("trailer teaser bonus ukazka soundtrack sample preview extras serial epizoda part dil cast iii extended sequel".split())):
             return True
         # A single release label is only a candidate, never a confirmed match.
         if (allow_uncertain and len(unknown) == 1 and len(key.replace(" ", "")) >= 4
@@ -797,6 +891,7 @@ def _matches_catalog_title(filename, titles, year="", allow_uncertain=False):
 
 _RELEASE_TAGS = frozenset("""
 480p 576p 720p 1080p 1080i 2160p 4k uhd fhd fullhd hd hdr hdr10 dv
+xvid divx mp3 web dvd hdrip 3d imax remastered unrated multi czsk dd
 webdl webrip hdtv dvdrip brrip bdrip bluray remux x264 x265 hevc h264 h265 avc av1 10bit
 cz cze cs sk en eng dab czdab skdab czdabing skdabing extended dabing tit titulky aac dts ac3 mh atmos ddp truehd eac3
 """.split())
@@ -842,6 +937,7 @@ def _series_filter(term, titles, absolute=0, region=""):
         # Keep fractional episode markers distinct from whole episodes.
         name = re.sub(r"(?i)(\d)[.,](\d{1,2})(?=$|[\W_])(?![.,]\d\b)", r"\1fraction\2", name or "")
         key = _series_key(re.sub(r"^(?:\s*\[[^]]+\]\s*)+", "", name or ""))
+        key = re.sub(r"\bx26[45]\b", "hevc", key)
         leading = re.match(code_pattern, key)
         if marker and leading:
             rest = key[leading.end():].strip()
@@ -901,7 +997,7 @@ def _episode_name_filter(shows, title):
 
 
 def search_all(term, settings, pages=1, strict_titles=None, strict_year="", series_titles=None, alias_loader=None,
-               episode_title="", include_uncertain=False, absolute_episode=0, region=""):
+               episode_title="", include_uncertain=False, absolute_episode=0, region="", diagnostics=None, sport_page=0, sport_terms=()):
     """Return (results, errors, note). note is a short Czech message about year filtering or ''.
     pages > 1 lets WebShare return more than one page (used for counting a whole season).
     strict_titles enables exact catalog-title matching for TMDb-selected movies; ordinary
@@ -913,9 +1009,9 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
         providers.append(("FastShare", lambda q: fastshare_search(q, settings.get("fastshare_user", ""), settings.get("fastshare_pass", ""))))
     if settings.get("webshare_enabled", "true") == "true":
         depth = max(pages, 2) if strict_titles and include_uncertain else pages
-        providers.append(("WebShare", lambda q: _webshare_search_authenticated(q, settings, depth)))
+        providers.append(("WebShare", lambda q: _webshare_search_authenticated(q, settings, depth, sport_page) if sport_page else _webshare_search_authenticated(q, settings, depth)))
     if settings.get("hellspy_enabled", "true") == "true":
-        providers.append(("HellSpy", lambda q: hellspy_search(q, limit=40, offset=0)))
+        providers.append(("HellSpy", lambda q: hellspy_search(q, limit=40, offset=40*sport_page)))
     # Independent providers run concurrently; collect in original order for stable results.
     failed = set()
     partial = set()
@@ -930,15 +1026,27 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
                 try:
                     rows = future.result()
                     results.extend(rows)
+                    if isinstance(diagnostics, dict) and sport_terms:
+                        counts = diagnostics.setdefault("counts", {})
+                        counts[name] = counts.get(name, 0) + len(rows)
+                        if name in ("WebShare","HellSpy") and len(rows) >= (WEBSHARE_PAGE if name=="WebShare" else 40):
+                            diagnostics.setdefault("more", []).append([name,search_query])
                     if isinstance(rows, _PartialPage) and name not in partial:
                         partial.add(name)
-                        errors.append("%s: další stránku se nepodařilo načíst." % name)
+                        errors.append("%s: %s." % (name, rows.status.detail()) if isinstance(rows, _FastSharePartial)
+                                      else "%s: další stránku se nepodařilo načíst." % name)
                 except Exception as exc:
                     failed.add(name)
                     if name not in partial:
-                        errors.append("%s: %s" % (name, safe_error(exc)))
+                        detail = (exc.detail() if isinstance(exc, FastSharePageError) else
+                                  "Neplatná nebo neúplná odpověď" if isinstance(exc, (InvalidPage, ET.ParseError))
+                                  else safe_error(exc))
+                        errors.append("%s: %s" % (name, detail))
 
     collect(query)
+    for extra in sport_terms:
+        if extra != query:
+            collect(extra)
     movie_year = str(strict_year or year or "")
     if strict_titles and re.fullmatch(r"(?:19|20)[0-9]{2}", movie_year) and len(failed) < len(providers):
         collect(query + " " + movie_year)
@@ -1016,9 +1124,16 @@ def search_all(term, settings, pages=1, strict_titles=None, strict_year="", seri
     # Deduplicate before expensive filename parsing; selection uses only raw fields.
     results = _unique_results(results)
     protected = sum(bool(r.get("protected")) for r in results)
+    if isinstance(diagnostics, dict):
+        # Aggregate only; never expose protected titles, identifiers or links.
+        diagnostics.update(returned=len(results), protected=protected)
+        if series_titles is not None:
+            diagnostics["blocked"] = [{"name":r["name"],"source":r.get("source"),
+                                        "ident":r.get("ident"),"protected":True}
+                                       for r in results if r.get("protected")]
     if protected:
         results = [r for r in results if not r.get("protected")]
-        note = "Webshare vyžaduje heslo u %d souborů. HK je přeskočilo." % protected
+        note = "Zdroj vyžaduje heslo u %d souborů. HK je přeskočilo." % protected
     for item in results:
         item["tags"] = language_tags(item["name"])
         item["quality"] = quality_of(item)

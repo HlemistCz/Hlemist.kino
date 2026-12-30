@@ -22,13 +22,16 @@ def run(viewer, kind):
         pause = index.path + ".pause"
         progress = xbmcgui.DialogProgressBG()
         progress.create("A–Z", "Načítám knihovnu Kodi")
+        source_total = 0
         def update(n, total):
+            nonlocal source_total
+            source_total = total
             progress.update(int(95*n/total), "A–Z", "%d / %d" % (n, total))
         if os.path.exists(pause):
             os.remove(pause)
         count = kodi_index.refresh(root, viewer, kind, xbmc.executeJSONRPC,
                                    lambda: stop() or os.path.exists(pause), update)
-        message = "Hotovo (%d). Znovu otevřete A–Z." % count
+        message = "Načteno %d, přeskočeno %d. Znovu otevřete A–Z." % (count, source_total - count)
     except kodi_index.CatalogIndexError as exc:
         message = str(exc)
     except Exception as exc:

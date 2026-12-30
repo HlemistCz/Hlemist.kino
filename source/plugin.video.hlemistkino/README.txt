@@ -1,4 +1,9 @@
-HLEMIST.KINO 0.6.2.7 (komunitní vydání) – UŽIVATELSKÝ NÁVOD
+HLEMIST.KINO 0.6.2.21 (testovací verze) – UŽIVATELSKÝ NÁVOD
+NOVÉ V 0.6.2.21: České divadlo → Ostatní divadlo obsahuje také Dejvické divadlo, vedle původních divadel. Záložka funguje jako stávající vyhledávací položky pro oprávněný obsah; dostupnost záznamů není předem potvrzena.
+NOVÉ V 0.6.2.20: ČSFD bylo odstraněno z automatických katalogů, hodnocení a kontroly zdrojů. Nejlépe hodnocené používá TMDb; při dostupné záloze je zdroj označen jako IMDb (Cinemeta). České/slovenské katalogy zůstávají na TMDb. Volitelný QR odkaz na web ČSFD lze samostatně vypnout. Neprobíhají žádné automatické dotazy na ČSFD. Staré údaje o ČSFD v historii změn níže již neplatí.
+Žluté ✓ Zhlédnuto označuje dokončené video. Rozkoukáno ukazuje procenta podle uložené pozice. U souborů bez katalogového ID platí stav jen pro stejný zdroj. U seriálu se uvádí počet dokončených dílů.
+SPORT – UFC a OKTAGON otevřou přímo výsledky zapnutých zdrojů. Další stránky Webshare a HellSpy otevřeš pod výsledky. FastShare vrací jedinou dávku. Neověřená shoda znamená, že organizace chybí v názvu. Položka bez odkazu nejde přehrát. Obnovit výsledky obejde šestihodinovou mezipaměť.
+V nastavení doplňku zapni Zobrazit diagnostiku sportu pro počty výsledků. Znak ~ označuje odhad jazyka. F = FastShare, W = Webshare, H = HellSpy. Původní název je v detailu souboru.
 
 Rádio CZ/SK zůstává odstraněno. Relax nabízí samostatný krb (28:09), online a offline smyčky a stažené scény. Ostatní témata jsou dostupná pouze jako vyhledávací dotazy přes zapnuté zdroje, bez vestavěných externích přehrávačů. Samostatně nainstalované doplňky a uživatelská data se nemění.
 
@@ -77,7 +82,7 @@ Veřejná verze se instaluje z repozitáře https://hlemistcz.github.io/Hlemist.
 Nastavení a diagnostika → Průvodce nastavením. Zapněte požadované zdroje, vyplňte vlastní účty, nastavte jazyk, ověřte dostupnost služeb a vyberte nebo vytvořte rodinný profil. Používejte pouze obsah, ke kterému máte oprávnění.
 
 2. Filmy a seriály
-Vyberte Filmy → Hledat film nebo Seriály → Hledat seriál. Vyberte titul, u seriálu řadu a epizodu, poté dostupný zdroj. Katalog není zárukou dostupnosti souboru. Ve Filmech → České a slovenské filmy jsou společný katalog, české a slovenské filmy a výběr podle ČSFD. Vánoční filmy mají společnou, CZ/SK a zahraniční nabídku, všechny podle období. Pořadí ČSFD platí pro ověřené kandidáty na konkrétní stránce; při prázdné stránce lze pokračovat dál.
+Vyberte Filmy → Hledat film nebo Seriály → Hledat seriál. V Tematických seznamech najdete animované filmy a samostatný výběr animovaných seriálů z TMDb. Vyberte titul, u seriálu řadu a epizodu, poté dostupný zdroj. Katalog není zárukou dostupnosti souboru. Ve Filmech → České a slovenské filmy jsou společný katalog, české a slovenské filmy a TMDb výběr domácích filmů. V Seriálech → České a slovenské seriály je obdobný TMDb výběr domácích seriálů. Oba výběry fungují bez načítání ČSFD, včetně starších odkazů. Výběr TMDb řadí tituly podle hodnocení TMDb a vyžaduje alespoň 20 hlasů. Vánoční filmy mají společnou, CZ/SK a zahraniční nabídku, všechny podle období.
 
 České divadlo → Cimrman otevře katalog TMDb. V části Ostatní divadlo (ve vývoji) vyberte představení nebo scénu. Doplněk vyhledá záznamy v nastavených zdrojích až po výběru. Dostupnost se může lišit.
 
@@ -107,7 +112,7 @@ Další epizoda: přibližně minutu před koncem (u kratších epizod později)
 
 Pokud pro další díl chybí zdroj, zvolte Hledat znovu bez filtrů nebo Zpět na seznam epizod, pokud je tato volba dostupná. Bez uloženého času intra může doplněk nabídnout ruční posun o 60 sekund.
 
-QR hodnocení ČSFD je dostupné pouze u filmů. Po naskenování potvrďte hodnocení sami na webu ČSFD. Nabídku lze vypnout v nastavení přehrávání.
+QR odkaz na ČSFD je dostupný jen u filmů, je-li povolen v nastavení. Po naskenování hodnotíte sami na webu. Automatická nabídka po zhlédnutí je na nových instalacích vypnuta; stávající volba zůstává zachována.
 
 7. Titulky
 V nastavení povolte externí titulky. U filmu s rozpoznaným cizím zvukem otevřete kontextové menu souboru (dlouhý stisk OK) → Přehrát s externími titulky. Běžné přehrání nevyhledává externí titulky a nečeká na dialog. Zrušení přípravy titulků nic nespouští; soubor lze spustit běžným způsobem. OpenSubtitles může vyžadovat účet a API klíč. Titulky.com nabízí vyhledávací odkaz, nikoli automatické stažení. Lze načíst vlastní SRT. Tato změna neprokazuje, že Kodi nemůže zamrznout z jiného důvodu.
@@ -140,6 +145,9 @@ Dokončená videa přehrajete bez internetu v nabídce Stažené filmy nebo Sta�
 Relax → scéna → Hledat video prohledá zapnuté zdroje podle vybraného dotazu. Časovač a Stažená videa v Relaxu platí jen pro vestavěné scény.
 
 Ve Filmech a Seriálech najdete Podle sledování a Tematické seznamy. V katalogu u titulu s ID TMDb podržte OK a vyberte Prozkoumat titul. Vyberte herce pro jeho filmografii v aktuální sekci. Kolekce jsou pouze u filmů. Vyžaduje dostupné TMDb.
+
+KONTEXTOVÁ NABÍDKA (0.6.2.17)
+Dlouhý stisk OK na filmu, seriálu nebo epizodě: ruční zhlédnutí, nezhlédnutí, pokračování, historie a Můj seznam. Nezhlédnutí odstraní také uloženou pozici pro vybraný titul. Odebrání z historie pozici ani stav zhlédnutí nemění. Hromadné označení seriálu zahrnuje pouze běžné odvysílané díly s datem; vyžaduje dvě potvrzení. Pokračování vybere poslední rozkoukaný díl.
 
 --- HISTORIE VÝVOJE – starší verze ---
 
