@@ -102,6 +102,31 @@ Návrh: společná hierarchie tematických katalogů, CZ/SK priorita, filtrován
 3. Postupné rozšiřování o zbývající sekce a chovatelské podkategorie podle ověřené dostupnosti.
 4. Regresní testy a praktická akceptace: Android TV / Google TV, Windows, Android telefon; navigace ovladačem, jazyk, duplicity, profilem povolený obsah, výpadek zdroje, bezpečný návrat a zachování funkcí filmů/seriálů. Stav: NEPROVEDENO.
 
+### Předběžná rešerše tematických katalogů (30. 12. 2026)
+
+Podle výsledků předaných Markem, 31 hlášených skutečných vyhledávacích dotazů. Nejde o nezávislé opakování měření ani ověřený počet českých nebo oprávněně přehratelných videí.
+
+| Téma | FastShare | Webshare | HellSpy |
+|---|---:|---:|---:|
+| Dokumenty | 32+ | 628 | 64+ |
+| Vaření | 32+ | 429 | 64+ |
+| DIY – kutilství | 1 | 3 | 5 |
+| Rybaření | 32+ | 50 | 12 |
+| Chovatelství | 0 | 0 | 1 |
+| MTV | 32+ | 203 | 64+ |
+| Party | 32+ | 1 000 | 64+ |
+| Chill | 32+ | 391 | 64+ |
+
+FastShare/HellSpy: první dávka výsledků. Webshare: celkový počet hlášený API, možný strop 1 000. Dílčí Webshare výsledky: chov psů 132, chov koček 84, výcvik psa, 3D tisk a dílna po 1 000. Čísla se nesčítají: mohou se překrývat, zahrnovat duplicity či nesouvisející obsah. České názvy nejsou důkazem české zvukové stopy. Žádné soubory podle předané zprávy nebyly staženy ani přehrány.
+
+Doporučené realizační pořadí po stabilizaci HK:
+1. Vaření, Dokumenty, Rybaření – pilot tematických katalogů.
+2. DIY a Chovatelství – jemnější členění, audit přesnosti a dostupnosti oprávněného obsahu.
+3. MTV, Party a Chill – samostatný pilot, pouze podporované odkazy na oprávněný obsah; nestahovat ani nehostovat hudbu.
+4. Další volnočasové kategorie a Škola odložené do navazujících etap.
+
+Podmínka před implementací: ověřit na reprezentativním vzorku tematickou relevanci, typ média, skutečný jazyk (pokud dostupný), duplicity, přístupová oprávnění a kompatibilitu. Pilot nesmí zpomalit hlavní menu, blokovat jiné zdroje ani měnit uživatelská data. Čísla budoucích verzí neurčena. Stav ověření: NEPROVEDENO; tento zápis je pouze dokumentace předané rešerše.
+
 ### Další dříve schválené oblasti (zůstávají v backlogu)
 
 - Inspirace z BestOnKodi schválená Markem: principy TMDb Helper (tematické seznamy, herci, filmografie a doporučení) a Radio (vyhledávání a oblíbené stanice); používat vlastní implementaci nebo až po auditu kompatibilní licencované rozhraní.
