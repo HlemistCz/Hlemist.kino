@@ -369,7 +369,7 @@ class Directories(unittest.TestCase):
         output = self.visit(saved)
         self.assertIn("DramaOne", str(output["rows"]))
         state = json.loads((self.profile / "lifecycle.json").read_text())
-        self.assertEqual((state["previous"], state["version"]), ("0.6.2.7", "0.6.2.12"))
+        self.assertEqual((state["previous"], state["version"]), ("0.6.2.7", "0.6.2.13"))
 
     def test_upgrade(self):
         with zipfile.ZipFile(OLD) as z:

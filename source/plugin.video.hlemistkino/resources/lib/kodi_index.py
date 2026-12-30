@@ -109,31 +109,38 @@ def page(rpc, kind, start, size, saved=None):
         return total, None
     rows = []
     for item in batch:
-        if type(item[key]) is not int or item[key] <= 0:
-            raise CatalogIndexError("Neplatné ID.")
-        details = item.get("streamdetails") or {}
-        tags = item.get("tag") or []
-        if not isinstance(details, dict) or not isinstance(tags, list) or not all(isinstance(t,str) for t in tags):
-            raise CatalogIndexError("Neplatná metadata knihovny.")
-        audio = {_language(a.get("language")) for a in _stream_values(details,"audio")}
-        subtitles = {_language(a.get("language")) for a in _stream_values(details,"subtitle")}
-        qualities = {_resolution(v) for v in _stream_values(details,"video")}
-        # For a TV series Kodi does not expose aggregate streamdetails.
-        # Only an explicit local tag may add that facet; never infer it.
-        audio.update(_language(t[6:]) for t in tags if t.startswith("audio:"))
-        subtitles.update(_language(t[4:]) for t in tags if t.startswith("sub:"))
-        qualities.update(t[8:] for t in tags if t.startswith("quality:") and t[8:] in ("SD","720p","1080p","4K","8K"))
-        languages = audio | {_language(t[5:]) for t in tags if t.startswith("lang:")}
-        row = dict(source="kodi", id=str(item[key]), title=item["title"],
-                   original_title=item.get("originaltitle"), year=item.get("year") or None,
-                   genres=item.get("genre") or [], languages=sorted(languages-{ "" }),
-                   audio_languages=sorted(audio-{ "" }), subtitle_languages=sorted(subtitles-{ "" }),
-                   qualities=sorted(qualities-{ "" }),
-                   aliases=[t[6:] for t in tags if t.startswith("alias:")])
-        _row(row)
-        values = [row["title"], row["original_title"]] + row["genres"] + row["aliases"]
-        if any("://" in _text(v) for v in values):
-            raise CatalogIndexError("Odkaz místo metadat.")
+        try:
+            if not isinstance(item, dict):
+                raise CatalogIndexError("Neplatná položka.")
+            if type(item[key]) is not int or item[key] <= 0:
+                raise CatalogIndexError("Neplatné ID.")
+            details = item.get("streamdetails") or {}
+            tags = item.get("tag") or []
+            if not isinstance(details, dict) or not isinstance(tags, list) or not all(isinstance(t,str) for t in tags):
+                raise CatalogIndexError("Neplatná metadata knihovny.")
+            audio = {_language(a.get("language")) for a in _stream_values(details,"audio")}
+            subtitles = {_language(a.get("language")) for a in _stream_values(details,"subtitle")}
+            qualities = {_resolution(v) for v in _stream_values(details,"video")}
+            # For a TV series Kodi does not expose aggregate streamdetails.
+            # Only an explicit local tag may add that facet; never infer it.
+            audio.update(_language(t[6:]) for t in tags if t.startswith("audio:"))
+            subtitles.update(_language(t[4:]) for t in tags if t.startswith("sub:"))
+            qualities.update(t[8:] for t in tags if t.startswith("quality:") and t[8:] in ("SD","720p","1080p","4K","8K"))
+            languages = audio | {_language(t[5:]) for t in tags if t.startswith("lang:")}
+            row = dict(source="kodi", id=str(item[key]), title=item["title"],
+                       original_title=item.get("originaltitle"), year=item.get("year") or None,
+                       genres=item.get("genre") or [], languages=sorted(languages-{ "" }),
+                       audio_languages=sorted(audio-{ "" }), subtitle_languages=sorted(subtitles-{ "" }),
+                       qualities=sorted(qualities-{ "" }),
+                       aliases=[t[6:] for t in tags if t.startswith("alias:")])
+            _row(row)
+            values = [row["title"], row["original_title"]] + row["genres"] + row["aliases"]
+            if any("://" in _text(v) for v in values):
+                raise CatalogIndexError("Odkaz místo metadat.")
+        except (CatalogIndexError, KeyError, TypeError, ValueError, AttributeError):
+            # Keep source offsets and checksums intact across paused imports.
+            rows.append(None)
+            continue
         rows.append(row)
     payload = json.dumps(rows, sort_keys=True)
     return total, (fingerprint, payload, hashlib.sha256(payload.encode()).hexdigest())
@@ -183,14 +190,19 @@ def refresh(root, viewer, kind, rpc, stop, progress, size=200):
                     raise CatalogIndexError("Knihovna se během importu změnila. Opakujte obnovu.")
             check()
             def records():
-                seen = 0
+                seen = valid = 0
                 for pos, payload, checksum in db.execute("SELECT pos,payload,checksum FROM pages WHERE pos<? ORDER BY pos", (total,)):
                     if pos != seen or checksum != hashlib.sha256(payload.encode()).hexdigest():
                         raise CatalogIndexError("Poškozené průběžné uložení.")
                     check()
                     batch = json.loads(payload)
                     seen += len(batch)
-                    yield from batch
+                    for row in batch:
+                        if row is not None:
+                            valid += 1
+                            yield row
+                if not valid:
+                    raise CatalogIndexError("Žádná platná položka. Původní index zachován.")
                 if seen != total:
                     raise CatalogIndexError("Neúplný import.")
                 check()

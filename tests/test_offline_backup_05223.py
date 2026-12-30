@@ -180,5 +180,18 @@ class OfflineBackups(unittest.TestCase):
         self.assertEqual(Path(self.lib.path).read_bytes(), live)
 
 
+    def test_corrupt_poster_clears_only_snapshot_reference(self):
+        job, _ = self.finished()
+        Path(self.lib.metadata(job["id"])["poster"]).write_bytes(b"bad")
+        live = Path(self.lib.path).read_bytes()
+        with self.backup() as z:
+            manifest = json.loads(z.read("snapshot-manifest.json"))
+            self.assertEqual(len(manifest["offline_omitted_posters"]), 1)
+            row = json.loads(z.read("offline-library.json"))["rows"][job["id"]]
+            self.assertEqual((row["poster"], row["poster_hash"]), ("", ""))
+            self.assertEqual(row["title"], "Metadata")
+        self.assertEqual(Path(self.lib.path).read_bytes(), live)
+
+
 if __name__ == "__main__":
     unittest.main()

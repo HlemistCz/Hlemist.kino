@@ -12,7 +12,12 @@ import urllib.request
 import urllib.error
 import xml.etree.ElementTree as ET
 
-UA = "HlemistKino/0.4.4.52 Kodi"
+import os
+try:
+    _VERSION = ET.parse(os.path.join(os.path.dirname(__file__), "..", "..", "addon.xml")).getroot().get("version", "unknown")
+except (OSError, ET.ParseError):
+    _VERSION = "unknown"
+UA = "HlemistKino/%s Kodi" % _VERSION
 
 
 def _request(url, data=None, headers=None, timeout=18):
@@ -417,7 +422,7 @@ def webshare_resolve(ident, token):
 # HellSpy public API. Search results keep a stable ID/hash; the signed CDN URL
 # is requested only when the user starts playback.
 HELLSPY_API = "https://api.hellspy.to/gw/"
-HELLSPY_UA = "Mozilla/5.0 (compatible; HlemistKino/0.4.4.52)"
+HELLSPY_UA = "Mozilla/5.0 (compatible; HlemistKino/%s)" % _VERSION
 
 class _HellspyNoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -701,7 +706,7 @@ def theatre_results(items, title):
         name = _title_key(item.get("name"))
         if not any(" " + t + " " in " " + name + " " for t in keys):
             continue
-        if re.search(r"\b(?:s\d{1,2}\s*e\d{1,3}|\d{1,2}\s*x\s*\d{1,3}|e\d{1,3}|(?:epizoda|dil|ep) \d+|\d+ dil)\b", name):
+        if re.search(r"\b(?:s\d{1,2}\s*e\d{1,3}|\d{1,2}\s*x\s*\d{1,3}|e\d{1,3}|(?:epizoda|dil|ep) \d+|\d+ dil)\b", re.sub(r"\bx26[45]\b", "codec", name)):
             continue
         stage = bool(re.search(r"\b(?:divadlo|divadla|divadelni|predstaveni|inscenace|nd|cinohra)\b", name))
         actor = bool(set(_title_key(actors).split()).intersection(name.split()))
@@ -743,7 +748,7 @@ def _matches_catalog_title(filename, titles, year="", allow_uncertain=False):
     # without episode identifiers remain eligible below.
     if re.search(r"(?<![a-z0-9])s\d{1,2}\s*e\d{1,3}(?![a-z0-9])", name):
         return False
-    if re.search(r"(?<![a-z0-9])\d{1,2}\s*x\s*\d{1,3}(?![a-z0-9])", name):
+    if re.search(r"(?<![a-z0-9])\d{1,2}\s*x\s*\d{1,3}(?![a-z0-9])", re.sub(r"\bx26[45]\b", "codec", name)):
         return False
     if re.search(r"(?<![a-z0-9])e\d{1,3}(?![a-z0-9])", name):
         return False
@@ -753,6 +758,7 @@ def _matches_catalog_title(filename, titles, year="", allow_uncertain=False):
     # after a plain hyphen in a film title (which may describe a sequel).
     stem = re.sub(r"\.(mkv|mp4|avi|mov|wmv|ts|m2ts|mpg|mpeg)$", "", raw, flags=re.I)
     stem = re.sub(r"(?i)([. _](?:x26[45]|h[. ]?26[45]|hevc|avc|av1))-[a-z0-9][a-z0-9_]{1,24}$", r"\1", stem)
+    stem = re.sub(r"(?i)^(?:\s*\[(?:cz|sk|czsk|en|cz dabing|sk dabing)\]\s*)+", "", stem)
     core = _movie_key(stem)
     # Match the title first. Preserve words and sequel numbers inside it.
     theatre = re.search(r"\b(divadlo|j cimrman|jary cimrman|cimrman|divadelni|predstaveni)\b", core)
@@ -777,7 +783,7 @@ def _matches_catalog_title(filename, titles, year="", allow_uncertain=False):
         if years and (len(years) > 1 or (year and years != {str(year)})):
             continue
         suffix = re.sub(r"\b(?:19|20)\d{2}\b", " ", suffix)
-        suffix = re.sub(r"\b(?:web dl|blu ray|full hd|h 26[45]|[57] 1|10 bit|dts hd ma|ddp[57] 1)\b", " ", suffix)
+        suffix = re.sub(r"\b(?:web dl|blu ray|full hd|h 26[45]|(?:ddp?|aac|e?ac3|dts|truehd) ?(?:[57] 1|2 0)|[57] 1|10 bit|dts hd ma)\b", " ", suffix)
         suffix = re.sub(r"\b(?:mkv|mp4|avi|mov|wmv|ts|m2ts|mpg|mpeg)\s*$", "", suffix)
         unknown = [word for word in suffix.split() if word not in _RELEASE_TAGS]
         if not unknown:
@@ -797,6 +803,7 @@ def _matches_catalog_title(filename, titles, year="", allow_uncertain=False):
 
 _RELEASE_TAGS = frozenset("""
 480p 576p 720p 1080p 1080i 2160p 4k uhd fhd fullhd hd hdr hdr10 dv
+xvid divx mp3 web dvd hdrip 3d imax remastered unrated multi czsk dd
 webdl webrip hdtv dvdrip brrip bdrip bluray remux x264 x265 hevc h264 h265 avc av1 10bit
 cz cze cs sk en eng dab czdab skdab czdabing skdabing extended dabing tit titulky aac dts ac3 mh atmos ddp truehd eac3
 """.split())
@@ -842,6 +849,7 @@ def _series_filter(term, titles, absolute=0, region=""):
         # Keep fractional episode markers distinct from whole episodes.
         name = re.sub(r"(?i)(\d)[.,](\d{1,2})(?=$|[\W_])(?![.,]\d\b)", r"\1fraction\2", name or "")
         key = _series_key(re.sub(r"^(?:\s*\[[^]]+\]\s*)+", "", name or ""))
+        key = re.sub(r"\bx26[45]\b", "hevc", key)
         leading = re.match(code_pattern, key)
         if marker and leading:
             rest = key[leading.end():].strip()

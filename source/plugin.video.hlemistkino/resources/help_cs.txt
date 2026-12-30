@@ -1,4 +1,4 @@
-HLEMIST.KINO 0.6.2.12 (testovací verze) – UŽIVATELSKÝ NÁVOD
+HLEMIST.KINO 0.6.2.13 (testovací verze) – UŽIVATELSKÝ NÁVOD
 Žluté ✓ Zhlédnuto označuje dokončené video. Rozkoukáno ukazuje procenta podle uložené pozice. U souborů bez katalogového ID platí stav jen pro stejný zdroj. U seriálu se uvádí počet dokončených dílů.
 SPORT – UFC a OKTAGON otevřou přímo výsledky zapnutých zdrojů. Další stránky Webshare a HellSpy otevřeš pod výsledky. FastShare vrací jedinou dávku. Neověřená shoda znamená, že organizace chybí v názvu. Položka bez odkazu nejde přehrát. Obnovit výsledky obejde šestihodinovou mezipaměť.
 V nastavení doplňku zapni Zobrazit diagnostiku sportu pro počty výsledků. Znak ~ označuje odhad jazyka. F = FastShare, W = Webshare, H = HellSpy. Původní název je v detailu souboru.

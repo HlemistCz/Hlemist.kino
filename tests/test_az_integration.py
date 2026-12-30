@@ -32,6 +32,17 @@ class Integration(unittest.TestCase):
     def sync(self, stop=lambda:False, progress=lambda n,t:None):
         return k.refresh(self.root,"main","movies",self.rpc,stop,progress,size=2)
 
+    def test_bad_rows_across_pages(self):
+        self.raw[0]["year"] = 3000
+        self.raw[1]["title"] = ""
+        self.raw[3]["genre"] = ["https://invalid"]
+        self.assertEqual(self.sync(), 4)
+        self.assertEqual(self.idx.status("main","movies")["count"], 4)
+        self.raw = [dict(x, title="") for x in self.raw]
+        with self.assertRaises(k.CatalogIndexError):
+            self.sync()
+        self.assertEqual(self.idx.status("main","movies")["count"], 4)
+
     def test_global_combination(self):
         self.sync()
         rows, more = self.idx.browse("main","movies",initial="C",genre="Fantasy",language="cs",

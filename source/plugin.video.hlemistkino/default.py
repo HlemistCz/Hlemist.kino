@@ -717,15 +717,16 @@ def show_watched(section, completed=False):
         li = xbmcgui.ListItem(label=_marked(i.get("name") or i["src"], i), label2=when)
         set_info(li, {"title": i.get("name", ""), "plot": "Přehráno: %s" % when})
         li.setProperty("IsPlayable", "true")
+        menu = []
         if i.get("q"):
             again = dict(action="search", q=i["q"], section=i.get("section",section), name=i.get("name",""))
             again.update(_episode_identity(i))
             if again["section"] == "movies" and i.get("tmdb_id"):
                 again["tmdb_id"] = i["tmdb_id"]
-            li.addContextMenuItems([("Hledat znovu", "Container.Update(%s)" % url_for(**again))])
+            menu.extend([("Hledat znovu", "Container.Update(%s)" % url_for(**again))])
         rating_title = rating_offer.title_query(i) if completed and i.get("section", section) == "movies" else ""
         if rating_title:
-            li.addContextMenuItems([("Ohodnotit na ČSFD (QR)", "RunPlugin(%s)" %
+            menu.extend([("Ohodnotit na ČSFD (QR)", "RunPlugin(%s)" %
                                     url_for(action="csfd_qr", name=rating_title))])
         progress_item = next((p for p in progress
                               if playback.same_progress_item(p,i)
@@ -734,8 +735,10 @@ def show_watched(section, completed=False):
         if progress_item:
             replay_item.update(progress_item)
             li.setLabel2("Pokračovat · %s" % fmt_duration(_safe_history_seconds(progress_item.get("position", 0))))
-            li.addContextMenuItems([("Přehrát od začátku", "PlayMedia(%s)" % url_for(
+            menu.extend([("Přehrát od začátku", "PlayMedia(%s)" % url_for(
                 **_replay_params(replay_item, restart="1")))])
+        if menu:
+            li.addContextMenuItems(menu)
         replay_params = _replay_params(replay_item, **({"resume": "1"} if progress_item else {}))
         xbmcplugin.addDirectoryItem(HANDLE, url_for(**replay_params), li, False)
     xbmcplugin.setContent(HANDLE, "songs" if section == "music" else "videos")
@@ -1662,6 +1665,11 @@ def language_badge(item):
         labels.append("🇸🇰 SK")
     if "SK" in subs:
         labels.append("SK TIT")
+    if not labels and not verified:
+        import re
+        hints = re.findall(r"(?<![A-Z0-9])(CZ|SK|CZSK)(?![A-Z0-9])", str(item.get("name") or "").upper())
+        if hints:
+            return " / ".join(dict.fromkeys(hints)) + " (odhad)"
     if not labels:
         labels.append("❔ Jazyk neověřen" if not verified else "Jiné / nezjištěné stopy")
     return " / ".join(labels) + (" (odhad)" if estimated else " (ověřeno)" if verified and (audio or subs) else "")
@@ -2038,7 +2046,7 @@ def show_search(params):
         add_info("Vyhledávání není úplné", " | ".join(errors))
     elif not items and params.get("section") == "movies" and not params.get("sport_kind") and (total or news_lang not in _NEWS_LANG):
         movie_empty_info(total, note, hidden)
-    if not items and not total and strict_titles:
+    if strict_titles and not params.get("sport_kind"):
         add_folder("Hledat bez filtru názvu a roku", action="search", section="movies",
                    files="1", q=params.get("title") or params.get("q",""), strict="0")
         if errors:
@@ -2240,12 +2248,15 @@ def _episode_file_cache_save(data):
         xbmc.log("Hlemist.kino cache dílů: %s" % safe_error(exc), xbmc.LOGWARNING)
 
 
-def _season_episode_file_counts(show_name, season_number, tmdb_id=""):
+def _season_episode_file_counts(show_name, season_number, tmdb_id="", local_name=""):
     """Search one season (up to 3 WebShare pages) and count files per episode number.
     Failed or empty searches are never cached."""
     enabled = "".join("1" if ADDON.getSetting(k) != "false" else "0" for k in
                       ("fastshare_enabled", "webshare_enabled", "hellspy_enabled"))
-    key = "v3|%s|%s|%s|%02d" % (enabled, str(tmdb_id), show_name.lower(), int(season_number))
+    titles = [show_name]
+    if local_name and local_name.strip().casefold() != show_name.strip().casefold():
+        titles.append(local_name.strip())
+    key = "v4|%s|%s|%r|%02d" % (enabled, str(tmdb_id), titles, int(season_number))
     cache = _episode_file_cache_load()
     entry = cache.get(key) if isinstance(cache, dict) else None
     saved = entry.get("counts") if isinstance(entry, dict) else None
@@ -2255,7 +2266,6 @@ def _season_episode_file_counts(show_name, season_number, tmdb_id=""):
         return {int(k): v for k, v in saved.items()}
     if not isinstance(cache, dict):
         cache = {}
-    query = "%s S%02d" % (show_name, int(season_number))
     settings = {k: ADDON.getSetting(k) for k in (
         "fastshare_enabled", "webshare_enabled", "hellspy_enabled", "fastshare_user", "fastshare_pass",
         "webshare_user", "webshare_pass", "webshare_token")}
@@ -2270,7 +2280,19 @@ def _season_episode_file_counts(show_name, season_number, tmdb_id=""):
         if progress is not None:
             progress.update(45, "Vyhledávám soubory (až 3 stránky WebShare)…")
         original_token = settings.get("webshare_token", "")
-        files, errors, note = search_all(query, settings, pages=3, series_titles=[show_name])
+        files, errors, seen = [], [], set()
+        for title in titles:
+            query = "%s S%02d" % (title, int(season_number))
+            batch, issues, _ = search_all(query, settings, pages=3, series_titles=titles)
+            errors.extend(issues)
+            for item in batch:
+                ref = item.get("ident") or item.get("url") or item.get("id")
+                if ref:
+                    identity = (item.get("source"), str(ref))
+                    if identity in seen:
+                        continue
+                    seen.add(identity)
+                files.append(item)
         refreshed_token = settings.get("webshare_token", "")
         if refreshed_token and refreshed_token != original_token and original_token == ADDON.getSetting("webshare_token"):
             ADDON.setSetting("webshare_token", refreshed_token)
@@ -2647,7 +2669,7 @@ def show_tv_episodes(params):
     countries = show_meta.get("origin_country") or []
     region = str(countries[0]).lower() if isinstance(countries, list) and len(countries) == 1 else ""
     offset = episode_offset(show_meta.get("seasons"), season_number)
-    counts = _season_episode_file_counts(search_name, season_number, tmdb_id)
+    counts = _season_episode_file_counts(search_name, season_number, tmdb_id, show_name)
     states = viewing_index(load_completed(), load_progress())
     for episode_index, episode in enumerate(episodes):
         number = int(episode.get("episode_number") or 0)
@@ -2659,6 +2681,8 @@ def show_tv_episodes(params):
         file_count = int(counts.get(number, 0))
         rating_text = ("TMDb %.1f/10" % rating) if rating > 0 else "TMDb bez hodnocení"
         files_text = "%d %s" % (file_count, cz_plural(file_count, "soubor", "soubory", "souborů"))
+        if not file_count:
+            files_text = "Ověřit po otevření"
         air_date = (episode.get("air_date") or "").strip()
         date_text = " · " + air_date if air_date else ""
         label = "%02d. %s  (%s · %s%s)" % (number, title, rating_text, files_text, date_text)
@@ -3324,6 +3348,17 @@ def child_dispatch(params):
         xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
 
 
+def _return_after_action(action, params):
+    section = params.get("section", "movies")
+    if action == "clear_search_history":
+        return dict(action="search_menu", section=section)
+    if action == "az" and params.get("mode") in ("refresh", "pause"):
+        return dict(action="az", section=section)
+    if action in ("available_news", "language_news") and params.get("refresh") == "1":
+        return dict(action=action, section=section,
+                    **{k:params[k] for k in ("lang", "news_filter") if k in params})
+
+
 def main():
     global ACTIVE_PROFILE, _view_snapshot
     _view_snapshot = None
@@ -3645,6 +3680,10 @@ def main():
         add_folder("Stažené filmy a seriály / Offline", action="offline_menu")
         add_folder("Nastavení a diagnostika", action="diagnostics_menu")
     xbmcplugin.endOfDirectory(HANDLE, succeeded=ok, cacheToDisc=False)
+    if ok:
+        target = _return_after_action(action, params)
+        if target:
+            xbmc.executebuiltin("Container.Update(%s,replace)" % url_for(**target))
 
 
 if __name__ == "__main__":

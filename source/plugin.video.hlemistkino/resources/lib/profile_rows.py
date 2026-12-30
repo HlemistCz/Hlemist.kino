@@ -239,6 +239,14 @@ def _current(path, refresh=False):
         _set(path, rows)
         return rows
     if refresh and not _anchored(path):
+        # No hardlinks on some volumes. Avoid re-writing identical data.
+        # Equality is never accepted as proof for recovery of damaged lists.
+        if not os.path.lexists(path + '.anchor') and os.path.isfile(path + '.good'):
+            try:
+                if _read(path + '.good') == rows:
+                    return rows
+            except (OSError, ValueError, RecursionError):
+                pass
         # Includes first use after upgrading an old version. Establish a mirror
         # from the valid CURRENT primary, never from unproven .good.
         try:
