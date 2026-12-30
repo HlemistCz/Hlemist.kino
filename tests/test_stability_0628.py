@@ -6,27 +6,28 @@ from pathlib import Path
 from unittest.mock import patch, Mock
 
 sys.path.insert(0,sys.argv.pop(1))
-from resources.lib import event_calendar as cal, ratings, tv_stations as tv
+from resources.lib import sport_results as sport, ratings, tv_stations as tv
 
 
 class Stability(unittest.TestCase):
-    def test_calendar_dates(self):
+    def test_cache(self):
         with tempfile.TemporaryDirectory() as root:
-            with patch.object(cal.urllib.request, "urlopen") as fetch:
-                response = fetch.return_value.__enter__.return_value
-                response.geturl.return_value = cal.URL
-                response.read.return_value = b"<h2>OKTAGON 101: Duel</h2> 16.01.2027 <h2>OKTAGON 102</h2> 19.02.2027"
-                cal.refresh(root)
-                cal.refresh(root)
-                fetch.assert_called_once()
-            self.assertEqual(cal.latest(root,dt.date(2027,1,16)),100)
-            self.assertEqual(cal.latest(root,dt.date(2027,1,17)),101)
+            path = str(Path(root,"sport.json"))
+            settings = {"hellspy_enabled":"true"}
+            row = dict(name="UFC 123",url="hellspy://3/fixture",source="HellSpy")
+            lookup = Mock(return_value=([row],[],""))
+            with patch.object(sport.time,"time",side_effect=[1,2,21601,21602]):
+                for force in [False,False,False,True]:
+                    result = sport.fetch(path,"ufc",settings,lookup,{},force)
+                    self.assertEqual(result[0][0]["name"],"UFC 123")
+            self.assertEqual(lookup.call_count,3)
 
-    def test_calendar_corruption(self):
+    def test_credentials(self):
         with tempfile.TemporaryDirectory() as root:
-            Path(root,"oktagon_dates.json").write_text("{")
-            self.assertEqual(cal.latest(root),100)
-            self.assertEqual(cal.parse("<script>OKTAGON 999 10.01.2027</script>OKTAGON 201 31.02.2027"),{})
+            path = str(Path(root,"sport.json"))
+            row = dict(name="UFC 123",url="https://invalid/|Cookie=secret",source="FastShare")
+            sport.fetch(path,"ufc",{"fastshare_enabled":"true"},Mock(return_value=([row],[],"")),{})
+            self.assertNotIn("secret",Path(path).read_text())
 
     def test_station_markup(self):
         page = """<li id='a' class='tab act'><a href='?x=3&amp;dt=30.12.2026'>

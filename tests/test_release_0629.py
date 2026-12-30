@@ -123,7 +123,7 @@ class RelaxTests(unittest.TestCase):
 class ReleaseTests(unittest.TestCase):
     def test_manifest(self):
         a=ET.parse(ROOT/'addon.xml').getroot()
-        self.assertEqual((a.get('id'),a.get('version')),('plugin.video.hlemistkino','0.6.2.8'))
+        self.assertEqual((a.get('id'),a.get('version')),('plugin.video.hlemistkino','0.6.2.9'))
         self.assertEqual([(i.get('addon'),i.get('version')) for i in a.findall('requires/import')],[('xbmc.python','3.0.0')])
 
     def test_no_external_reference_in_code_settings_or_help(self):

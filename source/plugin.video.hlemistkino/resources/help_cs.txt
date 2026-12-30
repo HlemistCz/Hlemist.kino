@@ -1,5 +1,5 @@
-HLEMIST.KINO 0.6.2.8 (testovací verze) – UŽIVATELSKÝ NÁVOD
-Při zapnutých aktualizacích novinek na pozadí HK jednou denně kontroluje termíny na oktagonmma.com. Uplynulý termín nepotvrzuje konání ani dostupnost záznamu. Když výběr ČSFD nemá známky, lze načítání zopakovat nebo otevřít TMDb.
+HLEMIST.KINO 0.6.2.9 (testovací verze) – UŽIVATELSKÝ NÁVOD
+SPORT – UFC a OKTAGON nabízí hledání turnaje a nalezené záznamy. Číslované turnaje řadíme sestupně podle čísla. Výběr je omezený odpovědí zdrojů. Webshare a HellSpy mohou použít uložené výsledky až šest hodin. FastShare obnovuje odkazy při otevření. Obnovit výsledky spustí nové hledání. Dostupnost ověří až přehrání.
 
 Rádio CZ/SK zůstává odstraněno. Relax nabízí samostatný krb (28:09), online a offline smyčky a stažené scény. Ostatní témata jsou dostupná pouze jako vyhledávací dotazy přes zapnuté zdroje, bez vestavěných externích přehrávačů. Samostatně nainstalované doplňky a uživatelská data se nemění.
 

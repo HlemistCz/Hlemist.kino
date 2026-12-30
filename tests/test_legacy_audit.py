@@ -56,9 +56,8 @@ class Legacy(unittest.TestCase):
         rows=[]
         f=function("sport_numbers",_profile_root=lambda: str(ROOT),add_folder=lambda label,**q:rows.append(q),add_info=lambda *args:None)
         f({"kind":"oktagon","page":"0"})
-        self.assertEqual(rows[0]["sport_number"],"100")
-        self.assertEqual(rows[29]["sport_number"],"71")
-        self.assertEqual(rows[30]["page"],"1")
+        self.assertEqual([r["action"] for r in rows],["sport_prompt","search"])
+        self.assertEqual(rows[1]["sport_kind"],"oktagon")
     def test_csfd_links_deduplicate_and_wrong_domain(self):
         page='<a href="/film/123/">A</a><a href="/film/123-name/">B</a><a href="https://example.invalid/film/9/">C</a><a href="/film/456-other/prehled/">D</a>'
         self.assertEqual(ratings._film_links(page),["/film/123/","/film/456-other/"])

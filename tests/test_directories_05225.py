@@ -215,15 +215,16 @@ class Directories(unittest.TestCase):
         self.assertIn("Sluha.dvou.pánů", labels)
         self.assertLess(labels.index("Narodni divadlo"), labels.index("Sluha.dvou.pánů"))
 
-    def test_sport_verified_calendar_and_direct_route(self):
+    def test_sport_feed_and_direct_route(self):
         home = self.visit()
         menu = self.visit(self.link(home, action="sport"))
         listing = self.visit(self.link(menu, action="sport_numbers", kind="oktagon"))
-        items = [route(u) for u, _, _ in listing["rows"] if route(u).get("sport_number")]
-        self.assertEqual([x["sport_number"] for x in items], [str(n) for n in range(100,70,-1)])
-        self.assertTrue(all(x["files"] == "1" for x in items))
+        self.assertEqual(len(listing["rows"]),2)
         self.assertFalse(listing["calls"])
-        output = self.visit(self.link(listing, action="search", sport_number="78"), mode="sport_fixture")
+        feed = self.link(listing, action="search", sport_feed="1")
+        output = self.visit(feed, mode="sport_fixture")
+        refresh = self.link(output, refresh_sport="1")
+        self.assertEqual(self.visit(refresh,"sport_fixture")["calls"].count("hell"),1)
         self.assertEqual(output["calls"].count("hell"), 1)
         self.assertTrue(any("vráceno 3 / shoda 1 / zobrazeno 1" in label for _,label,_ in output["rows"]), output)
         self.assertTrue(any(route(url).get("action") == "play" for url,_,folder in output["rows"] if not folder),output)
@@ -338,7 +339,7 @@ class Directories(unittest.TestCase):
         output = self.visit(saved)
         self.assertIn("DramaOne", str(output["rows"]))
         state = json.loads((self.profile / "lifecycle.json").read_text())
-        self.assertEqual((state["previous"], state["version"]), ("0.6.2.7", "0.6.2.8"))
+        self.assertEqual((state["previous"], state["version"]), ("0.6.2.7", "0.6.2.9"))
 
     def test_upgrade(self):
         with zipfile.ZipFile(OLD) as z:

@@ -1848,35 +1848,47 @@ def show_search(params):
     started = time.time()
     initial_settings = provider_settings.copy()
     original_token = provider_settings.get("webshare_token", "")
-    sport_search = (params.get("sport_kind") in ("ufc", "oktagon")
-                    and str(params.get("sport_number", "")).isdigit())
+    sport_search = params.get("sport_kind") in ("ufc", "oktagon")
+    feed = sport_search and params.get("sport_feed") == "1"
     sport_diag = {}
-    items, errors, note = search_all(
-        params.get("q", ""), provider_settings,
-        episode_title=params.get("episode_title", ""),
-        absolute_episode=params.get("absolute_episode", 0), region=params.get("region", ""),
-        alias_loader=lambda: series_aliases(
-            params.get("show_tmdb_id"), tmdb_key()),
-        series_titles=[params.get("show_name"), params.get("search_name")] if params.get("section") == "series" else None,
-        strict_titles=strict_titles or None,
-        include_uncertain=bool(strict_titles),
-        strict_year=params.get("year", ""),
-        **({"diagnostics": sport_diag} if sport_search else {}),
-    )
+    if sport_search:
+        from resources.lib import sport_results
+    if feed:
+        kind = params["sport_kind"]
+        path = os.path.join(profiles.directory(_profile_root(), ACTIVE_PROFILE), "sport_" + kind + ".json")
+        items, errors, note = sport_results.fetch(path, kind, provider_settings, search_all,
+                                                  sport_diag, params.pop("refresh_sport", "") == "1")
+        add_folder("Obnovit výsledky", **dict(params, refresh_sport="1"))
+    else:
+        items, errors, note = search_all(
+            params.get("q", ""), provider_settings,
+            episode_title=params.get("episode_title", ""),
+            absolute_episode=params.get("absolute_episode", 0), region=params.get("region", ""),
+            alias_loader=lambda: series_aliases(
+                params.get("show_tmdb_id"), tmdb_key()),
+            series_titles=[params.get("show_name"), params.get("search_name")] if params.get("section") == "series" else None,
+            strict_titles=strict_titles or None,
+            include_uncertain=bool(strict_titles),
+            strict_year=params.get("year", ""),
+            **({"diagnostics": sport_diag} if sport_search else {}),
+        )
     if "_movie_cache" in globals():
         if profiles.active(_profile_root()) != ACTIVE_PROFILE or _news_settings() != initial_settings:
             add_info("Účet nebo profil se změnil", "Otevři titul znovu.")
             return
-        items = _movie_cache(params, initial_settings, items, errors, started=started)
+        if not sport_search:
+            items = _movie_cache(params, initial_settings, items, errors, started=started)
     sport_received = len(items)
     sport_protected = sport_diag.get("protected", 0)
     sport_reported = sport_diag.get("returned", sport_received)
-    if sport_search:
+    if sport_search and not str(params.get("sport_number", "")).isdigit():
+        items = [i for i in items if sport_results.number(i.get("name") or "", params["sport_kind"]) >= 0]
+    elif sport_search:
         items = [item for item in items if _sport_name_matches(
             item.get("name", ""), params["sport_kind"], params["sport_number"])]
     sport_matched = len(items)
     hidden = 0
-    if ADDON.getSetting("show_unplayable") != "true":
+    if sport_search or ADDON.getSetting("show_unplayable") != "true":
         playable = [i for i in items if is_playable(i)]
         hidden = len(items) - len(playable)
         items = playable
@@ -1970,6 +1982,8 @@ def show_search(params):
         # Recommended: Czech/Slovak availability first, then resolution, HDR and audio.
         return (-item.get("stage_score", 0), cz_rank, -qrank, -actual_pixels, -hdr_rank, -audio_rank, -size)
     items = sorted(items, key=lambda item: (bool(item.get("uncertain_movie")), _sort_key(item), str(item.get("name") or "").casefold()))
+    if sport_search and sort_mode == "recommended":
+        items.sort(key=lambda i: sport_results.number(i["name"], params["sport_kind"]), reverse=True)
     if total:
         sort_labels = {"recommended": "Doporučené", "resolution": "Nejvyšší rozlišení",
                        "audio": "Nejlepší zvuk", "smallest": "Nejmenší soubor", "largest": "Největší soubor"}
@@ -2838,63 +2852,17 @@ def show_catalog(params):
 
 
 def sport_menu():
-    """Browsable event-number selection, with optional text search."""
-    add_folder("UFC – vybrat turnaj", action="sport_numbers", kind="ufc", page="0")
-    add_folder("OKTAGON – vybrat turnaj", action="sport_numbers", kind="oktagon", page="0")
+    for kind in ("ufc","oktagon"):
+        add_folder(kind.upper(), action="sport_numbers", kind=kind)
     add_folder("Box – hledat záznam", action="sport_prompt", kind="box")
-    add_info("Jak funguje SPORT", "Vyberte číslo turnaje. Doplněk pak hledá záznam ve vašich zapnutých zdrojích. Seznam čísel není ověřený kalendář turnajů a dostupnost videa není zaručena.")
 
 
 def sport_numbers(params):
-    kind = params.get("kind", "ufc")
-    if kind not in ("ufc", "oktagon"):
-        kind = "ufc"
-    # Initial OKTAGON seed checked against official event #100 on 29.12.2026.
-    # This is not a complete calendar. A later/historical explicit anchor may
-    # be selected without a version update; never clamp it to the seed.
-    prefix, maximum, minimum = ("UFC", 320, 1) if kind == "ufc" else ("OKTAGON", 100, 1)
-    if kind == "oktagon":
-        from resources.lib import event_calendar
-        try:
-            maximum = event_calendar.latest(_profile_root())
-        except OSError:
-            pass
-    calendar_max = maximum
-    raw_anchor = params.get("anchor")
-    if raw_anchor is not None:
-        try:
-            candidate = int(raw_anchor)
-            if 1 <= candidate <= 9999:
-                maximum = candidate
-        except (ValueError, TypeError, OverflowError):
-            pass
-    page = _page_number(params.get("page", "0"), 0)
-    size = 30
-    first = maximum - page * size
-    if first < minimum:
-        add_info("Konec seznamu", "Další čísla nejsou v této testovací nabídce.")
-        add_folder("« Předchozí strana", action="sport_numbers", kind=kind, anchor=str(maximum), page=str((maximum - minimum) // size))
-        add_folder("⌂ Návrat do menu", action="home")
-        return
-    last = max(minimum, first - size + 1)
-    for number in range(first, last - 1, -1):
-        query = "%s %s" % (prefix, number)
-        add_folder(query, action="search", q=query, section="movies", files="1", sport_kind=kind, sport_number=str(number))
-    if page > 0:
-        add_folder("« Předchozí strana", action="sport_numbers", kind=kind, anchor=str(maximum), page=str(page - 1))
-    if last > minimum:
-        add_folder("Dalších 30 turnajů", action="sport_numbers", kind=kind, anchor=str(maximum), page=str(page + 1))
-    if page == 0 and maximum < 9999:
-        add_folder("Vyšší čísla %d–%d · ruční výběr (neověřeno)" % (maximum+1,min(9999,maximum+size)),
-                   action="sport_numbers", kind=kind, anchor=str(min(9999,maximum+size)), page="0")
-    if kind == "oktagon" and page == 0 and calendar_max > 100:
-        add_info("Podle termínu v kalendáři · OKTAGON %d" % calendar_max,
-                 "Plánovaný termín uplynul. Konání turnaje ani dostupnost záznamu nejsou potvrzeny.")
-    elif kind == "oktagon" and page == 0:
-        add_info("Poslední ověřený turnaj: OKTAGON 100 (29.12.2026)",
-                 "Ověřeno na oktagonmma.com/cs/events/. Seznam čísel je orientační; neověřuje dostupnost videa. Pro jiné číslo použij další položku.")
-    add_folder("Vyhledat jiný název nebo číslo", action="sport_prompt", kind=kind)
-    add_folder("⌂ Návrat do menu", action="home")
+    # Old bookmarks still enter the correct organization.
+    kind = "oktagon" if params.get("kind") == "oktagon" else "ufc"
+    add_folder("Vyhledat turnaj", action="sport_prompt", kind=kind)
+    add_folder("Nalezené dostupné záznamy", action="search", section="movies",
+               files="1", sport_kind=kind, q=kind.upper(), sport_feed="1")
 
 
 def sport_prompt(kind):
@@ -2907,7 +2875,14 @@ def sport_prompt(kind):
         if query:
             if not query.lower().startswith(prefix.lower()):
                 query = prefix + " " + query
-            xbmc.executebuiltin("Container.Update(%s)" % url_for(action="search", q=query, section="movies"))
+            options = {}
+            if kind in ("ufc", "oktagon"):
+                options.update(files="1", sport_kind=kind)
+                suffix = query[len(prefix):].strip()
+                if suffix.isdigit():
+                    options["sport_number"] = str(int(suffix))
+            xbmc.executebuiltin("Container.Update(%s)" % url_for(action="search", q=query, section="movies", **options))
+
 
 def show_profiles():
     state = profiles.load(_profile_root())
