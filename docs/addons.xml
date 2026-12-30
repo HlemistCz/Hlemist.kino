@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<addons><addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.6.2.7" provider-name="Hlemist">
+<addons><addon id="plugin.video.hlemistkino" name="Hlemist.kino" version="0.6.2.21" provider-name="Hlemist">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
@@ -22,6 +22,6 @@
     <disclaimer lang="en_GB">Only access content you are authorised to use.</disclaimer>
     <website>https://github.com/HlemistCz/Hlemist.kino</website>
     <source>https://github.com/HlemistCz/Hlemist.kino</source>
-    <news>0.6.2.7 – odstraněna integrace YouTube; krb, offline Relax a vyhledávání zachovány.</news>
+    <news>0.6.2.21 – Dejvické divadlo mezi stávajícími divadelními záložkami. 0.6.2.20 – ČSFD pouze jako volitelný externí QR odkaz; katalogy a hodnocení TMDb/IMDb bez dotazů na ČSFD. 0.6.2.19 – FastShare: částečné odpovědi a oddělená kontrola účtu a katalogu. 0.6.2.18 – české a slovenské seriály přímo podle TMDb. 0.6.2.17 – kontextové nabídky a ruční stav sledování. 0.6.2.16 – přidána sekce animovaných seriálů z TMDb. 0.6.2.15 – český a slovenský filmový výběr podle hodnocení TMDb. 0.6.2.14 – kontrola řady na vyžádání, oddělená cache, kontrola odpovědí a sportu. 0.6.2.13 – opravy filtrů filmů, seriálů a historie. 0.6.2.12 – přehlednější názvy a řazení sportu. 0.6.2.11 – přímý výpis sportu a další stránky zdrojů. 0.6.2.10 – stav sledování v seznamech videí. 0.6.2.9 – nové menu UFC a OKTAGON, opravy TV programu a ČSFD. 0.6.2.7 – odstraněna integrace YouTube; krb, offline Relax a vyhledávání zachovány.</news>
   </extension>
 </addon><addon id="repository.hlemistkino" name="Hlemist.kino Repository" version="0.1.1" provider-name="HlemistCz"><extension point="xbmc.addon.repository" name="Hlemist.kino Repository"><dir><info compressed="false">https://hlemistcz.github.io/Hlemist.kino/addons.xml</info><checksum verify="sha256">https://hlemistcz.github.io/Hlemist.kino/checksum.txt</checksum><datadir zip="true">https://hlemistcz.github.io/Hlemist.kino/</datadir></dir></extension><extension point="xbmc.addon.metadata"><summary lang="cs_CZ">Oficiální repozitář Hlemist.kino</summary><description lang="cs_CZ">Instalace a aktualizace Hlemist.kino.</description><platform>all</platform><license>MIT</license><website>https://github.com/HlemistCz/Hlemist.kino</website></extension></addon></addons>
