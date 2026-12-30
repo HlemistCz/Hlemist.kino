@@ -1,8 +1,8 @@
 # Hlemist.kino – aktuální akční plán vývoje
 
-**Aktualizace 29. 12. 2026 po konzultaci s Markem. Cíl: stabilní 1.0.**
+**Aktualizace 30. 12. 2026 po konzultaci s Markem. Cíl: stabilní 1.0.**
 
-## Stav večer 29. 12. 2026
+## Stav k 30. 12. 2026
 
 | Větev / verze | Doložený stav |
 |---|---|
@@ -12,20 +12,40 @@
 | 0.6.1.15 – integrace | [330979c6b](https://github.com/HlemistCz/Hlemist.kino/commit/330979c6b): 633/633 + 83/83 historických, CI 3.8/3.11/3.12 zelené, ZIP ověřen. TV potvrzena Markem na .13; praktický test ostatních změn otevřený. |
 | 0.6.1.16 – stabilní vydání | [Návod](docs-dev/NAVOD-061.md), [changelog](CHANGELOG.md), [testovací protokol](docs-dev/TEST-061.md), [Muse/Discord](docs-dev/DISCORD-061.md). Funkčně odpovídá .15; 635 + 83 testů lokálně, CI 3.8/3.11/3.12 zelené, veřejný ZIP ověřen. [Veřejný katalog](https://hlemistcz.github.io/Hlemist.kino/addons.xml). Marek schválil povýšení na stabilní aktualizaci; úplná praktická akceptace ještě neproběhla. |
 
+| 0.6.2.6 – komunitní vydání | [GitHub Release](https://github.com/HlemistCz/Hlemist.kino/releases/tag/v0.6.2.6), 34/34 cílených lokálních testů, 33/33 přenositelných testů v CI, ZIP a zdroje ověřeny. Rádio odstraněno, Relax a návod YouTube zachovány. Platnost 60 dní (informativní); praktický test aktualizace na TV, PC a telefonu a dostupnost GitHub Pages ještě nepotvrzeny. |
+
 ## Realizační pořadí (priority mají přednost před čísly verzí)
 
 | # | Priorita | Úkol | Stav / akceptační test |
 |---|---|---|---|
-| 1 | P0 | Stabilizace 0.6.0.x / 0.6.1.x | Probíhá: přesný ZIP, SHA-256, CI, restart, migrace a návrat na .27; na TV ověřit Novinky, hledání, tituly, profily, historii, oblíbené, přehrávání, titulky, intro/další díl, offline a USB. Marek 29.12. výslovně schválil stabilní .16; ponechat záložní .27 a sledovat praktickou zpětnou vazbu. |
+| 1 | P0 | Stabilizace 0.6.0.x–0.6.2.6 | Probíhá: přesný ZIP, SHA-256, CI, restart, migrace a návrat na .27; na TV ověřit Novinky, hledání, tituly, profily, historii, oblíbené, přehrávání, titulky, intro/další díl, offline a USB. Marek 29.12. výslovně schválil stabilní .16; ponechat záložní .27 i .16 a sledovat praktickou zpětnou vazbu. Ověřit aktualizaci .6.2.6, Relax, průvodce YouTube a zachování profilů. |
 | 2 | P1 | SQL index, A–Z, přesné hledání a navigace | Místní knihovna Kodi pilot ověřen; celý online katalog neimplementován. Novinky, přímé výsledky, pokročilé filtry a kompaktní výpis implementovány; praktická kontrola otevřená. Test napříč katalogem i stránkami, CZ/SK diakritika, rok, žánry, jazyk, duplicity, přerušení obnovy, profilem povolená data, slabší TV. |
 | 3 | P1 | TMDb Helper – rozšíření metadat a objevování | Po stabilizaci vyhledávání: porovnat existující HK TMDb klient s [oficiálním rozhraním TMDb Helper](https://github.com/jurialmunkey/plugin.video.themoviedb.helper/wiki); filmografie herců/režisérů, podobné tituly, tematické kolekce, kalendář nových epizod a podrobnější metadata/doporučení. Přednost vlastní implementaci nad povinnou závislostí; GPL-3.0 kód nekopírovat, volitelné rozhraní až po auditu. Test: přesné TMDb ID, typ a rok, CZ/SK překlad, shodná jména, stránkování a deduplikace, časové pásmo a datum epizod, profilová izolace, cache a výpadek sítě, bez Helperu, při přehrávání a na slabší Android TV; žádný zásah do vyhledávání souborů ani povinné instalace. |
 | 4 | P1 | ČSFD – kompletní ověření | Otevřeno: správný titul, rok a typ film/seriál, procentní hodnocení, odkaz/QR a nabídka po zhlédnutí; shodojmenné filmy, výpadek, neplatná a chybějící odpověď. Nepřihlašovat uživatele neověřeným způsobem. |
 | 5 | P1 | Animované seriály pro dospělé | Nový bod: samostatná kategorie pro Simpsonovy, Futuramu, South Park, Ricka a Mortyho; před Sportem. Test správné klasifikace, bez smíchání s anime/pohádkami a respektování profilů. |
 | 6 | P1 | Rozšíření Sportu | Zachovat UFC / Oktagon; přidat F1, hokej, fotbal, šipky, kulečník, tenis, cyklistiku a MotoGP. Kategorie a relevantní metadata/legální zdroje, ověřit správné události a ročníky, ošetřit chybějící přenos. |
-| 7 | P2 | Relax | Celoobrazovkové smyčky: krb, prales, řeka, bouřka, akvárium; vlastní/licitně dostupné záběry a zvuk, volba hlasitosti, časovač a bezpečný návrat do menu. Před Rádiem. |
-| 8 | P2 | Internetová rádia | České a zahraniční stanice, oblíbené podle profilu, loga a právě hraná skladba podle dostupnosti. Ověřit oprávněné streamy, přepnutí, výpadek a stabilitu při delším poslechu. |
+| 7 | P2 | Relax | Vydáno v 0.6.2.6: krb bez YouTube a šest scén přes YouTube; průvodce instalací. Ověřit časovač, přehrávání a návrat do menu na skutečném zařízení. |
+| 8 | Odloženo | Internetová rádia | Odstraněno v 0.6.2.6 na žádost Marka. Návrat jen po samostatném schválení a ověření instalace a funkčnosti. |
 | 9 | P2 | Live TV | Nový schválený bod: samostatná sekce, volitelné napojení na [Kodi IPTV Simple Client](https://kodi.wiki/view/Add-on:IPTV_Simple_Client) / PVR. Vlastní oprávněné M3U zdroje, XMLTV EPG, skupiny, oblíbené a aktuálně vysílaný pořad. Test: instalovaný i chybějící PVR klient, prázdný seznam, časové pásmo EPG, výpadek/přepnutí stanice, ochrana přístupových údajů a zachování TV programu bez PVR. Žádné automatické přidávání neověřených streamů ani povinná závislost. |
-| 10 | P2 | YouTube | Poslední z nových mediálních sekcí. Porovnat existující Kodi doplněk a alternativní klienty, licence, kompatibilitu, přihlášení a legální podporované přehrávání bez reklam. Zatím rešerše, nikoli schválená integrace. |
+| 10 | P2 | YouTube | V Relax již volitelný doplněk s průvodcem instalací. Ověřit kompatibilitu, přihlášení a podporované přehrávání; nepřidávat povinnou závislost. |
+| 11 | P2 | Hudební sekce (MTV / PARTY / CHILL) | Schválený bod plánu, návrh podrobností níže; nejprve ověřit YouTube na reálném Kodi. |
+| 12 | P2 | Škola | Výuková videa na YouTube, rozdělení podle oborů/předmětů; samostatný návrh, bez pevného čísla verze. |
+| 13 | P1 | KRA.sk (cílově 0.6.3) | Prioritní izolovaný audit a tester po kontrole 0.6.2.6. Integrace jen při potvrzení podporovaného rozhraní a oprávnění; ověřit účet, oprávněné soubory, přehrávání a chování při výpadku služby. |
+
+### Hudební sekce – MTV, PARTY a CHILL
+
+Schváleno Markem 30. 12. 2026; číslo vydání zatím neurčeno. Návrh členění:
+- **MTV** – hudební videoklipy.
+- **PARTY** – taneční hudba, diskotéky, DJ sety, silvestrovské mixy.
+- **CHILL** – lounge, lo-fi, jazz, ambient a pohodová hudba.
+- **RETRO** – 70., 80., 90. léta a milénium.
+- **CZ/SK** – české a slovenské hity.
+- **KONCERTY** – živá vystoupení.
+- **RELAX** – stávající krb a přírodní scenérie, zachovat dosavadní samostatnou funkčnost.
+
+Cíl: spuštění jedním kliknutím, nepřetržité přehrávání podporovaných YouTube playlistů, bez stahování nebo hostování hudby. Funkce má být volitelná a nezávislá na přehrávání filmů a seriálů. Označení MTV je pracovní název; veřejná grafika a název nesmí zaměňovat HK za oficiální službu MTV.
+
+Akceptace: Android TV / Google TV, Windows a Android telefon; instalovaný, chybějící i zakázaný YouTube doplněk; srozumitelný návod, odmítnutí instalace bez pádu; nefunkční playlist a výpadek sítě; navazující přehrávání, ukončení a návrat do menu; respektování profilů. Stav všech nových scénářů: NEPROVEDENO.
 
 ### Další dříve schválené oblasti (zůstávají v backlogu)
 
