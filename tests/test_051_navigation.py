@@ -51,6 +51,24 @@ class NavigationTests(unittest.TestCase):
         self.assertEqual(len(folders),2)
         self.assertEqual(folders[1][1]["sport_feed"],"1")
 
+    def test_number_formats(self):
+        names = ["OKTAGON 95","OCTAGON_96","OKTAGON MMA – 97","Oktagon.98","Oktagon MMA #99","Gala MMA Oktagon 100.1080p.mkv"]
+        self.assertEqual(sorted((sport.number(x,"oktagon") for x in names),reverse=True),[100,99,98,97,96,95])
+
+    def test_no_date_as_event(self):
+        for name in ("Oktagon 29.12.2026","Oktagon 1080p","Oktagon 2026"):
+            self.assertEqual(sport.number(name,"oktagon"),0)
+
+    def test_tv_label(self):
+        row = dict(name="OKTAGON 94 sportovní (26.9.2026) CZdab.1080p.mp4",url="fixture")
+        self.assertEqual(sport.display(row,"oktagon","1080p","CZ ~","20.5 GB","F"),
+                         "OKTAGON 94 · 1080p · CZ~ · 20,5 GB · F")
+        self.assertIn("CZdab",row["name"])
+
+    def test_ufc_display(self):
+        row = dict(name="Ultimate Fighting Championship 321 Prelims 720p.mkv",url="fixture")
+        self.assertEqual(sport.display(row,"ufc","720p","Jazyk ?","","H"),"UFC 321 Prelims · 720p · H")
+
     def test_newest(self):
         self.assertGreater(sport.number("UFC 101","ufc"),sport.number("UFC 99","ufc"))
 

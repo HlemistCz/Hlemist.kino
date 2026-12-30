@@ -60,7 +60,8 @@ class VerifiedPaths(unittest.TestCase):
                     if n.func.attr in {"getSetting", "getSettingBool", "getSettingInt", "setSetting", "setSettingBool", "setSettingInt"}:
                         actual.add(n.args[0].value)
         self.assertFalse(actual - ids)
-        self.assertEqual(len(ids - {None}), 28)
+        self.assertIn("sport_diagnostics", ids)
+        self.assertEqual(len(ids - {None, "sport_diagnostics"}), 28)
 
     def test_language_news_routes_both_sections(self):
         rows, ns = folder_menu()

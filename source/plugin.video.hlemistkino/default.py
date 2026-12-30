@@ -1793,19 +1793,9 @@ def _episode_play_metadata(params):
 
 
 def _sport_name_matches(name, kind, number):
-    """Require both the event organization and its standalone event number."""
-    text = (name or "").casefold()
-    if kind == "oktagon":
-        # OKTAGON is the event brand; 'octagon' is a common alternate spelling.
-        brand = r"(?:oktagon|octagon)"
-    elif kind == "ufc":
-        brand = r"ufc"
-    else:
-        return False
-    number = str(number)
-    # Accept 'OKTAGON 80', 'Oktagon.80', 'Oktagon_80', etc.
-    # Reject unrelated '80' in years, bitrates, and other movie titles.
-    return bool(re.search(r"(?<![a-z0-9])" + brand + r"[\s._-]*0*" + re.escape(number) + r"(?![0-9])", text, re.I))
+    from resources.lib import sport_results
+    return (kind in ("ufc","oktagon") and str(number).isdigit() and
+            0 < int(number) == sport_results.number(name or "",kind))
 
 
 def episode_choices(params):
@@ -1864,6 +1854,7 @@ def show_search(params):
     sport_search = params.get("sport_kind") in ("ufc", "oktagon")
     feed = sport_search and params.get("sport_feed") == "1"
     sport_diag = {}
+    diagnostics = sport_search and ADDON.getSetting("sport_diagnostics") == "true"
     if sport_search:
         from resources.lib import sport_results
     if feed:
@@ -1888,8 +1879,9 @@ def show_search(params):
             if any(source.lower() in str(e).lower() for e in errors):
                 value = "chyba"
             summary.append(source + " " + value)
-        add_info(" · ".join(summary), "Počty před odstraněním duplicit a chráněných souborů. " +
-                 ("Použita mezipaměť." if sport_diag.get("cached") else "Nové hledání."))
+        if diagnostics:
+            add_info(" · ".join(summary), "Počty před odstraněním duplicit a chráněných souborů. " +
+                     ("Použita mezipaměť." if sport_diag.get("cached") else "Nové hledání."))
         if not any(provider_settings.get(k+"_enabled")=="true" for k in ("fastshare","webshare","hellspy")):
             add_folder("Zapnout zdroje v nastavení",action="settings")
     else:
@@ -2022,6 +2014,8 @@ def show_search(params):
         # Recommended: Czech/Slovak availability first, then resolution, HDR and audio.
         return (-item.get("stage_score", 0), cz_rank, -qrank, -actual_pixels, -hdr_rank, -audio_rank, -size)
     items = sorted(items, key=lambda item: (bool(item.get("uncertain_movie")), _sort_key(item), str(item.get("name") or "").casefold()))
+    if sport_search:
+        xbmcplugin.addSortMethod(HANDLE, xbmcplugin.SORT_METHOD_NONE)
     if sport_search and sort_mode == "recommended":
         items.sort(key=lambda i: sport_results.number(i["name"], params["sport_kind"]), reverse=True)
     if total:
@@ -2055,9 +2049,10 @@ def show_search(params):
         # Report counts only, without file titles, source URLs, credentials or
         # retrying the providers. Do not equate a bounded search with inventory.
         filtered = max(0, total - len(items))
-        add_info("Sport · vráceno %d / shoda %d / zobrazeno %d" % (sport_reported, sport_matched, len(items)),
-                 "Heslem chráněné: %d; neshoda názvu/čísla: %d; nepřehratelné: %d; uživatelský filtr: %d; chyba zdrojů: %s. Počty platí pro tuto omezenou odpověď, nikoli celý katalog." % (
-                     sport_protected, sport_received - sport_matched, hidden, filtered, "ano" if errors else "ne"))
+        if diagnostics:
+            add_info("Sport · vráceno %d / shoda %d / zobrazeno %d" % (sport_reported, sport_matched, len(items)),
+                     "Heslem chráněné: %d; neshoda názvu/čísla: %d; nepřehratelné: %d; uživatelský filtr: %d; chyba zdrojů: %s. Počty platí pro tuto omezenou odpověď, nikoli celý katalog." % (
+                         sport_protected, sport_received - sport_matched, hidden, filtered, "ano" if errors else "ne"))
         if not items:
             if errors:
                 reason = "Odpověď zdrojů je neúplná. Zkontroluj diagnostiku připojení."
@@ -2143,7 +2138,10 @@ def show_search(params):
             label = "[%s] " % " | ".join(badge) + item["name"]
             if size_text:
                 label += "  ·  " + ((source_mark + " · ") if source_mark else "") + size_text
-        if item.get("count", 1) > 1:
+        if sport_search:
+            label = sport_results.display(item, params["sport_kind"], quality or item.get("quality",""),
+                                           stream_art.compact_language(full_language), size_text, source_mark)
+        elif item.get("count", 1) > 1:
             label += "  ×%d" % item["count"]
         source = " + ".join(item.get("sources") or [item.get("source", "")])
         # Size is shown directly in the filename row so it remains visible in Kodi skins

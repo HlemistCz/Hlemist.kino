@@ -276,3 +276,11 @@ msgstr "Nabídnout hodnocení na ČSFD po zhlédnutí filmu"
 msgctxt "#30067"
 msgid "Offers a QR code for movies only. Never posts to your account."
 msgstr "QR kód se nabízí jen u filmů. Hodnocení se do účtu nezapisuje automaticky."
+
+msgctxt "#30068"
+msgid "Show sport diagnostics"
+msgstr "Zobrazit diagnostiku sportu"
+
+msgctxt "#30069"
+msgid "Show provider counts and filtering details in UFC and OKTAGON."
+msgstr "Zobrazí počty souborů a důvody vyřazení u UFC a OKTAGON."

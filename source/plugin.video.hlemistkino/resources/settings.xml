@@ -122,6 +122,11 @@
           <dependencies><dependency type="enable"><condition setting="show_ratings" operator="is">true</condition></dependency></dependencies>
           <control type="edit" format="string"><heading>30029</heading></control>
         </setting>
+        <setting id="sport_diagnostics" type="boolean" label="30068" help="30069">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
         <setting id="show_unplayable" type="boolean" label="30034" help="30035">
           <level>0</level>
           <default>false</default>

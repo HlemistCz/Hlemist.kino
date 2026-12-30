@@ -9,13 +9,42 @@ from .providers import release_metadata
 TTL = 21600
 
 
+def event(name, kind):
+    brand = r"(?:ufc|ultimate[ ._-]+fighting[ ._-]+championship)" if kind=="ufc" else r"(?:oktagon|octagon)"
+    return re.search(r"(?<![a-z0-9])" + brand +
+                     r"(?![a-z])(?:[\s._:#–—-]*(?:mma[\s._:#–—-]*)?(?:č\.?|no\.?)?\s*#?\s*"
+                     r"(\d{1,4})(?!\d|[pi]\b|[.]\d{1,2}[.]\d{4}))?",name,re.I)
+
+
 def number(name, kind):
-    brand = "ufc" if kind == "ufc" else "(?:oktagon|octagon)"
-    m = re.search(r"(?<![a-z0-9])" + brand + r"(?![a-z])(?:[\s._#-]*(\d{1,4})(?!\d|p\b))?", name, re.I)
-    if not m:
+    match = event(name,kind)
+    if not match:
         return -1
-    n = int(m[1] or 0)
+    n = int(match[1] or 0)
     return n if n < 1900 and n not in (480,720,1080) else 0
+
+
+def display(item, kind, quality, language, size, source):
+    name = item["name"]
+    n = number(name,kind)
+    if n > 0:
+        match = event(name,kind)
+        name = kind.upper()+" "+str(n)+" "+name[:match.start()]+" "+name[match.end():]
+    name = re.sub(r"\.(mkv|mp4|avi|mov|wmv|m4v|ts|webm|mpg|mpeg)$","",name,flags=re.I)
+    if n > 0:
+        name = re.sub(r"\b\d{1,2}\.\d{1,2}\.\d{4}\b"," ",name)
+    name = re.sub(r"[._\[\](){}/]+"," ",name)
+    name = re.sub(r"(?i)\b(?:\d{3,4}x\d{3,4}|(?:2160|1080|720|480)[pi]|4k|uhd|full ?hd|web[- ]?dl|h ?26[45]|x26[45]|avc|hevc|aac|czdab|skdab|dabing|CZ|SK)\b"," ",name)
+    name = re.sub(r"(?i)\b(?:Gala MMA|sportovní)\b"," ",name) if n>0 else name
+    name = " ".join(name.split()).strip(" -:") or "Video"
+    if len(name)>46:
+        name=name[:43].rstrip()+"..."
+    lang = language.replace(" ✓","").replace(" ~","~")
+    if lang in ("Jazyk ?", "Jiné / ?"):
+        lang = ""
+    return " · ".join(x for x in (name,quality,lang,size.replace(".",","),source,
+        "Neověřená shoda" if item.get("sport_uncertain") else "",
+        "Bez odkazu" if not item.get("url") else "") if x)
 
 
 def terms(kind):

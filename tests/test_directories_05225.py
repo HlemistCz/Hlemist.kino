@@ -27,7 +27,7 @@ def open_url(root, profile, url, mode):
     version = ET.parse(Path(root) / "addon.xml").getroot().get("version")
     addon.getAddonInfo.side_effect = lambda k: dict(profile=profile, path=root, version=version,
                                                    id="plugin.video.hlemistkino").get(k, "")
-    addon.getSetting.side_effect = lambda k: dict(hellspy_enabled="true", fastshare_enabled="true",
+    addon.getSetting.side_effect = lambda k: dict(hellspy_enabled="true", fastshare_enabled="true",sport_diagnostics="true" if mode in ("sport_fixture","sport_zero","sport_hidden") else "false",
                                                   tmdb_api_key="fixture").get(k, "false")
     rows, calls = [], []
     xbmcgui.Dialog().select.return_value = -1
@@ -238,6 +238,8 @@ class Directories(unittest.TestCase):
     def test_sport_pages(self):
         result=self.visit(action="search",sport_kind="ufc",sport_feed="1",section="movies",q="UFC",mode="sport_pages")
         self.assertEqual(len([1 for url,_,_ in result["rows"] if route(url).get("action")=="play"]),41)
+        self.assertNotIn("Sport · vráceno",str(result["rows"]))
+        self.assertNotIn("FastShare chyba",str(result["rows"]))
         self.assertIn("Bez odkazu",str(result["rows"]))
         self.assertIn("Neověřená shoda",str(result["rows"]))
         second=self.visit(self.link(result,sport_page="1",sport_source="HellSpy"),"sport_pages")
@@ -367,7 +369,7 @@ class Directories(unittest.TestCase):
         output = self.visit(saved)
         self.assertIn("DramaOne", str(output["rows"]))
         state = json.loads((self.profile / "lifecycle.json").read_text())
-        self.assertEqual((state["previous"], state["version"]), ("0.6.2.7", "0.6.2.11"))
+        self.assertEqual((state["previous"], state["version"]), ("0.6.2.7", "0.6.2.12"))
 
     def test_upgrade(self):
         with zipfile.ZipFile(OLD) as z:
