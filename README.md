@@ -4,9 +4,11 @@
 
 # Hlemist.kino pro Kodi
 
-**[Stáhnout stabilní verzi 0.6.1.16](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.1.16.zip)** · [Návrat na 0.5.2.27](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.27.zip)
+**[Stáhnout 0.6.2.6 – komunitní vydání](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.2.6.zip)** · **[Předchozí stabilní verze 0.6.1.16](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.1.16.zip)** · [Návrat na 0.5.2.27](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.27.zip)
 
 Pro běžné používání doporučujeme instalaci přes repozitář. Kodi pak může doplněk automaticky aktualizovat.
+
+[Změny a omezení 0.6.2.6](docs-dev/RELEASE-0626.md)
 
 ## Instalace přímo v Kodi
 

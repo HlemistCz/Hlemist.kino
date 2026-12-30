@@ -50,6 +50,8 @@ class OfflineUI:
 
     def _item(self, label, action, **params):
         li = xbmcgui.ListItem(label=label)
+        from . import menu_art
+        menu_art.apply(li, label, {"action": action})
         li.setProperty("IsPlayable", "false")
         xbmcplugin.addDirectoryItem(self.handle, self.url_for(action=action, **params), li, False)
 
@@ -434,7 +436,14 @@ class OfflineUI:
             elif action == "offline_space":
                 self.space()
             elif action == "offline_download":
-                self.download(params.get("source"))
+                if params.get("source") == "relax":
+                    from .ambient import SCENES
+                    scene = SCENES.get(params.get("scene"))
+                    if scene and self.dialog.yesno("Relax", "Stáhnout " + scene[0] + " do Stažených filmů?\n" + scene[2]) and self.is_current():
+                        self.queue.enqueue(scene[1], "Relax - " + scene[0], "movies")
+                        self.dialog.notification("Relax", "Zkontroluj frontu v Offline.")
+                else:
+                    self.download(params.get("source"))
             elif action == "offline_play":
                 self.play(params.get("id"))
             elif action == "offline_remove":

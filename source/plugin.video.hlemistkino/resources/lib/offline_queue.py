@@ -388,6 +388,16 @@ class OfflineQueue:
         with self._guard():
             return [self._public(j) for j in self._read()["jobs"]]
 
+    def saved_movie(self, source):
+        """Resolve only a verified completed download in this profile."""
+        digest = _source_digest(_source(source), "movies", "", 0, 0)
+        for job in reversed(self._read()["jobs"]):
+            if job["state"] == "completed" and job["digest"] == digest:
+                entry = self.store.get(job["id"])
+                if entry and entry["available"]:
+                    return entry["path"]
+        return None
+
     def enqueue(self, source, title, kind, **metadata):
         source = _source(source)
         title = core._safe_title(title)

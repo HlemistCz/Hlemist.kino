@@ -14,6 +14,7 @@ import xbmcgui
 import xbmcplugin
 import xbmcaddon
 from resources.lib.providers import search_all, estimated_bitrate, fmt_size, fmt_duration, duration_seconds, is_playable, webshare_login, webshare_resolve, fastshare_login, fastshare_cookie_suffix, fastshare_top, fastshare_search, hellspy_resolve
+from resources.lib import explore
 from resources.lib.catalogs import search_movies, get_catalog, get_music_catalog, get_featured_catalog, get_tv_show, get_tv_season, get_movie_search_titles, search_tv_shows, get_imdb_id, CatalogError
 from resources.lib import probe as probe_mod
 from resources.lib import ratings as ratings_mod
@@ -1152,6 +1153,8 @@ def section_menu(section):
         return
     movie = section == "movies"
     add_folder("Hledat film" if movie else "Hledat seriál", action="search_menu", section=section)
+    add_folder("Podle sledování", action="explore", mode="personal", section=section)
+    add_folder("Tematické seznamy", action="themes", section=section)
     add_folder("Pokračovat ve sledování", action="continue", section=section)
     add_folder("Můj seznam", action="mylist", section=section)
     add_folder("Novinky", action="news_menu", section=section)
@@ -1966,7 +1969,9 @@ def show_search(params):
         label = "Filtr výsledků: " + active
         filter_params = dict(params)
         filter_params.update({"action": "result_filter"})
-        xbmcplugin.addDirectoryItem(HANDLE, url_for(**filter_params), xbmcgui.ListItem(label="[COLOR FF01B4E4]" + label + "[/COLOR]"), True)
+        filter_item = xbmcgui.ListItem(label="[COLOR FF01B4E4]" + label + "[/COLOR]")
+        menu_art.apply(filter_item, label, filter_params)
+        xbmcplugin.addDirectoryItem(HANDLE, url_for(**filter_params), filter_item, True)
     if errors:
         xbmcgui.Dialog().notification("Hlemist.kino", errors[0][:100], xbmcgui.NOTIFICATION_WARNING, 6000)
         for error in errors:
@@ -2636,7 +2641,16 @@ def show_catalog(params):
         add_folder(label,action="filter_prompt",section=section,genre=genre,year=params.get("year",""),
                    sort=params.get("sort","popular"),from_filter="1")
     try:
-        if params.get("featured"):
+        if params.get("action") == "explore":
+            items, more = explore.fetch(params, tmdb_key(), page,
+                                        load_watched() if params.get("mode") == "personal" else [])
+            if not items:
+                add_info("Bez výsledků", "TMDb pro tento výběr nemá žádné položky.")
+            if params.get("mode") == "cast":
+                for person, pid in items:
+                    add_folder(person, action="explore", mode="filmography", section=section, source_id=pid)
+                return True
+        elif params.get("featured"):
             items, more = get_featured_catalog(params.get("featured"), page, tmdb_key(), load_watched(), params.get("era", ""))
         elif section == "music":
             items, more = get_music_catalog(period, genre, page)
@@ -2757,6 +2771,9 @@ def show_catalog(params):
             tmdb_id=item.get("tmdb_id", ""), year=item.get("year", ""), original_title=item.get("original_name", "")))]
         if section == "movies":
             cm.append(("QR kód na ČSFD", "RunPlugin(%s)" % url_for(action="csfd_qr", name=item["name"], csfd_url=item.get("csfd_url") or "")))
+        if section in ("movies", "series") and explore.valid(item.get("tmdb_id")):
+            target = url_for(action="related", section=section, source_id=item["tmdb_id"])
+            cm.append(("Prozkoumat titul", "Container.Update(%s)" % target))
         li.addContextMenuItems(cm)
         if section == "series" and item.get("tmdb_id"):
             xbmcplugin.addDirectoryItem(HANDLE, url_for(action="tv_seasons", tmdb_id=item["tmdb_id"],
@@ -3203,7 +3220,7 @@ def child_dispatch(params):
     action = params.get("action", "")
     # Explicit allowlist is checked before all normal routes, including direct play.
     if not parental.child_route(action) or not profiles.route_allowed(ACTIVE_PROFILE, params.get("_viewer"), action):
-        if action in ("play", "kids_play", "offline_play"):
+        if action in ("play", "kids_play", "offline_play", "radio_play", "ambient_play"):
             xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
         elif HANDLE >= 0:
             xbmcplugin.endOfDirectory(HANDLE, succeeded=False, cacheToDisc=False)
@@ -3242,7 +3259,7 @@ def main():
         child_dispatch(params)
         return
     if not profiles.route_allowed(ACTIVE_PROFILE, params.get("_viewer"), action):
-        if action in ("play", "offline_play"):
+        if action in ("play", "offline_play", "radio_play", "ambient_play"):
             xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
         else:
             xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
@@ -3253,6 +3270,12 @@ def main():
         if result is None:
             return
         ok = bool(result)
+    elif action in ("radio", "radio_play", "relax", "ambient_play", "relax_loop"):
+        from resources.lib import ambient
+        result = ambient.dispatch(params, HANDLE, url_for, add_folder, ACTIVE_PROFILE, _profile_root())
+        if result is None:
+            return
+        ok = result
     elif action == "kids_create":
         xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
         create_child_dialog()
@@ -3469,6 +3492,18 @@ def main():
         add_folder("Ostatní", action="featured", mode="reality_other", section="series")
     elif action == "era_menu":
         era_menu(params.get("mode", ""), params.get("section", "movies"))
+    elif action == "related":
+        section = params.get("section", "movies")
+        options = [("Obsazení a filmografie", "cast"), ("Podobné tituly", "similar")]
+        if section == "movies":
+            options.append(("Filmová kolekce", "collection"))
+        for title, mode in options:
+            add_folder(title, action="explore", mode=mode, section=section, source_id=params.get("source_id"))
+    elif action == "themes":
+        for mode, (title, _) in explore.THEMES.items():
+            add_folder(title, action="explore", mode=mode, section=params.get("section", "movies"))
+    elif action == "explore":
+        ok = show_catalog(params) is not False
     elif action == "featured":
         ok = show_catalog({"section": params.get("section", "movies"),
                            "featured": params.get("mode", ""),
@@ -3519,6 +3554,7 @@ def main():
         add_folder("Seriály", action="section", section="series")
         add_folder("A–Z", action="az")
         add_folder("SPORT – UFC, Oktagon, Box", action="sport")
+        add_folder("Relax", action="relax")
         add_folder("České divadlo", action="theatre")
         add_folder("Moje kino", action="my_cinema")
         add_folder("Právě se stahuje", action="fastshare_top")
