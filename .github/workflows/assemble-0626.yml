@@ -1,0 +1,24 @@
+name: Assemble verified HK 0.6.2.6
+on:
+  push:
+    branches: [release/hk-0.6.2.6-staging]
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Assemble and test original ZIP
+        run: |
+          set -euo pipefail
+          temp="$RUNNER_TEMP/hk0626"
+          cp -a .release-0626 "$temp"
+          git checkout --detach a889a72adc05b0d30ce30c1cda145b47a459d324
+          python "$temp/assemble.py" "$temp"
+          PYTHONDONTWRITEBYTECODE=1 python tests/test_release_0626.py
+          git add source/plugin.video.hlemistkino packages/plugin.video.hlemistkino-0.6.2.6.zip docs docs-dev/RELEASE-0626.md README.md CHANGELOG.md tests/test_release_0626.py .github/workflows/build-hk.yml .github/workflows/release-0626.yml
+          git -c user.name='Hlemist release' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'HK 0.6.2.6 - verified community catalog'
+          git push origin HEAD:refs/heads/release/hk-0.6.2.6-ready
