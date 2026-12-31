@@ -1,3 +1,11 @@
+## Aktuální vydání: 0.6.2.44 (31. 12. 2026)
+
+**[Stáhnout Hlemist.kino 0.6.2.44](https://hlemistcz.github.io/Hlemist.kino/plugin.video.hlemistkino-0.6.2.44.zip)** · [Kontrolní součet SHA-256](docs/SHA256-0.6.2.44.txt)
+
+Novinky: grafika Hudby (jukebox), přehledná Nápověda rozdělená podle témat, rozšířený Sport, hudební katalog a PF 2027. Instalujte přes stávající verzi bez odinstalace. Funkce základního menu byly ověřeny na Android TV; živé zdroje, playlisty a automatické aktualizace na dalších zařízeních nejsou plošně ověřené.
+
+---
+
 <p align="center">
   <img src="./assets/hlemist-kino.webp" width="190" alt="Logo Hlemist.kino">
 </p>

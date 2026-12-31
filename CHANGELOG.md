@@ -1,5 +1,14 @@
 # Hlemist.kino – přehled změn
 
+## 0.6.2.44 – 31. 12. 2026
+
+- Nová grafika položky Hudba v modro-oranžovém stylu.
+- Přepracovaná Nápověda: osm krátkých tematických oken namísto nepřehledné historie verzí.
+- Zachován katalog Hudby, rozšířený Sport a PF 2027 s hudbou.
+- Odlehčené obrázky, instalační ZIP 13,7 MB. Kód doplňku a zvukové soubory v odlehčení beze změn.
+- Uživatelsky potvrzené fungování na Android TV; automatická aktualizace a živé zdroje vyžadují další ověření.
+
+
 Aktuální vydání ověřte v [katalogu Kodi](https://hlemistcz.github.io/Hlemist.kino/addons.xml). [Úplný audit verzí 0.4.4.40–0.4.9.2 a výsledky testů](docs-dev/AUDIT-2026-12-26.md). Předchozí sestavení 0.4.8 až 0.4.8.3 byla testovací.
 
 ## 0.6.2.7 – komunitní vydání
