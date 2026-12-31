@@ -1,3 +1,69 @@
+# Hlemist.kino – plán vývoje 2027
+
+**Aktualizováno 31. 12. 2026.** Tento plán navazuje na veřejné vydání **0.6.2.50**. Cíl: stabilní **1.0 do konce roku 2027**, pouze pokud projde akceptací. Termíny a čísla verzí jsou **návrh, nikoli závazné datum vydání**. Priorita oprav má přednost před novými funkcemi.
+
+## Výchozí stav k 31. 12. 2026 – 0.6.2.50
+
+- **Vydáno veřejně:** [README a instalační odkaz](README.md), [katalog](https://hlemistcz.github.io/Hlemist.kino/addons.xml), [SHA-256](docs/SHA256-0.6.2.50.txt). Dokumentace README byla aktualizována.
+- **Hudba 2.0:** metadata souborů (velikost, formát, kvalita, zdroj, jsou-li dostupná), relevance interpretů a koncertů; odhad kvality podle názvu se značí `~`.
+- **Praktický test:** uživatel potvrdil funkčnost .50 na Android TV. Po opětovné instalaci se přestalo zobrazovat hlášení o selhání automatické zálohy. **Kořenová příčina této jednorázově pozorované chyby nebyla prokázána**; při opakování vyžádat log a RCA.
+- **CI:** zelený stav GitHub Actions oznámil uživatel; tento zápis nepředstavuje nezávislé ověření konkrétního běhu.
+- **Otevřeno:** skutečný test automatické aktualizace ze starší veřejné verze, důkaz úspěšné automatické zálohy a obnovy, úplná akceptace dalších zařízení. Žádné tvrzení o 100% stabilitě.
+
+## Prioritní milníky 2027
+
+| Období | Pracovní cíl | Priorita | Výstup / podmínka uzavření |
+|---|---|---|---|
+| **Q1 (leden–březen)** | **0.6.3 – stabilizace** | **P0** | Aktualizace a rollback, záloha/obnova, profily, přehrávání, titulky, hlavní menu, výpadky poskytovatelů; reprodukovatelné testy na Android TV. KRA pouze jako oddělený výzkum podporovaného API. |
+| **Q2 (duben–červen)** | **0.7.x – chytré katalogy** | **P1** | Přesné A–Z a SQLite index, deduplikace a CZ/SK diakritika; Hudba 2.1, koncerty, TV program, sport, metadata a doporučení. Funkce zařazovat jen po akceptaci. |
+| **Q3 (červenec–září)** | **0.8.x – komfort a výkon** | **P1/P2** | Offline/USB a obnova, volitelný NAS/WebDAV a synchronizace, rychlost a ovládání na slabší TV; nulová ztráta profilových dat. |
+| **Q4 (říjen–prosinec)** | **0.9 → 1.0 – stabilní vydání** | **P0** | Zmrazení funkcí, komplexní regrese, aktualizace dokumentace, ověřený ZIP/repozitář/aktualizace a uživatelská akceptace. Vydání 1.0 pouze po splnění bran. |
+
+### Měsíční orientační pořadí
+
+- **Leden:** automatické zálohy, aktualizace, obnova a reprodukce hlášení z .50, pokud se vrátí.
+- **Únor:** FastShare/Webshare/HellSpy – dostupnost a správné ošetření prázdných výsledků, HTTP chyb a přehrávání.
+- **Březen:** dokončení stabilizační brány; izolace profilů, migrace a návrat na předchozí verzi.
+- **Duben:** A–Z, SQLite, relevance, vyhledávání a stránkování.
+- **Květen:** Hudba 2.1 a pilot tematických katalogů (Dokumenty, Vaření, Rybaření; následně DIY/Chovatelství).
+- **Červen:** TV program, UFC/Oktagon a další sport, volitelná metadata a doporučení.
+- **Červenec:** offline knihovna, USB, zálohování a obnova.
+- **Srpen:** volitelná synchronizace NAS/WebDAV.
+- **Září:** výkon, navigace dálkovým ovladačem a slabší Android TV.
+- **Říjen:** zmrazení funkcí, vydání 0.9 pro závěrečné ověření.
+- **Listopad:** opravy blokujících regresí a ověření instalací.
+- **Prosinec:** rozhodnutí o 1.0, README, uživatelský návod, changelog a oznámení komunitě.
+
+### Zachované schválené oblasti a omezení
+
+Všechny dřívější požadavky, historické verze, testovací protokoly a odkazy **zůstávají níže beze změny** jako původní backlog a historie. Patří sem ČSFD (pouze po novém posouzení proveditelnosti a schválení), TV program/EPG, sport, dokumenty, Vaření, DIY, Chovatelství, MTV/Party/Chill, Relax, Škola, Live TV, TMDb Helper, synchronizace a další. **Rádio zůstává odložené/odstraněné; YouTube nesmí být povinnou závislostí.** Integrace KRA.sk, GigantHost/CZtor a dalších zdrojů jen s doloženým oprávněním a podporovaným API; žádné obcházení přístupu. Starší texty níže jsou historické a nemění aktuální stav .50 uvedený výše.
+
+## Závazný proces RCA: Wilson ↔ ChatGPT
+
+1. **Reprodukce a důkazy:** přesná verze, zařízení, kroky, anonymizovaný log, očekávaný/skutečný výsledek; odlišit pozorování, hypotézu a simulaci.
+2. **Wilson – první analýza:** formulovat kořenovou příčinu metodou **5× proč** (nebo Ishikawa u složitějšího problému), důkazy pro/proti, dopad a nejmenší bezpečnou opravu.
+3. **ChatGPT – nezávislá oponentura:** zpochybnit každý nedoložený skok v příčinném řetězci, navrhnout alternativní vysvětlení, rizika pro profily/data/zdroje a cílené ověřovací otázky.
+4. **Wilson – reakce:** doložit nebo revidovat závěr, připravit minimální patch a cílený regresní test; vrátit výsledky i neověřené body.
+5. **ChatGPT – druhá kontrola:** prověřit důkazy, testy a rozsah změn; označit **PASS / FAIL / NOT RUN** zvlášť pro lokální testy, CI a skutečné Kodi/Android TV.
+6. **Uživatel – rozhodnutí:** instalace a praktické ověření na TV; **bez výslovného schválení neměnit veřejný katalog, ZIP ani vydání**.
+
+**Pravidlo úspornosti:** u malé, jednoznačně reprodukované chyby stačí krátká RCA a jediná cílená oponentura; rozsáhlý audit jen při opakované či vysoce rizikové chybě. Neopakovat již úspěšné testy bez důvodu, šetřit volání a kredity. Žádné „hotovo“ bez důkazů.
+
+### Brány pro vydání 1.0
+
+- [ ] Žádná známá blokující chyba P0.
+- [ ] Automatická aktualizace, rollback, záloha a obnova ověřeny na skutečné TV.
+- [ ] Povinné regresní testy PASS; výjimky a NOT RUN výslovně zdokumentované.
+- [ ] Přehrávání, titulky, profily a katalogy ověřeny na podporovaných zdrojích.
+- [ ] Použitelné ovládání dálkovým ovladačem bez regresí.
+- [ ] Ověřené veřejné ZIP, checksum, katalog a aktualizační cesta.
+- [ ] Aktuální README, návod, changelog, licence a známá omezení.
+- [ ] Výslovné schválení uživatele.
+
+---
+
+## Historický plán a schválený backlog (zachováno z 30. 12. 2026)
+
 # Hlemist.kino – aktuální akční plán vývoje
 
 **Aktualizace 30. 12. 2026 po konzultaci s Markem. Cíl: stabilní 1.0.**
