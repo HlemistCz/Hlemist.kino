@@ -12,11 +12,11 @@ Hudba: velikost, formát a kvalita souborů, filtrování interpretů a řazení
 
 # Hlemist.kino pro Kodi
 
-**[Stáhnout 0.6.2.7 – komunitní vydání](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.2.7.zip)** · [Předchozí komunitní verze 0.6.2.6](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.2.6.zip) · **[Předchozí stabilní verze 0.6.1.16](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.1.16.zip)** · [Návrat na 0.5.2.27](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.5.2.27.zip)
+**Aktuální verze: [0.6.2.50 – stáhnout ZIP](https://hlemistcz.github.io/Hlemist.kino/plugin.video.hlemistkino/plugin.video.hlemistkino-0.6.2.50.zip).** Starší verze jsou uvedeny níže pouze pro historii a případný návrat.
 
 Pro běžné používání doporučujeme instalaci přes repozitář. Kodi pak může doplněk automaticky aktualizovat.
 
-[Změny a omezení 0.6.2.7](docs-dev/RELEASE-0627.md)
+[Historie změn](CHANGELOG.md) · [Dřívější vydání 0.6.2.7](docs-dev/RELEASE-0627.md)
 
 ## Instalace přímo v Kodi
 
@@ -25,7 +25,15 @@ Pro běžné používání doporučujeme instalaci přes repozitář. Kodi pak m
 3. Po potvrzení instalace zvolte **Instalovat z repozitáře → Hlemist.kino Repository → Video doplňky → Hlemist.kino → Instalovat**.
 4. V nastavení doplňku zapněte své zdroje a podle potřeby se přihlaste.
 
-## Stabilní vydání 0.6.1.16 (29. 12. 2026)
+## Hudba ve verzi 0.6.2.50
+
+1. V hlavním menu otevřete **Hudba** a zvolte **Interpreti** nebo **Koncerty**.
+2. Po výběru interpreta (například Kabát) se výsledky přednostně řadí podle relevance: koncerty, videoklipy a související vystoupení.
+3. Pokud potřebujete i méně přesné shody, použijte volbu **Všechny výsledky**, pokud je v daném seznamu dostupná.
+4. U souborů se podle dostupných údajů zobrazují **velikost, formát, kvalita a zdroj**. Znak `~` u kvality znamená **odhad z názvu**, nikoli ověřené rozlišení. Neznámé údaje se nemusí zobrazit.
+5. Přehrávání vyžaduje funkční přístup k příslušnému zdroji a oprávnění k obsahu.
+
+## Archiv: vydání 0.6.1.16 (29. 12. 2026)
 
 **[Stáhnout 0.6.1.16 – ZIP](https://raw.githubusercontent.com/HlemistCz/Hlemist.kino/main/docs/plugin.video.hlemistkino-0.6.1.16.zip)** · [Kompletní návod](docs-dev/NAVOD-061.md)
 
@@ -39,7 +47,7 @@ Novinky od 0.5.2.27:
 
 **[Kompletní uživatelský návod 0.6.1](docs-dev/NAVOD-061.md)** · **[Všechny změny od .27](CHANGELOG.md)** · [Testovací protokol](docs-dev/TEST-061.md) · [Plán vývoje](ROADMAP.md).
 
-718/718 lokálních automatických testů a [GitHub Actions Python 3.8, 3.11 a 3.12](https://github.com/HlemistCz/Hlemist.kino/actions/runs/52574822630) úspěšně. ZIP a SHA-256 ověřeny i po zveřejnění. Vydání je stejné bitově ověřené sestavení jako původní komunitní beta .16 (vnitřní nápověda proto může mít označení komunitní test). Před aktualizací si zazálohujte profily a videa. Celý online katalog v A–Z a praktické ověření všech funkcí zatím nejsou hotové. **Tento repozitář nyní nabízí komunitní vydání 0.6.2.7; při zapnutých automatických aktualizacích se doplněk aktualizuje.**
+718/718 lokálních automatických testů a [GitHub Actions Python 3.8, 3.11 a 3.12](https://github.com/HlemistCz/Hlemist.kino/actions/runs/52574822630) úspěšně. ZIP a SHA-256 ověřeny i po zveřejnění. Vydání je stejné bitově ověřené sestavení jako původní komunitní beta .16 (vnitřní nápověda proto může mít označení komunitní test). Před aktualizací si zazálohujte profily a videa. Celý online katalog v A–Z a praktické ověření všech funkcí zatím nejsou hotové. **Aktuální veřejná verze je 0.6.2.50; při zapnutých automatických aktualizacích může Kodi nabídnout novější verzi z repozitáře.**
 
 ## Potřebujete pomoc?
 
@@ -47,7 +55,7 @@ Chyby hlaste na **Discordu Hlemist.kino** přes [hlemist.cz](https://hlemist.cz)
 
 [Přehrávání](./docs-dev/NAVOD-prehravani-049.md) · [Offline knihovna](./docs-dev/NAVOD-offline-052.md) · [Přehled změn](./CHANGELOG.md) · [Podpořit vývoj na Ko-fi](https://ko-fi.com/hlemist)
 
-Platnost verze 0.6.2.7 se počítá 60 dní od vydání (do 28. 2. 2027); upozornění je informativní. Přeinstalace stejné verze ji neprodlouží.
+Historická poznámka: vydání 0.6.2.7 mělo informativní upozornění na platnost do 28. 2. 2027. Tento údaj se nevztahuje automaticky na aktuální verzi 0.6.2.50.
 
 Doplněk nehostuje ani neposkytuje videosoubory. Používejte pouze obsah, ke kterému máte příslušná práva. Externí služby mají vlastní podmínky používání.
 
