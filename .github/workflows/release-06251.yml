@@ -1,0 +1,60 @@
+name: Publish verified HK 0.6.2.51 release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-06251.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: hk-release-06251
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 68800356d8652a92887569168a8da5fd8e27e9c7
+          sparse-checkout: |
+            /docs/plugin.video.hlemistkino/plugin.video.hlemistkino-0.6.2.51.zip
+            /docs/SHA256-0.6.2.51.txt
+            /docs/CHANGELOG-0.6.2.51.md
+            /docs/addons.xml
+            /docs/addons.xml.md5
+            /docs/checksum.txt
+          sparse-checkout-cone-mode: false
+      - name: Verify the already published package and catalog
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, zipfile, xml.etree.ElementTree as ET
+          docs = Path('docs')
+          name = 'plugin.video.hlemistkino-0.6.2.51.zip'
+          package = docs / 'plugin.video.hlemistkino' / name
+          digest = hashlib.sha256(package.read_bytes()).hexdigest()
+          assert digest == '296595a94eab57ae0d066c557ae9068f0c8b187f0ed72e8df30b3e95361e3471'
+          assert (docs / 'SHA256-0.6.2.51.txt').read_text().split() == [digest, name]
+          catalogue = (docs / 'addons.xml').read_bytes()
+          assert hashlib.sha256(catalogue).hexdigest() == (docs / 'checksum.txt').read_text().strip()
+          assert hashlib.md5(catalogue).hexdigest() == (docs / 'addons.xml.md5').read_text().strip()
+          entry = ET.fromstring(catalogue).find("./addon[@id='plugin.video.hlemistkino']")
+          assert entry.get('version') == '0.6.2.51'
+          with zipfile.ZipFile(package) as z:
+              assert z.testzip() is None
+              manifest = ET.fromstring(z.read('plugin.video.hlemistkino/addon.xml'))
+              assert manifest.get('version') == '0.6.2.51'
+          PY
+      - name: Publish latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v0.6.2.51 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to replace assets.'
+            exit 1
+          fi
+          gh release create v0.6.2.51 --repo "$GITHUB_REPOSITORY" --target 68800356d8652a92887569168a8da5fd8e27e9c7 --title 'Hlemist.kino 0.6.2.51' --notes-file docs/CHANGELOG-0.6.2.51.md --latest docs/plugin.video.hlemistkino/plugin.video.hlemistkino-0.6.2.51.zip docs/SHA256-0.6.2.51.txt
